@@ -3,6 +3,8 @@ package com.yogistudio.cesson.environnement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -329,6 +331,7 @@ private fun couleurEpisode(e: EtatEpisode): Color = when (e) {
     else -> Color.Transparent
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CarteEpisodes(etat: EtatModule<DonneesEpisodes>, modifier: Modifier = Modifier, reglageAlerte: @Composable () -> Unit = {}) {
     val maintenant = rememberMaintenant()
@@ -345,10 +348,10 @@ fun CarteEpisodes(etat: EtatModule<DonneesEpisodes>, modifier: Modifier = Modifi
             CarteDonnee(titre, Icons.Rounded.Masks, modifier, fraicheur = etat.fraicheur, maintenant = maintenant) {
                 Column(verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)) {
                     if (aVenir.isEmpty()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            PastilleEpisode(EtatEpisode.AUCUN)
-                            Spacer(Modifier.width(8.dp))
-                            Text("ni aujourd'hui ni demain", style = MaterialTheme.typography.bodyMedium)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(Modifier.align(Alignment.CenterVertically)) { PastilleEpisode(EtatEpisode.AUCUN) }
+                            Text("ni aujourd'hui ni demain", style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.align(Alignment.CenterVertically))
                         }
                         if (!compact) TexteSecondaire("Aucune procédure préfectorale en ${d.zone}.")
                     } else {

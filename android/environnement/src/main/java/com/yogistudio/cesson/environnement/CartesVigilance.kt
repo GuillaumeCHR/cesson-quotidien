@@ -1,6 +1,9 @@
 package com.yogistudio.cesson.environnement
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -65,6 +68,7 @@ fun PastilleVigilanceMeteo(c: CouleurVigilance) {
  * Ligne « vigilance météo » en tête de la carte Météo : la vigilance d'aujourd'hui et de demain, ou « Pas de
  * vigilance ». La carte Météo reste informative ; seule cette ligne, venue de Météo-France, porte une couleur.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LigneVigilanceMeteo(etat: EtatModule<DonneesVigilanceMeteo>) {
     val d = (etat as? EtatModule.Disponible)?.fichier?.donnees ?: return
@@ -74,13 +78,17 @@ fun LigneVigilanceMeteo(etat: EtatModule<DonneesVigilanceMeteo>) {
     val jours = d.aSignaler(maintenant)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (jours.isEmpty()) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) {
-                contentDescription = "Pas de vigilance météo aujourd'hui ni demain en ${d.departement}"
-            }) {
-                PastilleVigilanceMeteo(CouleurVigilance.VERT)
-                Spacer(Modifier.width(8.dp))
+            // FlowRow : en grand texte, « aujourd'hui ni demain » passe sous la pastille au lieu d'être coupé mot à mot.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.semantics(mergeDescendants = true) {
+                    contentDescription = "Pas de vigilance météo aujourd'hui ni demain en ${d.departement}"
+                },
+            ) {
+                Box(Modifier.align(Alignment.CenterVertically)) { PastilleVigilanceMeteo(CouleurVigilance.VERT) }
                 Text("aujourd'hui ni demain", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterVertically))
             }
         }
         jours.forEach { j ->

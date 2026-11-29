@@ -18,3 +18,7 @@ stations:
   35510005:
     nom: Total route de Rennes
     adresse: 27 route de Rennes, Cesson-Sévigné
+  # À Rennes, mais au centre commercial des Longchamps, juste à la limite de Cesson.
+  35700001:
+    nom: Intermarché Longchamps
+    adresse: Allée Morvan Lebesque, Rennes

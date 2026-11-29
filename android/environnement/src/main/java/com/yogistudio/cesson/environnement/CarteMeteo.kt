@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -26,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -133,15 +135,19 @@ fun CarteMeteo(
 
 @Composable
 private fun LigneJour(nom: String, j: MeteoJour) {
-    val pluie = if (j.precipitationMm >= 0.1) " · ${millimetres(j.precipitationMm)}" else ""
+    // Espaces insécables avant les « · » et dans « 0,3 mm » : un séparateur ne commence jamais une ligne.
+    val pluie = if (j.precipitationMm >= 0.1) "\u00A0· ${millimetres(j.precipitationMm).replace(" ", "\u00A0")}" else ""
     Row(
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
         modifier = Modifier.semantics(mergeDescendants = true) {
             contentDescription = "$nom : minimum ${j.min.roundToInt()} degrés, maximum ${j.max.roundToInt()} degrés, " +
                 j.libelle + if (j.precipitationMm >= 0.1) ", ${millimetres(j.precipitationMm)} de pluie" else ""
         },
     ) {
-        Icon(icone(j.code, true), contentDescription = null, modifier = Modifier.size(20.dp),
+        // En haut, centrée sur la première ligne : en grand texte, la ligne en fait trois et l'icône reste devant le nom.
+        val hauteurLigne = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() }
+        Icon(icone(j.code, true), contentDescription = null,
+            modifier = Modifier.padding(top = ((hauteurLigne - 20.dp) / 2).coerceAtLeast(0.dp)).size(20.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(8.dp))
         // Un seul texte : il se replie mot à mot sur toute la largeur. Trois textes côte à côte laissaient le dernier
@@ -153,7 +159,7 @@ private fun LigneJour(nom: String, j: MeteoJour) {
                 withStyle(StyleChiffres.copy(fontSize = 15.sp).toSpanStyle()) {
                     append("${degres(j.min)}\u00A0/\u00A0${degres(j.max)}")
                 }
-                append(" · ${j.libelle}${pluie.replace(" mm", "\u00A0mm")}")
+                append("\u00A0· ${j.libelle}$pluie")
             },
             style = MaterialTheme.typography.bodyMedium,
         )
