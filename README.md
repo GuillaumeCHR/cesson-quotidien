@@ -3,7 +3,8 @@
 Cesson'App (« Cesson au quotidien ») : app Android libre et non officielle (Yogi Studio) qui regroupe l'information
 pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucune publicité, aucune donnée collectée.
 
-- **Android** : APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest).
+- **Android** : APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest)
+  (0.8.1, 29 novembre 2026).
 - **iPhone et ordinateur** : [version web](https://guillaumechr.github.io/cesson-quotidien/), installable, sans les
   notifications ni le widget.
 - Architecture : voir « Cesson au quotidien — Document d'architecture.md ».
@@ -22,7 +23,7 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
   circulation, collecte des déchets, équipements ouverts ou fermés, qualité de l'air et pollens, actualités de la ville.
 - **Bouger** : pôle ViaSilva, parc relais en temps réel, mon arrêt de bus, trains, circulation, carburants, bornes.
 - **Sortir** : saison culturelle du Carré Sévigné et du Pont des Arts (vignettes, « Complet », billetterie), cinéma
-  Le Sévigné (séances et fiche de chaque film : affiche, réalisateur, durée, résumé), agenda, équipements.
+  Le Sévigné (séances, VO ou VF, et fiche de chaque film : affiche, réalisateur, durée, résumé), agenda, équipements.
 - **Familles** : menus de la cantine, vacances scolaires, infos du portail familles.
 - **Pratique** : déchetterie, pharmacies, urgences, défibrillateurs, accessibilité des lieux, urbanisme, démarches.
 - **Notifications calculées sur le téléphone**, sans serveur de notification : collecte la veille, vigilance météo,
@@ -31,6 +32,17 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
 - **Guide de démarrage** : vos déplacements (voiture, bus et métro, train) règlent l'accueil et l'onglet Bouger ;
   cartes compactes ou détaillées ; cartes de l'accueil, de Sortir (et vos équipements) et d'Environnement (avec le rappel
   de collecte et les alertes) ; tous les onglets se réordonnent.
+
+## Nouveautés de la 0.8.1
+
+- **Cinéma Le Sévigné** : le programme se lit aussi dans le journal mensuel de la salle (une fiche par film), en plus
+  de la grille. En fin de mois, les séances du mois suivant s'affichent déjà : toujours au moins une semaine de
+  programme.
+- **Séances en VO ou en VF** quand un film passe dans les deux versions (« 20h30 · VO »).
+- **Fiches des films** : un film inconnu de TMDB a sa fiche et son affiche tirées du programme de la salle.
+- **Correctif** : juste après une mise à jour des données, l'app pouvait garder l'ancienne version d'une carte.
+
+Toutes les versions : [notes de version](https://github.com/GuillaumeCHR/cesson-quotidien/releases).
 
 ## Backend (collecteurs Python → fichiers JSON statiques)
 
