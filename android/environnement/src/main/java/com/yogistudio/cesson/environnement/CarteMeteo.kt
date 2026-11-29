@@ -28,7 +28,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yogistudio.cesson.core.donnees.EtatModule
@@ -141,9 +144,19 @@ private fun LigneJour(nom: String, j: MeteoJour) {
         Icon(icone(j.code, true), contentDescription = null, modifier = Modifier.size(20.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(8.dp))
-        Text("$nom ", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
-        Text("${degres(j.min)} / ${degres(j.max)}", style = StyleChiffres.copy(fontSize = 15.sp))
-        Text(" · ${j.libelle}$pluie", style = MaterialTheme.typography.bodyMedium)
+        // Un seul texte : il se replie mot à mot sur toute la largeur. Trois textes côte à côte laissaient le dernier
+        // se replier seul dans la place restante (« · Bruine faible · 0,3 » puis « mm » sous les températures).
+        Text(
+            buildAnnotatedString {
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(nom) }
+                append(" ")
+                withStyle(StyleChiffres.copy(fontSize = 15.sp).toSpanStyle()) {
+                    append("${degres(j.min)}\u00A0/\u00A0${degres(j.max)}")
+                }
+                append(" · ${j.libelle}${pluie.replace(" mm", "\u00A0mm")}")
+            },
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }
 
