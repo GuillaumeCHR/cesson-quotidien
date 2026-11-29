@@ -10,11 +10,12 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
 - Architecture : voir « Cesson au quotidien — Document d'architecture.md ».
 
 <p>
-<img src="docs/captures/1-aujourdhui.png" width="19%" alt="Aujourd'hui">
-<img src="docs/captures/2-bouger.png" width="19%" alt="Bouger">
-<img src="docs/captures/3-sortir.png" width="19%" alt="Sortir">
-<img src="docs/captures/4-pratique.png" width="19%" alt="Pratique">
-<img src="docs/captures/5-actus.png" width="19%" alt="Actus">
+<img src="docs/captures/1-aujourdhui.png" width="16%" alt="Aujourd'hui">
+<img src="docs/captures/2-bouger.png" width="16%" alt="Bouger">
+<img src="docs/captures/3-sortir.png" width="16%" alt="Sortir">
+<img src="docs/captures/3-saison.png" width="16%" alt="Sortir : saison culturelle">
+<img src="docs/captures/4-pratique.png" width="16%" alt="Pratique">
+<img src="docs/captures/5-actus.png" width="16%" alt="Actus">
 </p>
 
 ## Ce que fait l'app
