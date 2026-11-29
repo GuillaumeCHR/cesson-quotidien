@@ -7,6 +7,10 @@ Le menu du mois est une de ces actualités (« Menu novembre 2026 »), avec le P
 une page par semaine, une colonne par jour (lundi à vendredi), une ligne par rubrique (hors-d'œuvre, plat et
 garnitures, produit laitier, dessert, goûter). On lit la position de chaque texte pour le ranger dans sa case.
 Les pictogrammes (bio, végétarien, produit de saison) sont des images : ils ne sont pas repris.
+
+Transition entre deux mois : pour les menus, la période de diffusion de l'actualité ne compte pas. On lit le menu
+en cours, le suivant dès qu'il est en ligne (même si sa diffusion ne commence que plus tard) et le précédent tant
+qu'il y est encore, et leurs jours sont réunis (voir menus_utiles) : la semaine qui vient reste toujours visible.
 """
 
 from __future__ import annotations
@@ -27,7 +31,7 @@ from ..commun.modele import Modele
 
 PORTAIL = "https://portail-familles.ville-cesson-sevigne.fr"
 URL_ACTUALITES = f"{PORTAIL}/api/news-list/public"
-MENUS_MAX = 2  # le mois en cours et, s'il est déjà publié, le suivant
+MENUS_MAX = 3  # le précédent, celui en cours et le suivant
 LONGUEUR_RESUME = 220
 JOURS = ["LUNDI", "MARDI", "MERCREDI", "JEUDI", "VENDREDI"]
 RUBRIQUES = {  # libellé dans la grille -> champ du modèle
@@ -98,6 +102,21 @@ def publiques(brut: list[dict], aujourdhui: date) -> list[dict]:
             continue
         res.append(a)
     return res
+
+
+def menus_utiles(brut: list[dict], aujourdhui: date) -> list[dict]:
+    """Menus à lire, du plus ancien au plus récent : celui en cours de diffusion, le prochain déjà publié et le dernier
+    échu, quelles que soient leurs dates de diffusion (un menu peut être mis en ligne avant le début de la sienne, ou
+    disparaître avant la fin des repas qu'il donne)."""
+    menus = [a for a in brut if str(a.get("estPrive")) != "True" and str(a.get("estVisible")) == "True"
+             and est_menu(a) and pdf_joint(a)]
+    debut = lambda a: jour(a.get("dateDebut")) or date.min  # noqa: E731
+    fin = lambda a: jour(a.get("dateFin")) or date.max  # noqa: E731
+    en_cours = [a for a in menus if debut(a) <= aujourdhui <= fin(a)]
+    futurs = sorted((a for a in menus if debut(a) > aujourdhui), key=debut)[:1]
+    echus = sorted((a for a in menus if fin(a) < aujourdhui), key=fin)[-1:]
+    choisis = sorted(echus + en_cours + futurs, key=lambda a: str(a.get("dateDebut")))
+    return choisis[-MENUS_MAX:] if len(choisis) > MENUS_MAX else choisis
 
 
 def pdf_joint(a: dict) -> str | None:
@@ -180,8 +199,7 @@ class CollecteurFamilles(Collecteur[DonneesFamilles]):
         if not isinstance(actus, list):
             raise ErreurValidation("portail familles : liste d'actualités attendue")
         aujourdhui = datetime.now(PARIS).date()
-        menus = sorted((a for a in publiques(actus, aujourdhui) if est_menu(a) and pdf_joint(a)),
-                       key=lambda a: str(a.get("dateDebut")))[-MENUS_MAX:]
+        menus = menus_utiles(actus, aujourdhui)
         pdfs = {}
         for a in menus:
             try:
@@ -201,7 +219,7 @@ class CollecteurFamilles(Collecteur[DonneesFamilles]):
         aujourdhui = maintenant.astimezone(PARIS).date()
         visibles = publiques(brut["actualites"], aujourdhui)
         menus, restaurants, menu_pdf = {}, None, None
-        for a in sorted((a for a in visibles if est_menu(a)), key=lambda a: str(a.get("dateDebut"))):
+        for a in menus_utiles(brut["actualites"], aujourdhui):  # du plus ancien au plus récent : le récent l'emporte
             pdf = brut["pdfs"].get(str(a["idActualite"]))
             if not pdf:
                 continue

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from cesson.collecteurs.familles import CollecteurFamilles, annee_proche, lire_menus
+from cesson.collecteurs.familles import CollecteurFamilles, annee_proche, lire_menus, menus_utiles
 from cesson.commun.collecteur import ErreurValidation
 
 # Réponse réelle du portail familles (15 nov. 2026), réduite aux actualités publiques, plus une actualité privée
@@ -65,3 +65,33 @@ def test_annee_au_tournant_de_l_annee():
 def test_pdf_illisible_refuse():
     with pytest.raises(ErreurValidation):
         donnees(pdfs={"133": b"%PDF-1.4 vide"})
+
+
+def menu(ident, du, au, prive=False):
+    return {"idActualite": ident, "titre": f"Menu {ident}", "dateDebut": f"{du}T00:00:00.000",
+            "dateFin": f"{au}T00:00:00.000", "estVisible": "True", "estPrive": str(prive),
+            "contenu": f'<a href="/api/files/{ident}">menu</a>'}
+
+
+def test_transition_menus_precedent_en_cours_et_suivant():
+    octobre, novembre = menu(1, "2026-10-01", "2026-11-06"), menu(2, "2026-11-01", "2026-12-05")
+    decembre, janvier = menu(3, "2026-12-07", "2027-01-08"), menu(4, "2027-01-04", "2027-02-05")
+    reserve = menu(5, "2026-11-20", "2026-12-20", prive=True)
+    tous = [janvier, reserve, decembre, novembre, octobre]
+    # Le 29 novembre : le précédent encore en ligne, celui en cours, et décembre déjà publié (diffusion le 7).
+    assert [a["idActualite"] for a in menus_utiles(tous, date(2026, 11, 29))] == [1, 2, 3]
+    # Le 6 décembre, entre deux diffusions : novembre échu et décembre à venir restent lus.
+    assert [a["idActualite"] for a in menus_utiles(tous, date(2026, 12, 6))] == [2, 3]
+
+
+def test_menu_publie_avant_sa_diffusion_est_affiche():
+    # Le menu de novembre est échu, le suivant (ici le même PDF) n'est diffusé qu'à partir du 7 décembre :
+    # sans transition, la carte n'aurait plus aucun repas le samedi 5.
+    actus = [a for a in ACTUS if a["idActualite"] != 133] + [
+        {**next(a for a in ACTUS if a["idActualite"] == 133), "dateFin": "2026-12-04T00:00:00.000"},
+        {**menu(200, "2026-12-07", "2027-01-08"), "contenu": next(a for a in ACTUS if a["idActualite"] == 133)["contenu"]
+         .replace("/api/files/", "/api/files/9")}]
+    c = CollecteurFamilles()
+    d = c.convertir({"actualites": actus, "pdfs": {"200": PDF}}, datetime(2026, 12, 5, 8, 0, tzinfo=timezone.utc))
+    assert d.menus and d.menus[-1].jour == date(2026, 12, 4)
+    assert not any(a.titre.lower().startswith("menu") for a in d.actualites)
