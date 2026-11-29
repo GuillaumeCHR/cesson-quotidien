@@ -709,7 +709,7 @@ function detailFiche(f) {
     f.synopsis && el("p", {}, f.synopsis),
     lignes.map((l) => el("div", { classe: "doux" }, l)),
     el("div", { classe: "pastilles" }, f.wikipedia && lien(f.wikipedia, "Wikipédia", "bouton"),
-      f.allocine && lien(f.allocine, "Allociné", "bouton"), lien(f.page_tmdb, "TMDB", "bouton")));
+      f.allocine && lien(f.allocine, "Allociné", "bouton"), lien(f.page_tmdb, f.tmdb ? "TMDB" : "Programme", "bouton")));
 }
 
 async function carteCinema() {

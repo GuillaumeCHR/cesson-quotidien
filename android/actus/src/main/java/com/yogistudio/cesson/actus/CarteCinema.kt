@@ -161,7 +161,8 @@ private fun DetailFiche(f: Fiche) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             f.wikipedia?.let { l -> TextButton(onClick = { runCatching { uri.openUri(l) } }) { Text("Wikipédia") } }
             f.allocine?.let { l -> TextButton(onClick = { runCatching { uri.openUri(l) } }) { Text("Allociné") } }
-            TextButton(onClick = { runCatching { uri.openUri(f.pageTmdb) } }) { Text("TMDB") }
+            // Fiche tirée du programme de la salle (film inconnu de TMDB) : tmdb = 0, le lien mène au programme.
+            TextButton(onClick = { runCatching { uri.openUri(f.pageTmdb) } }) { Text(if (f.tmdb != 0) "TMDB" else "Programme") }
         }
     }
 }

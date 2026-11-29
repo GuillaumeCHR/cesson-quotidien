@@ -1,12 +1,16 @@
+import re
 from datetime import date, datetime, timezone
 from pathlib import Path
 
 import httpx
 import pytest
 import respx
+from PIL import Image
 
-from cesson.collecteurs.cinema import (URL_SITE, CollecteurCinema, DonneesCinema, grille_du_mois, grilles_du_site, id_drive,
-                                      lire_grille, lire_journal, nettoyer_titre)
+from cesson.collecteurs.cinema import (URL_SITE, CollecteurCinema, DonneesCinema, completer_par_le_journal, grille_du_mois,
+                                      grilles_du_site, id_drive, lire_grille, lire_journal, nettoyer_titre, programmes_utiles,
+                                      cle)
+from cesson.collecteurs.fiches_films import Fiche
 from cesson.commun.collecteur import ErreurValidation
 from cesson.commun.modele import Etat, FichierModule
 from cesson.commun.publication import Publieur
@@ -166,3 +170,60 @@ def test_publication_depuis_le_journal(tmp_path):
     assert "Camembert" not in {x.titre for x in d.films}
     dune = next(x for x in d.films if x.titre == "Dune : Troisième partie")
     assert dune.sortie_nationale and {s.version for s in dune.seances} == {"VO", "VF"}
+
+
+def test_journal_fiche_et_affiche_d_un_film_inconnu_de_tmdb(tmp_path):
+    g = lire_journal(JOURNAL, date(2026, 11, 29))
+    fsc = next(f for f in g["films"] if f["titre"] == "Faire santé commune")["fiche_pdf"]
+    assert fsc["realisateurs"] == ["Mathilde Syre"] and fsc["duree_min"] == 65
+    assert fsc["synopsis"].startswith("Dans le quartier prioritaire de Vaulx en Velin")  # césure « prio- » recollée
+    assert "Ensemble, ils défendent" in fsc["synopsis"]  # espace oubliée après la virgule
+    marie_claire = next(f for f in g["films"] if f["titre"] == "L’affaire Marie-Claire")["fiche_pdf"]
+    assert "un procès hors norme secoue la France entière" in marie_claire["synopsis"]  # ligne justifiée lettre à lettre
+    assert marie_claire["distribution"] == ["Charlotte Gainsbourg", "Cécile de France", "Grégory Gadebois"]
+
+    dune_tmdb = Fiche(tmdb=1, titre="Dune", affiche="affiches/1.jpg", synopsis="…", page_tmdb="https://tmdb/1")
+    fiches = completer_par_le_journal(g, {"Dune : Troisième partie": dune_tmdb}, tmp_path, "https://programme",
+                                      {"Faire santé commune", "Dune : Troisième partie"})
+    assert set(fiches) == {"Faire santé commune", "Dune : Troisième partie"}
+    assert fiches["Dune : Troisième partie"] == dune_tmdb  # la fiche TMDB complète reste telle quelle
+    f = fiches["Faire santé commune"]
+    assert f.tmdb == 0 and f.page_tmdb == "https://programme" and f.resume.startswith("Dans le quartier prioritaire")
+    assert re.fullmatch(r"affiches/\d{16}\.jpg", f.affiche)
+    im = Image.open(tmp_path / f.affiche)
+    assert im.mode == "RGB" and im.size == (172, 230)  # plus petite que 185 px : gardée telle quelle
+    assert im.getpixel((92, 20))[0] > 200  # fond clair de l'affiche : couleurs CMJN non inversées
+
+    # Le film ne passe plus : son affiche est retirée, celles de TMDB restent.
+    (tmp_path / "affiches" / "103.jpg").write_bytes(b"tmdb")
+    completer_par_le_journal(g, {}, tmp_path, "https://programme", set())
+    assert [p.name for p in (tmp_path / "affiches").iterdir()] == ["103.jpg"]
+
+
+def test_transition_entre_deux_mois(tmp_path):
+    """Le 29 novembre, la grille de novembre s'arrête au 1er décembre : le journal de décembre, déjà en ligne, donne
+    la suite, pour toujours voir au moins une semaine de séances."""
+    site = ('<a href="https://drive.google.com/file/d/GRILLE_NOVEMBRE/view" title="grille novembre 26">G</a>'
+            '<a href="https://drive.google.com/file/d/JOURNAL_DECEMBRE/view" title="Journal décembre">J</a>')
+    assert programmes_utiles(grilles_du_site(site, date(2026, 11, 29)), date(2026, 11, 29)) == [
+        "https://drive.google.com/file/d/GRILLE_NOVEMBRE/view", "https://drive.google.com/file/d/JOURNAL_DECEMBRE/view"]
+    # Début décembre : le journal d'abord, la grille de novembre pour le 1er.
+    assert programmes_utiles(grilles_du_site(site, date(2026, 12, 1)), date(2026, 12, 1))[0].endswith("JOURNAL_DECEMBRE/view")
+
+    publieur, sante = Publieur(tmp_path / "public"), Sante(tmp_path / "etat", url_alerte="")
+    pdfs = {"GRILLE_NOVEMBRE": PDF, "JOURNAL_DECEMBRE": JOURNAL}
+    with respx.mock() as mock:
+        mock.get(URL_SITE).mock(return_value=httpx.Response(200, text=site))
+        mock.get("https://drive.google.com/uc").mock(
+            side_effect=lambda req: httpx.Response(200, content=pdfs[req.url.params["id"]]))
+        with httpx.Client() as client:
+            r = CollecteurCinema().executer(publieur, sante, client, datetime(2026, 11, 29, 9, 0, tzinfo=timezone.utc))
+    assert r.etat == Etat.OK, r.erreur
+    d = FichierModule[DonneesCinema].model_validate_json(publieur.chemin("cinema").read_text()).donnees
+    jours = sorted({s.debut.date() for f in d.films for s in f.seances})
+    assert jours[0] == date(2026, 11, 29) and date(2026, 12, 1) in jours and jours[-1] == date(2027, 1, 5)
+    assert sum(1 for j in jours if j <= date(2026, 12, 6)) >= 7
+    assert d.grille.endswith("GRILLE_NOVEMBRE/view")  # le programme du mois en cours
+    # Un film des deux programmes n'apparaît qu'une fois, avec les séances de chacun.
+    titres = [f.titre for f in d.films]
+    assert len(titres) == len({cle(t) for t in titres})

@@ -15,11 +15,19 @@ page (pdfminer) :
 Si la mise en page change au point qu'aucune séance ne se lit, la collecte échoue : la version précédente
 reste publiée et l'alerte de santé prévient.
 
-Chaque film reçoit ensuite, s'il est reconnu, sa fiche (affiche, synopsis, réalisateur… : voir fiches_films.py).
+Transition entre deux mois : on lit aussi le programme du mois suivant et celui du précédent quand le site les
+publie, et leurs séances sont réunies (voir programmes_utiles et fusionner) ; en fin de mois, la semaine qui vient
+reste ainsi visible.
+
+Chaque film reçoit ensuite, s'il est reconnu, sa fiche (affiche, synopsis, réalisateur… : voir fiches_films.py). Un film
+que TMDB ne connaît pas prend la fiche de son journal : réalisation, durée, synopsis et affiche (voir
+completer_par_le_journal).
 """
 
 from __future__ import annotations
 
+import hashlib
+import logging
 import io
 import re
 import unicodedata
@@ -31,19 +39,20 @@ from typing import Any
 import httpx
 import yaml
 from pdfminer.high_level import extract_pages
-from pdfminer.layout import LTTextContainer, LTTextLine
+from pdfminer.layout import LTChar, LTFigure, LTImage, LTTextContainer, LTTextLine
+from PIL import Image, ImageChops, UnidentifiedImageError
 
 from ..commun.collecteur import Collecteur, ErreurSource, ErreurValidation, obtenir
 from ..commun.horaires import PARIS
 from ..commun.modele import Modele
 from ..commun.publication import Publieur
 from ..commun.sante import Sante
-from .fiches_films import Fiche, FichesFilms
+from .fiches_films import DOSSIER_AFFICHES, Fiche, FichesFilms, premiere_phrase
 
+log = logging.getLogger(__name__)
 SAISIE = Path(__file__).resolve().parents[2] / "saisie" / "cinema.yaml"
 # Le site de la salle publie chaque mois un nouveau fichier Drive, titré « grille novembre 26 » ou « Journal décembre » :
-# on y lit le lien
-# du mois. Le lien saisi dans cinema.yaml sert de secours si le site est injoignable ou change.
+# on y lit le lien du mois. Le lien saisi dans cinema.yaml sert de secours si le site est injoignable ou change.
 URL_SITE = "https://www.cinesevigne.fr/"
 MOIS_GRILLE = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre",
                "novembre", "decembre"]
@@ -225,14 +234,99 @@ _EN_TETE_JOURNAL = 50  # au-dessus : la semaine de la page
 _PIED_JOURNAL = 390  # au-dessous : numéro de page et mois
 
 
-def _lignes(page) -> list[Mot]:
-    mots = []
+def _texte_de_ligne(ligne: LTTextLine) -> str:
+    t = " ".join(ligne.get_text().replace("\u200c", " ").split())
+    # Ligne justifiée lettre à lettre (« s e c o u e l a F r a n c e ») : les mots se lisent aux plus grands écarts.
+    jetons = t.split()
+    if sum(len(j) == 1 for j in jetons) >= max(5, len(jetons) / 2):
+        lettres = [c for c in ligne if isinstance(c, LTChar) and c.get_text().strip()]
+        ecarts = [b.x0 - a.x1 for a, b in zip(lettres, lettres[1:])]
+        if ecarts and max(ecarts) - min(ecarts) > 1:
+            seuil = (max(ecarts) + min(ecarts)) / 2
+            t = lettres[0].get_text() + "".join((" " if e > seuil else "") + c.get_text()
+                                                for e, c in zip(ecarts, lettres[1:]))
+    return t
+
+
+class Illustration:
+    def __init__(self, y0: float, y1: float, x0: float, x1: float, jpeg: bytes) -> None:
+        self.y0, self.y1, self.x0, self.x1, self.jpeg = y0, y1, x0, x1, jpeg
+
+    @property
+    def x(self) -> float:
+        return (self.x0 + self.x1) / 2
+
+
+def _lignes_et_images(page) -> tuple[list[Mot], list[Illustration]]:
+    mots, images = [], []
+
+    def parcourir(objets) -> None:
+        for o in objets:
+            if isinstance(o, LTImage):
+                filtres = [f[0].name if hasattr(f[0], "name") else str(f[0]) for f in o.stream.get_filters()]
+                if filtres == ["DCTDecode"]:  # JPEG tel quel
+                    images.append(Illustration(page.height - o.y1, page.height - o.y0, o.x0, o.x1, o.stream.get_rawdata()))
+            elif isinstance(o, LTFigure):
+                parcourir(o)
+
     for bloc in page:
         if isinstance(bloc, LTTextContainer):
             for ligne in bloc:
-                if isinstance(ligne, LTTextLine) and (t := " ".join(ligne.get_text().replace("‌", " ").split())):
+                if isinstance(ligne, LTTextLine) and (t := _texte_de_ligne(ligne)):
                     mots.append(Mot(page.height - ligne.y1, ligne.x0, ligne.x1, t, ligne.height))
-    return sorted(mots, key=lambda m: (m.y, m.x0))
+        elif isinstance(bloc, (LTFigure, LTImage)):
+            parcourir([bloc])
+    return sorted(mots, key=lambda m: (m.y, m.x0)), images
+
+
+def _lignes(page) -> list[Mot]:
+    return _lignes_et_images(page)[0]
+
+
+def _affiche_de(images: list[Illustration], dans_colonne) -> bytes | None:
+    """L'affiche d'une fiche : la plus grande image en portrait (3:4 environ) de sa moitié de page. Les publicités sont
+    carrées ou en largeur."""
+    affiches = [i for i in images if dans_colonne(i.x) and i.y1 - i.y0 >= 90
+                and 1.15 <= (i.y1 - i.y0) / max(i.x1 - i.x0, 1) <= 1.6]
+    return max(affiches, key=lambda i: (i.y1 - i.y0) * (i.x1 - i.x0)).jpeg if affiches else None
+
+
+def _recoller(lignes: list[str]) -> str:
+    """Lignes d'un paragraphe en un texte : césure (« prio- » + « ritaire »), espace oubliée après la ponctuation."""
+    texte = ""
+    for l in lignes:
+        if texte.endswith("-") and l[:1].islower():
+            texte = texte[:-1] + l
+        else:
+            texte = f"{texte} {l}" if texte else l
+    texte = re.sub(r"(?<=[a-zà-ÿ\)])([,;.!?])(?=[A-Za-zÀ-ÿ«])", r"\1 ", texte)
+    return re.sub(r"\s+", " ", texte).strip()
+
+
+def _noms(texte: str) -> list[str]:
+    texte = re.sub(r"(?<=[a-zà-ÿ])(?=[A-ZÀ-Ý])", " ", texte)  # « AvecCharlotteGainsbourg »
+    texte = re.sub(r",(?=\S)", ", ", texte)
+    return [n.strip() for n in re.split(r",\s*|\s+et\s+", texte) if n.strip()]
+
+
+def _fiche_du_journal(colonne: list[Mot], marque: float, affiche: bytes | None) -> dict:
+    """Réalisation, distribution, durée et synopsis d'une fiche du journal (petits caractères)."""
+    petit = [m for m in colonne if m.h < 12]
+    realisation = next((m for m in petit if re.match(r"^(De|D[’'])\s?\S", m.texte)), None)
+    avec = next((m for m in petit if m.texte.startswith("Avec")), None)
+    duree = next((re.match(r"^(\d{1,2})h(\d{2})", m.texte) for m in colonne if re.match(r"^\d{1,2}h\d{2}\b", m.texte)), None)
+    credits = max((m.y for m in (realisation, avec) if m), default=None)
+    synopsis = None
+    if credits is not None:
+        corps = [m.texte for m in petit if credits < m.y < marque and not _SEANCE.match(m.texte)]
+        synopsis = _recoller(corps) or None
+    return {
+        "realisateurs": _noms(re.sub(r"^(De|D[’'])\s?", "", realisation.texte))[:2] if realisation else [],
+        "distribution": _noms(avec.texte[4:])[:4] if avec else [],
+        "duree_min": int(duree.group(1)) * 60 + int(duree.group(2)) if duree else None,
+        "synopsis": synopsis,
+        "affiche": affiche,
+    }
 
 
 def _recapitulatif(lignes: list[Mot]) -> list[tuple[str, int]]:
@@ -282,9 +376,11 @@ def lire_journal(pdf: bytes, aujourdhui: date) -> dict:
     lettres sous le marqueur « n n n » (« Samedi 5 décembre à 14h30 (4.50 €) »), suivies parfois d'une note
     (« Séance en présence de… »). « VO » seul dans la fiche : film en version originale ; « (VO) » ou « (VF) »
     après une séance : version de cette séance."""
-    pages = [_lignes(p) for p in extract_pages(io.BytesIO(pdf))]
-    largeur = 425.0
-    for p in extract_pages(io.BytesIO(pdf), page_numbers=[0]):
+    pages, images, largeur = [], [], 425.0
+    for p in extract_pages(io.BytesIO(pdf)):
+        lignes, illustrations = _lignes_et_images(p)
+        pages.append(lignes)
+        images.append(illustrations)
         largeur = p.width
     recap = next((r for r in (_recapitulatif(l) for l in reversed(pages)) if len(r) >= 2), None)
     if not recap:
@@ -305,8 +401,9 @@ def lire_journal(pdf: bytes, aujourdhui: date) -> dict:
             continue
         corps = [m for m in pages[n - 1] if _EN_TETE_JOURNAL < m.y < _PIED_JOURNAL]
         milieu = largeur / 2
-        colonnes = [corps] if len(titres_recap) == 1 else [[m for m in corps if m.x < milieu], [m for m in corps if m.x >= milieu]]
-        for colonne in colonnes:
+        cotes = [lambda x: True] if len(titres_recap) == 1 else [lambda x: x < milieu, lambda x: x >= milieu]
+        for cote in cotes:
+            colonne = [m for m in corps if cote(m.x)]
             grand = " ".join(_DUREE.sub("", m.texte) for m in colonne if m.h >= 13)
             titre = max(titres_recap, key=lambda t: _ressemblance(t, grand))
             if len(titres_recap) > 1 and _ressemblance(titre, grand) < 0.5:
@@ -319,6 +416,8 @@ def lire_journal(pdf: bytes, aujourdhui: date) -> dict:
             marque = next((m.y for m in colonne if m.texte == "n n n"), None)
             if marque is None:
                 raise ErreurValidation(f"page {n} : séances de « {titre} » introuvables")
+            if "fiche_pdf" not in f:  # la première fiche du film suffit
+                f["fiche_pdf"] = _fiche_du_journal(colonne, marque, _affiche_de(images[n - 1], cote))
             seances: list[dict] = []
             for m in sorted((m for m in colonne if m.y > marque), key=lambda m: m.y):
                 s = _SEANCE.match(m.texte)
@@ -376,6 +475,71 @@ def nettoyer_titre(brut: str) -> tuple[str, bool, bool]:
 GENRES_PROGRAMME = ["grille", "journal", "livret"]  # par ordre de préférence pour un même mois
 
 
+LARGEUR_AFFICHE = 185  # comme les affiches TMDB (w185)
+# Affiches du journal : nommées par un nombre tiré de leur contenu, au-delà des identifiants TMDB. Le Pi (nginx) et l'app
+# ne servent et ne gardent que des « affiches/<nombre>.jpg », considérées comme immuables.
+DEBUT_AFFICHES_JOURNAL = 10**15
+
+
+def affiche_jpeg(jpeg: bytes) -> bytes | None:
+    """Affiche du journal prête pour les téléphones : RVB, 185 px de large. Les JPEG CMJN d'Adobe (imprimerie)
+    stockent leurs encres inversées."""
+    try:
+        im = Image.open(io.BytesIO(jpeg))
+        im.load()
+    except (UnidentifiedImageError, OSError):
+        return None
+    if im.mode == "CMYK" and "adobe" in im.info:
+        im = ImageChops.invert(im)
+    im = im.convert("RGB")
+    if im.width > LARGEUR_AFFICHE:
+        im = im.resize((LARGEUR_AFFICHE, round(im.height * LARGEUR_AFFICHE / im.width)), Image.LANCZOS)
+    sortie = io.BytesIO()
+    im.save(sortie, "JPEG", quality=85, optimize=True)
+    return sortie.getvalue()
+
+
+def completer_par_le_journal(grille: dict, fiches: dict[str, Fiche], public: Path, lien: str,
+                             titres: set[str] | None = None) -> dict[str, Fiche]:
+    """Fiches tirées du journal : pour un film que TMDB ne connaît pas, et pour combler une fiche TMDB sans affiche ni
+    synopsis. Une telle fiche porte tmdb = 0 et renvoie au programme (champs exigés par l'app 0.8.0). Les affiches
+    du journal sont publiées sous affiches/<nombre>.jpg ; celles des films qui ne passent plus sont retirées."""
+    dossier = public / DOSSIER_AFFICHES
+    utiles: set[str] = set()
+    res = dict(fiches)
+    for f in grille["films"]:
+        pdf = f.get("fiche_pdf")
+        titre = nettoyer_titre(f["titre"])[0]
+        if not pdf or (titres is not None and titre not in titres):
+            continue
+        affiche = None
+        tmdb = res.get(titre)
+        if pdf.get("affiche") and (tmdb is None or not tmdb.affiche) and (jpeg := affiche_jpeg(pdf["affiche"])):
+            nom = f"{DEBUT_AFFICHES_JOURNAL + int(hashlib.sha256(jpeg).hexdigest()[:12], 16)}.jpg"
+            cible = dossier / nom
+            if not cible.exists():
+                dossier.mkdir(parents=True, exist_ok=True)
+                tmp = cible.with_name(f".{nom}.tmp")
+                tmp.write_bytes(jpeg)
+                tmp.chmod(0o644)
+                tmp.replace(cible)
+            affiche = f"{DOSSIER_AFFICHES}/{nom}"
+            utiles.add(nom)
+        if tmdb is None:
+            res[titre] = Fiche(tmdb=0, titre=titre, realisateurs=pdf["realisateurs"], distribution=pdf["distribution"],
+                               duree_min=pdf["duree_min"], synopsis=pdf["synopsis"],
+                               resume=premiere_phrase(pdf["synopsis"]), affiche=affiche, page_tmdb=lien)
+        elif affiche or (not tmdb.synopsis and pdf["synopsis"]):
+            res[titre] = tmdb.model_copy(update={
+                "affiche": tmdb.affiche or affiche, "synopsis": tmdb.synopsis or pdf["synopsis"],
+                "resume": tmdb.resume or premiere_phrase(pdf["synopsis"])})
+    if dossier.is_dir():
+        for vieux in dossier.glob("*.jpg"):
+            if vieux.stem.isdigit() and int(vieux.stem) >= DEBUT_AFFICHES_JOURNAL and vieux.name not in utiles:
+                vieux.unlink(missing_ok=True)
+    return res
+
+
 def grilles_du_site(page: str, aujourdhui: date | None = None) -> list[tuple[date, str]]:
     """Programmes du mois publiés sur le site de la salle : (premier jour du mois, lien Drive).
 
@@ -420,6 +584,44 @@ def grille_du_mois(grilles: list[tuple[date, str]], aujourdhui: date) -> str | N
     return choix[1] if choix else None
 
 
+def programmes_utiles(grilles: list[tuple[date, str]], aujourdhui: date) -> list[str]:
+    """Programmes à lire, le principal d'abord (celui de grille_du_mois), puis ceux du mois suivant et du mois précédent
+    s'ils sont en ligne. En fin de mois, le suivant donne déjà les premiers jours du mois d'après ; en début de mois,
+    le précédent couvre les jours que le nouveau commence plus tard (le journal de décembre part du 2)."""
+    principal = grille_du_mois(grilles, aujourdhui)
+    if principal is None:
+        return []
+    mois = next(d for d, l in grilles if l == principal)
+    suivant = (mois.replace(year=mois.year + 1, month=1) if mois.month == 12 else mois.replace(month=mois.month + 1))
+    precedent = (mois.replace(year=mois.year - 1, month=12) if mois.month == 1 else mois.replace(month=mois.month - 1))
+    autres = [l for d in (suivant, precedent) for dd, l in grilles if dd == d]
+    return [principal] + autres
+
+
+def fusionner(programmes: list[dict]) -> dict:
+    """Un seul programme à partir de plusieurs (mois en cours, puis voisins) : films réunis par titre, séances sans
+    doublon (la première lue l'emporte), étiquettes cumulées ; annonces et tarifs du programme principal d'abord."""
+    films: dict[str, dict] = {}
+    annonces: list[str] = []
+    for g in programmes:
+        for f in g["films"]:
+            titre, vo, sortie = nettoyer_titre(f["titre"])
+            k = cle(titre)
+            if k not in films:
+                films[k] = {**f, "seances": list(f["seances"])}
+                continue
+            d = films[k]
+            connues = {s.debut for s in d["seances"]}
+            d["seances"] += [s for s in f["seances"] if s.debut not in connues]
+            d["vo"] = d.get("vo", False) or f.get("vo", False)
+            d["sortie_nationale"] = d.get("sortie_nationale", False) or f.get("sortie_nationale", False)
+            if not d.get("fiche_pdf") and f.get("fiche_pdf"):
+                d["fiche_pdf"] = f["fiche_pdf"]
+        annonces += [a for a in g["annonces"] if a not in annonces]
+    return {"films": list(films.values()), "annonces": annonces,
+            "tarifs": next((g["tarifs"] for g in programmes if g["tarifs"]), None)}
+
+
 def id_drive(url: str) -> str | None:
     m = re.search(r"/d/([A-Za-z0-9_-]{10,})", url) or re.search(r"[?&]id=([A-Za-z0-9_-]{10,})", url)
     return m.group(1) if m else None
@@ -443,22 +645,34 @@ class CollecteurCinema(Collecteur[DonneesCinema]):
         self._maintenant = maintenant
         return super().executer(publieur, sante, client, maintenant)
 
-    def telecharger(self, client: httpx.Client) -> Any:
-        lien = self.config.get("grille", "")
-        try:
-            aujourdhui = datetime.now(PARIS).date()
-            lien = grille_du_mois(grilles_du_site(obtenir(client, URL_SITE).text, aujourdhui), aujourdhui) or lien
-        except ErreurSource:
-            pass  # site injoignable : le lien saisi prend le relais
+    def _lire(self, client: httpx.Client, lien: str, aujourdhui: date) -> tuple[bytes, dict]:
         ident = id_drive(lien)
         if not ident:
-            raise ErreurValidation("lien de la grille illisible (site de la salle et saisie/cinema.yaml)")
+            raise ErreurValidation(f"lien du programme illisible : {lien!r} (site de la salle ou saisie/cinema.yaml)")
         pdf = obtenir(client, "https://drive.google.com/uc", params={"export": "download", "id": ident}).content
         if not pdf.startswith(b"%PDF"):
             raise ErreurValidation("le programme téléchargé n'est pas un PDF (lien privé ou déplacé ?)")
-        # Lecture dès maintenant, pour chercher les fiches des films avec le même client.
+        return pdf, lire_programme(pdf, aujourdhui)
+
+    def telecharger(self, client: httpx.Client) -> Any:
         maintenant = self._maintenant or datetime.now(PARIS)
-        grille = lire_programme(pdf, maintenant.astimezone(PARIS).date())
+        aujourdhui = maintenant.astimezone(PARIS).date()
+        liens = [self.config.get("grille", "")]
+        try:
+            liens = programmes_utiles(grilles_du_site(obtenir(client, URL_SITE).text, aujourdhui), aujourdhui) or liens
+        except ErreurSource:
+            pass  # site injoignable : le lien saisi prend le relais
+        # Le programme principal doit se lire ; un voisin illisible (pas encore en ligne, autre mise en page) est
+        # seulement signalé dans le journal.
+        lien = liens[0]
+        pdf, principal = self._lire(client, lien, aujourdhui)
+        programmes = [principal]
+        for autre in liens[1:]:
+            try:
+                programmes.append(self._lire(client, autre, aujourdhui)[1])
+            except (ErreurSource, ErreurValidation) as e:
+                log.warning("cinéma : programme voisin %s ignoré : %s", autre, e)
+        grille = fusionner(programmes)
         fiches: dict[str, Fiche] = {}
         if self._dossiers:
             debut_journee = datetime.combine(maintenant.astimezone(PARIS).date(), datetime.min.time(), PARIS)
@@ -468,6 +682,7 @@ class CollecteurCinema(Collecteur[DonneesCinema]):
                     titre, _, sortie = nettoyer_titre(f["titre"])
                     a_venir.append({"titre": titre, "sortie_nationale": sortie or f.get("sortie_nationale", False)})
             fiches = FichesFilms(*self._dossiers, self.config.get("fiches")).completer(client, a_venir, maintenant)
+            fiches = completer_par_le_journal(grille, fiches, self._dossiers[0], lien, {f["titre"] for f in a_venir})
         return {"pdf": pdf, "lien": lien, "grille": grille, "fiches": fiches}
 
     def valider(self, brut: Any) -> None:
