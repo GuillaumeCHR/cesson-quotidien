@@ -736,9 +736,9 @@ async function carteCinema() {
           film.fiche && ligneFiche(film.fiche) && el("div", { classe: "doux petit" }, ligneFiche(film.fiche)),
           film.fiche?.resume && el("div", { classe: "resume" }, film.fiche.resume),
           film.fiche && detailFiche(film.fiche)),
-        film.vo && pastille("VO", "neutre"), s.tarif && el("span", { classe: "doux petit" }, s.tarif))))),
+        (film.vo || s.version) && pastille(s.version || "VO", "neutre"), s.tarif && el("span", { classe: "doux petit" }, s.tarif))))),
     d.tarifs && el("p", { classe: "doux petit" }, majuscule(d.tarifs)),
-    d.grille && lien(d.grille, "Grille du mois", "bouton")), f);
+    d.grille && lien(d.grille, "Programme du mois", "bouton")), f);
 }
 
 async function carteEquipements(garder = (e) => !["equipement:decheterie", "equipement:service_urbanisme", "equipement:police_municipale"].includes(e.lieu.id), titre = "Équipements") {

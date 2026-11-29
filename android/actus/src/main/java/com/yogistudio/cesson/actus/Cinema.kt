@@ -59,7 +59,7 @@ fun ligneFiche(f: Fiche): String = listOfNotNull(
 ).joinToString(" · ")
 
 @Serializable
-data class Seance(val debut: Horodatage, val tarif: String? = null, val note: String? = null)
+data class Seance(val debut: Horodatage, val tarif: String? = null, val note: String? = null, val version: String? = null)
 
 const val MODULE_CINEMA = "cinema"
 

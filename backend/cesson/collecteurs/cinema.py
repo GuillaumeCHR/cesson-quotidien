@@ -1,4 +1,5 @@
-"""Séances du cinéma Le Sévigné, lues dans la grille mensuelle que la salle publie (PDF tiré d'un tableur).
+"""Séances du cinéma Le Sévigné, lues dans le programme mensuel que la salle publie en PDF, sous l'une de deux formes :
+la grille (un tableau d'une page tiré d'un tableur, lire_grille) ou le journal (une fiche par film, lire_journal).
 
 La grille est un tableau : une ligne d'en-tête par semaine (« du 4 au 10 Novembre », puis « M 4 », « J 5 »…),
 puis une ligne par film, ses horaires dans la colonne de leur jour. On lit la position de chaque mot sur la
@@ -23,6 +24,7 @@ import io
 import re
 import unicodedata
 from datetime import date, datetime, timedelta
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
 
@@ -39,7 +41,8 @@ from ..commun.sante import Sante
 from .fiches_films import Fiche, FichesFilms
 
 SAISIE = Path(__file__).resolve().parents[2] / "saisie" / "cinema.yaml"
-# Le site de la salle publie chaque mois un nouveau fichier Drive, titré « grille novembre 26 » : on y lit le lien
+# Le site de la salle publie chaque mois un nouveau fichier Drive, titré « grille novembre 26 » ou « Journal décembre » :
+# on y lit le lien
 # du mois. Le lien saisi dans cinema.yaml sert de secours si le site est injoignable ou change.
 URL_SITE = "https://www.cinesevigne.fr/"
 MOIS_GRILLE = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre",
@@ -59,6 +62,7 @@ class Seance(Modele):
     debut: datetime
     tarif: str | None = None  # tarif particulier de la séance (« 4,50 € »)
     note: str | None = None  # « Présenté par… »
+    version: str | None = None  # « VO » ou « VF », quand le film passe dans les deux versions
 
 
 class Film(Modele):
@@ -75,12 +79,12 @@ class DonneesCinema(Modele):
     films: list[Film]  # séances à venir seulement, films triés par prochaine séance
     annonces: list[str] = []
     tarifs: str | None = None
-    grille: str  # lien vers la grille d'origine
+    grille: str  # lien vers le programme d'origine (grille ou journal)
 
 
 class Mot:
-    def __init__(self, y: float, x0: float, x1: float, texte: str) -> None:
-        self.y, self.x0, self.x1, self.texte = y, x0, x1, texte
+    def __init__(self, y: float, x0: float, x1: float, texte: str, h: float = 0) -> None:
+        self.y, self.x0, self.x1, self.texte, self.h = y, x0, x1, texte, h
 
     @property
     def x(self) -> float:
@@ -212,6 +216,148 @@ def lire_grille(pdf: bytes, aujourdhui: date) -> dict:
     return {"films": list(films.values()), "annonces": recollees, "tarifs": tarifs}
 
 
+JOURS_SEMAINE = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+_SEANCE = re.compile(r"^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\s+(\d{1,2})(?:er)?\s+([a-zéèûô]+)\.?\s+"
+                     r"à\s+(\d{1,2})\s?h\s?(\d{2})?\s*(.*)$", re.I)
+_RENVOI = re.compile(r"\s*p\.\s*(\d{1,3})$")  # « p.04 » : page de la fiche, dans le récapitulatif
+_DUREE = re.compile(r"^\d{1,2}h\d{2}\s+")
+_EN_TETE_JOURNAL = 50  # au-dessus : la semaine de la page
+_PIED_JOURNAL = 390  # au-dessous : numéro de page et mois
+
+
+def _lignes(page) -> list[Mot]:
+    mots = []
+    for bloc in page:
+        if isinstance(bloc, LTTextContainer):
+            for ligne in bloc:
+                if isinstance(ligne, LTTextLine) and (t := " ".join(ligne.get_text().replace("‌", " ").split())):
+                    mots.append(Mot(page.height - ligne.y1, ligne.x0, ligne.x1, t, ligne.height))
+    return sorted(mots, key=lambda m: (m.y, m.x0))
+
+
+def _recapitulatif(lignes: list[Mot]) -> list[tuple[str, int]]:
+    """« Vos films du mois » : (titre, page de sa fiche). Le titre et le renvoi sont sur la même ligne, à 2 pt près."""
+    titres, renvois = [], []
+    for m in lignes:
+        if (r := _RENVOI.search(m.texte)):
+            renvois.append((m.y, int(r.group(1))))
+        avant = m.texte.split("n n n")[0].strip() if m.x0 < 150 else ""
+        if avant and not avant.lower().startswith("semaine") and ("n n n" in m.texte or m.h < 11):
+            titres.append((m.y, avant))
+    res = []
+    for y, titre in titres:
+        proches = [r for r in renvois if abs(r[0] - y) < 3]
+        if proches:
+            res.append((titre, min(proches, key=lambda r: abs(r[0] - y))[1]))
+    return res
+
+
+def _date_seance(jour: str, numero: int, mois_nom: str, annee: int, mois_journal: int) -> date | None:
+    """Date d'une séance, en corrigeant une coquille de mois (« dimanche 6 novembre » d'un journal de décembre) :
+    le jour de la semaine fait foi, cherché dans le mois du journal et le suivant."""
+    mois = _mois_de(mois_nom)
+    candidats = []
+    for m in ([mois[0]] if mois else []) + [mois_journal, mois_journal % 12 + 1]:
+        a = annee + (1 if m < mois_journal - 6 else 0)
+        try:
+            d = date(a, m, numero)
+        except ValueError:
+            continue
+        if JOURS_SEMAINE[d.weekday()] == jour.lower():
+            return d
+        candidats.append(d)
+    return None
+
+
+def _tarif(texte: str) -> str | None:
+    m = re.fullmatch(r"(\d{1,2})(?:[.,](\d{1,2}))?\s?€", texte.strip())
+    return f"{m.group(1)},{(m.group(2) or '00').ljust(2, '0')} €" if m else None
+
+
+def lire_journal(pdf: bytes, aujourdhui: date) -> dict:
+    """Films et séances du journal mensuel (livret d'une fiche par film, une ou deux fiches par page).
+
+    Le récapitulatif de la dernière page donne les titres et la page de chaque fiche. Sur une page à deux fiches,
+    chacune occupe une moitié. Dans une fiche, le titre est en grands caractères en haut ; les séances, en toutes
+    lettres sous le marqueur « n n n » (« Samedi 5 décembre à 14h30 (4.50 €) »), suivies parfois d'une note
+    (« Séance en présence de… »). « VO » seul dans la fiche : film en version originale ; « (VO) » ou « (VF) »
+    après une séance : version de cette séance."""
+    pages = [_lignes(p) for p in extract_pages(io.BytesIO(pdf))]
+    largeur = 425.0
+    for p in extract_pages(io.BytesIO(pdf), page_numbers=[0]):
+        largeur = p.width
+    recap = next((r for r in (_recapitulatif(l) for l in reversed(pages)) if len(r) >= 2), None)
+    if not recap:
+        raise ErreurValidation("récapitulatif des films introuvable dans le journal (mise en page changée ?)")
+    mois_annee = next((re.match(r"^([a-zéû]+)\s+(\d{4})$", m.texte.lower()) for l in pages for m in l
+                       if re.match(r"^[a-zéû]+\s+\d{4}$", m.texte.lower()) and _mois_de(m.texte)), None)
+    if mois_annee:
+        mois_journal, annee = _mois_de(mois_annee.group(1))[0], int(mois_annee.group(2))
+    else:
+        mois_journal, annee = aujourdhui.month, aujourdhui.year
+
+    par_page: dict[int, list[str]] = {}
+    for titre, n in recap:
+        par_page.setdefault(n, []).append(titre)
+    films: dict[str, dict] = {}
+    for n, titres_recap in sorted(par_page.items()):
+        if not 1 <= n <= len(pages):
+            continue
+        corps = [m for m in pages[n - 1] if _EN_TETE_JOURNAL < m.y < _PIED_JOURNAL]
+        milieu = largeur / 2
+        colonnes = [corps] if len(titres_recap) == 1 else [[m for m in corps if m.x < milieu], [m for m in corps if m.x >= milieu]]
+        for colonne in colonnes:
+            grand = " ".join(_DUREE.sub("", m.texte) for m in colonne if m.h >= 13)
+            titre = max(titres_recap, key=lambda t: _ressemblance(t, grand))
+            if len(titres_recap) > 1 and _ressemblance(titre, grand) < 0.5:
+                raise ErreurValidation(f"page {n} : titre « {grand} » introuvable dans le récapitulatif")
+            if _ressemblance(titre, grand) >= 0.9:
+                titre = grand  # le titre de la fiche, mieux typographié que celui du récapitulatif
+            vo = any(m.texte == "VO" for m in colonne)
+            sortie = any(re.fullmatch(r"sortie\s+nationale", m.texte, re.I) for m in colonne)
+            f = films.setdefault(cle(titre), {"titre": titre, "seances": [], "vo": vo, "sortie_nationale": sortie})
+            marque = next((m.y for m in colonne if m.texte == "n n n"), None)
+            if marque is None:
+                raise ErreurValidation(f"page {n} : séances de « {titre} » introuvables")
+            seances: list[dict] = []
+            for m in sorted((m for m in colonne if m.y > marque), key=lambda m: m.y):
+                s = _SEANCE.match(m.texte)
+                if s:
+                    jour, num, mois_nom, hh, mm, reste = s.groups()
+                    d = _date_seance(jour, int(num), mois_nom, annee, mois_journal)
+                    if d is None:
+                        raise ErreurValidation(f"séance « {m.texte} » : date impossible")
+                    seances.append({"debut": datetime(d.year, d.month, d.day, int(hh), int(mm or 0), tzinfo=PARIS),
+                                    "reste": reste, "note": []})
+                elif seances:
+                    if seances[-1]["reste"].count("(") > seances[-1]["reste"].count(")"):
+                        seances[-1]["reste"] += " " + m.texte  # parenthèse sur deux lignes
+                    else:
+                        seances[-1]["note"].append(m.texte)
+            for s in seances:
+                version = tarif = None
+                notes = []
+                for p in re.findall(r"\(([^)]*)\)?", s["reste"]):
+                    p = " ".join(p.split())
+                    if p.upper() in ("VO", "VF", "VOST", "VOSTFR"):
+                        version = "VO" if p.upper().startswith("VO") else "VF"
+                    elif _tarif(p):
+                        tarif = _tarif(p)
+                    elif p:
+                        notes.append(p[0].upper() + p[1:])
+                note = " ".join(notes + s["note"]).strip()
+                note = re.sub(r"^\((.*)\)$", r"\1", note)
+                f["seances"].append(Seance(debut=s["debut"], tarif=tarif, note=note or None,
+                                           version=None if vo else version))
+    if not any(f["seances"] for f in films.values()):
+        raise ErreurValidation("aucune séance lue dans le journal")
+    return {"films": list(films.values()), "annonces": [], "tarifs": None}
+
+
+def _ressemblance(a: str, b: str) -> float:
+    return SequenceMatcher(None, cle(a), cle(b)).ratio()
+
+
 def cle(t: str) -> str:
     t = "".join(c for c in unicodedata.normalize("NFD", t.lower()) if not unicodedata.combining(c))
     return re.sub(r"[^a-z0-9]", "", t)
@@ -227,16 +373,42 @@ def nettoyer_titre(brut: str) -> tuple[str, bool, bool]:
     return re.sub(r"\s+", " ", t).strip(" –-"), vo, sortie
 
 
-def grilles_du_site(page: str) -> list[tuple[date, str]]:
-    """Liens « grille <mois> <aa> » du site de la salle : (premier jour du mois, lien Drive)."""
-    res = []
+GENRES_PROGRAMME = ["grille", "journal", "livret"]  # par ordre de préférence pour un même mois
+
+
+def grilles_du_site(page: str, aujourdhui: date | None = None) -> list[tuple[date, str]]:
+    """Programmes du mois publiés sur le site de la salle : (premier jour du mois, lien Drive).
+
+    Titres lus : « grille novembre 26 » (le tableau des séances), « Journal décembre » ou « livret novembre 26 » (une
+    fiche par film). Pour un même mois, la grille passe avant le journal. Sans année, c'est le mois le plus proche
+    d'aujourd'hui."""
+    aujourdhui = aujourdhui or datetime.now(PARIS).date()
+    trouves: dict[date, tuple[int, str]] = {}
     for lien, titre in re.findall(r'href="(https://drive\.google\.com/[^"]+)"[^>]*title="([^"]+)"', page):
         t = "".join(c for c in unicodedata.normalize("NFD", titre.lower()) if not unicodedata.combining(c))
-        m = re.match(r"grille\s+([a-z]+)\s+(\d{2,4})", t)
-        if m and m.group(1) in MOIS_GRILLE:
-            annee = int(m.group(2)) + (2000 if len(m.group(2)) == 2 else 0)
-            res.append((date(annee, MOIS_GRILLE.index(m.group(1)) + 1, 1), lien))
-    return res
+        m = re.match(r"(grille|journal|livret)\s+(?:de\s+|d')?([a-z]+)(?:\s+(\d{2,4}))?", t)
+        if not m or m.group(2) not in MOIS_GRILLE:
+            continue
+        mois = MOIS_GRILLE.index(m.group(2)) + 1
+        if m.group(3):
+            annee = int(m.group(3)) + (2000 if len(m.group(3)) == 2 else 0)
+        else:
+            annee = aujourdhui.year + (1 if mois < aujourdhui.month - 6 else -1 if mois > aujourdhui.month + 6 else 0)
+        debut, rang = date(annee, mois, 1), GENRES_PROGRAMME.index(m.group(1))
+        if debut not in trouves or rang < trouves[debut][0]:
+            trouves[debut] = (rang, lien)
+    return [(d, lien) for d, (_, lien) in trouves.items()]
+
+
+def lire_programme(pdf: bytes, aujourdhui: date) -> dict:
+    """La grille (une page) ou, à défaut, le journal (une fiche par film)."""
+    try:
+        return lire_grille(pdf, aujourdhui)
+    except ErreurValidation as e:
+        try:
+            return lire_journal(pdf, aujourdhui)
+        except ErreurValidation as f:
+            raise ErreurValidation(f"ni grille ({e}) ni journal ({f})") from f
 
 
 def grille_du_mois(grilles: list[tuple[date, str]], aujourdhui: date) -> str | None:
@@ -255,7 +427,7 @@ def id_drive(url: str) -> str | None:
 
 class CollecteurCinema(Collecteur[DonneesCinema]):
     module = "cinema"
-    source = "Cinéma Le Sévigné (grille mensuelle des séances)"
+    source = "Cinéma Le Sévigné (programme mensuel des séances)"
     licence = "Informations publiques du cinéma Le Sévigné"
     url_source = URL_SITE
     fraicheur = timedelta(hours=12)
@@ -274,7 +446,8 @@ class CollecteurCinema(Collecteur[DonneesCinema]):
     def telecharger(self, client: httpx.Client) -> Any:
         lien = self.config.get("grille", "")
         try:
-            lien = grille_du_mois(grilles_du_site(obtenir(client, URL_SITE).text), datetime.now(PARIS).date()) or lien
+            aujourdhui = datetime.now(PARIS).date()
+            lien = grille_du_mois(grilles_du_site(obtenir(client, URL_SITE).text, aujourdhui), aujourdhui) or lien
         except ErreurSource:
             pass  # site injoignable : le lien saisi prend le relais
         ident = id_drive(lien)
@@ -282,10 +455,10 @@ class CollecteurCinema(Collecteur[DonneesCinema]):
             raise ErreurValidation("lien de la grille illisible (site de la salle et saisie/cinema.yaml)")
         pdf = obtenir(client, "https://drive.google.com/uc", params={"export": "download", "id": ident}).content
         if not pdf.startswith(b"%PDF"):
-            raise ErreurValidation("la grille téléchargée n'est pas un PDF (lien privé ou déplacé ?)")
+            raise ErreurValidation("le programme téléchargé n'est pas un PDF (lien privé ou déplacé ?)")
         # Lecture dès maintenant, pour chercher les fiches des films avec le même client.
         maintenant = self._maintenant or datetime.now(PARIS)
-        grille = lire_grille(pdf, maintenant.astimezone(PARIS).date())
+        grille = lire_programme(pdf, maintenant.astimezone(PARIS).date())
         fiches: dict[str, Fiche] = {}
         if self._dossiers:
             debut_journee = datetime.combine(maintenant.astimezone(PARIS).date(), datetime.min.time(), PARIS)
@@ -293,7 +466,7 @@ class CollecteurCinema(Collecteur[DonneesCinema]):
             for f in grille["films"]:
                 if any(s.debut >= debut_journee for s in f["seances"]):
                     titre, _, sortie = nettoyer_titre(f["titre"])
-                    a_venir.append({"titre": titre, "sortie_nationale": sortie})
+                    a_venir.append({"titre": titre, "sortie_nationale": sortie or f.get("sortie_nationale", False)})
             fiches = FichesFilms(*self._dossiers, self.config.get("fiches")).completer(client, a_venir, maintenant)
         return {"pdf": pdf, "lien": lien, "grille": grille, "fiches": fiches}
 
@@ -302,7 +475,7 @@ class CollecteurCinema(Collecteur[DonneesCinema]):
 
     def convertir(self, brut: Any, maintenant: datetime) -> DonneesCinema:
         aujourdhui = maintenant.astimezone(PARIS).date()
-        g = brut.get("grille") or lire_grille(brut["pdf"], aujourdhui)
+        g = brut.get("grille") or lire_programme(brut["pdf"], aujourdhui)
         if not any(f["seances"] for f in g["films"]):
             raise ErreurValidation("aucune séance lue dans la grille")
         debut_journee = datetime.combine(aujourdhui, datetime.min.time(), PARIS)
@@ -312,6 +485,7 @@ class CollecteurCinema(Collecteur[DonneesCinema]):
             if not seances:
                 continue
             titre, vo, sortie = nettoyer_titre(f["titre"])
+            vo, sortie = vo or f.get("vo", False), sortie or f.get("sortie_nationale", False)
             films.append(Film(titre=titre, vo=vo, sortie_nationale=sortie, seances=seances,
                               fiche=brut.get("fiches", {}).get(titre)))
         films.sort(key=lambda f: f.seances[0].debut)
