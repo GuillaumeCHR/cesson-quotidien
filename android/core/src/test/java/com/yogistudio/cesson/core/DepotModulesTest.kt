@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.Serializable
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import okhttp3.Cache
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -54,6 +55,23 @@ class DepotModulesTest {
         val e = depot.suivre("m", D.serializer()).first() as EtatModule.Disponible
         assertEquals(1, e.fichier.donnees.n)
         assertEquals("2026-11-15T06:05:00Z", e.fraicheur.recupereLe.toString())
+    }
+
+    @Test
+    fun unModuleEnCacheHttpNePassePasPourSaNouvelleVersion() = runTest {
+        // Le serveur autorisait deux minutes de cache : juste après une collecte, le manifest frais annonçait v2 mais
+        // le cache HTTP resservait l'ancien module, gardé ensuite sous le numéro v2 (cinéma du 29/11/2026).
+        val client = OkHttpClient.Builder().cache(Cache(dossier.newFolder("http"), 1024 * 1024)).build()
+        val depot = DepotModules(serveur.url("/").toString(), dossier.root, client)
+        fun enCache(body: String) = MockResponse.Builder().code(200).addHeader("Cache-Control", "public, max-age=120").body(body).build()
+        serveur.enqueue(enCache(manifest("v1")))
+        serveur.enqueue(enCache(module(1)))
+        depot.rafraichir()
+        serveur.enqueue(enCache(manifest("v2")))
+        serveur.enqueue(enCache(module(2)))
+        assertEquals(ResultatRafraichissement.Reussi(listOf("m")), depot.rafraichir())
+        assertEquals(2, (depot.suivre("m", D.serializer()).first() as EtatModule.Disponible).fichier.donnees.n)
+        assertEquals(4, serveur.requestCount)
     }
 
     @Test

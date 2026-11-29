@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
+import okhttp3.CacheControl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -101,7 +102,7 @@ class DepotModules(
 
     private fun rafraichirSansVerrou(): ResultatRafraichissement {
         val texteManifest = try {
-            telecharger(FICHIER_MANIFEST)
+            telecharger(FICHIER_MANIFEST, frais = true)
         } catch (e: IOException) {
             return echec("Pas de connexion aux données (${e.message ?: e.javaClass.simpleName})")
         }
@@ -115,7 +116,8 @@ class DepotModules(
         for ((module, entree) in manifest.modules) {
             if (versions[module] == entree.version && module in nouveauxBruts) continue
             try {
-                val texte = telecharger(entree.fichier)
+                // La version dans l'adresse : un ancien fichier gardé par le cache HTTP ne peut pas passer pour le nouveau.
+                val texte = telecharger(entree.fichier, entree.version)
                 // On n'écrase jamais une version valide par un fichier inexploitable.
                 if (decoder(texte, enveloppeMinimale) == null) {
                     erreurModule = "$module : fichier illisible"
@@ -196,9 +198,12 @@ class DepotModules(
         return ResultatRafraichissement.Echec(cause)
     }
 
-    private fun telecharger(chemin: String): String {
-        val url = base.resolve(chemin) ?: throw IOException("adresse invalide : $chemin")
-        client.newCall(Request.Builder().url(url).build()).execute().use { r ->
+    private fun telecharger(chemin: String, version: String? = null, frais: Boolean = false): String {
+        val url = base.resolve(chemin)?.let { u -> version?.let { u.newBuilder().addQueryParameter("v", it).build() } ?: u }
+            ?: throw IOException("adresse invalide : $chemin")
+        val requete = Request.Builder().url(url)
+        if (frais) requete.cacheControl(CacheControl.FORCE_NETWORK)
+        client.newCall(requete.build()).execute().use { r ->
             if (!r.isSuccessful) throw IOException("HTTP ${r.code} sur $chemin")
             return r.body.string()
         }
