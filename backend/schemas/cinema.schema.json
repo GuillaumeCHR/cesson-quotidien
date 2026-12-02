@@ -258,6 +258,18 @@
             }
           ],
           "default": null
+        },
+        "page_salle": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Salle"
         }
       },
       "required": [
@@ -346,6 +358,30 @@
           ],
           "default": null,
           "title": "Note"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        },
+        "reservation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reservation"
         }
       },
       "required": [

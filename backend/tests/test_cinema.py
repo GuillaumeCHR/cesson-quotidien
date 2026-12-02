@@ -7,7 +7,7 @@ import pytest
 import respx
 from PIL import Image
 
-from cesson.collecteurs.cinema import (URL_SITE, CollecteurCinema, DonneesCinema, completer_par_le_journal, grille_du_mois,
+from cesson.collecteurs.cinema import (URL_PLAN_SITE, URL_SEANCES_SITE, URL_SITE, lire_reservations, CollecteurCinema, DonneesCinema, completer_par_le_journal, grille_du_mois,
                                       grilles_du_site, id_drive, lire_grille, lire_journal, nettoyer_titre, programmes_utiles,
                                       cle)
 from cesson.collecteurs.fiches_films import Fiche
@@ -15,6 +15,19 @@ from cesson.commun.collecteur import ErreurValidation
 from cesson.commun.modele import Etat, FichierModule
 from cesson.commun.publication import Publieur
 from cesson.commun.sante import Sante
+
+# Séances publiées par le site de la salle le 2 décembre 2026 (API de la plateforme), et son plan.
+SEANCES_SITE = (Path(__file__).parent / "fixtures" / "cinema" / "seances_site_decembre_2026.json").read_text()
+PLAN_SITE = (Path(__file__).parent / "fixtures" / "cinema" / "plan_site.xml").read_text()
+
+
+def site_des_seances(mock, disponible=True):
+    if disponible:
+        mock.get(URL_SEANCES_SITE).mock(return_value=httpx.Response(200, text=SEANCES_SITE))
+        mock.get(URL_PLAN_SITE).mock(return_value=httpx.Response(200, text=PLAN_SITE))
+    else:
+        mock.get(URL_SEANCES_SITE).mock(return_value=httpx.Response(404))
+
 
 # Grille réelle publiée par le cinéma Le Sévigné pour novembre 2026 (PDF tiré d'un tableur).
 PDF = (Path(__file__).parent / "fixtures" / "cinema" / "grille_novembre_2026.pdf").read_bytes()
@@ -80,9 +93,10 @@ def test_publication_seances_a_venir(tmp_path):
     with respx.mock() as mock:
         mock.get(URL_SITE).mock(return_value=httpx.Response(200, text=SITE))
         mock.get("https://drive.google.com/uc").mock(return_value=httpx.Response(200, content=PDF))
+        site_des_seances(mock, disponible=False)
         with httpx.Client() as client:
             r = CollecteurCinema().executer(publieur, sante, client, MAINTENANT)
-    assert r.etat == Etat.OK, r.erreur
+    assert r.etat == Etat.OK, r.erreur  # sans les séances du site : programme publié, sans liens
     d = FichierModule[DonneesCinema].model_validate_json(publieur.chemin("cinema").read_text()).donnees
     assert d.salle == "Cinéma Le Sévigné"
     # Seulement les films qui ont encore une séance, le premier étant celui de la séance la plus proche.
@@ -162,6 +176,7 @@ def test_publication_depuis_le_journal(tmp_path):
     with respx.mock() as mock:
         mock.get(URL_SITE).mock(return_value=httpx.Response(200, text=site))
         mock.get("https://drive.google.com/uc").mock(return_value=httpx.Response(200, content=JOURNAL))
+        site_des_seances(mock)
         with httpx.Client() as client:
             r = CollecteurCinema().executer(publieur, sante, client, datetime(2026, 12, 10, 10, 0, tzinfo=timezone.utc))
     assert r.etat == Etat.OK, r.erreur
@@ -170,6 +185,22 @@ def test_publication_depuis_le_journal(tmp_path):
     assert "Camembert" not in {x.titre for x in d.films}
     dune = next(x for x in d.films if x.titre == "Dune : Troisième partie")
     assert dune.sortie_nationale and {s.version for s in dune.seances} == {"VO", "VF"}
+    # Réservation : chaque séance de décembre en vente a son lien, chaque film sa page sur le site.
+    decembre = [s for x in d.films for s in x.seances if s.debut.month == 12]
+    assert decembre and all(s.reservation and s.reservation.startswith("https://tickets.allocine.fr/") for s in decembre)
+    assert all(s.reservation is None for x in d.films for s in x.seances if s.debut.year == 2027)
+    en_vente = [x for x in d.films if any(s.debut.month == 12 for s in x.seances)]
+    assert en_vente and all(re.fullmatch(r"https://www\.cinesevigne\.fr/movies/\d+-[a-z0-9-]+/", x.page_salle or "")
+                            for x in en_vente)
+    assert all(x.page_salle is None for x in d.films if x not in en_vente)  # séances de janvier pas encore en vente
+
+
+def test_reservations_du_site():
+    import json
+    liens, pages = lire_reservations(json.loads(SEANCES_SITE), PLAN_SITE)
+    assert liens["2026-12-04T20:30"] == ("316136", "https://tickets.allocine.fr/cesson-sevigne/reserver/r/12400")
+    assert pages["316136"] == "https://www.cinesevigne.fr/movies/316136-camembert/"
+    assert lire_reservations({}, "") == ({}, {})
 
 
 def test_journal_fiche_et_affiche_d_un_film_inconnu_de_tmdb(tmp_path):
@@ -216,6 +247,7 @@ def test_transition_entre_deux_mois(tmp_path):
         mock.get(URL_SITE).mock(return_value=httpx.Response(200, text=site))
         mock.get("https://drive.google.com/uc").mock(
             side_effect=lambda req: httpx.Response(200, content=pdfs[req.url.params["id"]]))
+        site_des_seances(mock)
         with httpx.Client() as client:
             r = CollecteurCinema().executer(publieur, sante, client, datetime(2026, 11, 29, 9, 0, tzinfo=timezone.utc))
     assert r.etat == Etat.OK, r.erreur

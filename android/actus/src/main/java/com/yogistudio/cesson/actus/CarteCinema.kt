@@ -16,6 +16,15 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -99,14 +108,28 @@ fun CarteCinema(etat: EtatModule<DonneesCinema>, modifier: Modifier = Modifier, 
                                     if (!compact) film.fiche?.resume?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         seances.forEach { s ->
+                                            // Séance en vente : la pastille ouvre la billetterie sur cette séance.
+                                            val lien = s.reservation
                                             Pastille(heure(s) + (s.version?.let { " · $it" } ?: "") +
-                                                (s.tarif?.takeIf { !compact }?.let { " · $it" } ?: ""), Ton.INFO)
+                                                (s.tarif?.takeIf { !compact }?.let { " · $it" } ?: ""), Ton.INFO,
+                                                if (lien == null) Modifier else Modifier.clip(RoundedCornerShape(50))
+                                                    .clickable(role = Role.Button, onClickLabel = "Réserver la séance de ${heure(s)}") {
+                                                        runCatching { uri.openUri(lien) }
+                                                    })
                                         }
                                         if (film.vo) Pastille("VO", Ton.NEUTRE)
                                         if (film.sortieNationale) Pastille("Sortie nationale", Ton.OUVERT)
                                     }
                                     if (!compact) seances.mapNotNull { it.note }.firstOrNull()?.let {
                                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    if (!compact) film.pageSalle?.let { page ->
+                                        TextButton(onClick = { runCatching { uri.openUri(page) } },
+                                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp)) {
+                                            Text("Réserver")
+                                            Spacer(Modifier.width(6.dp))
+                                            Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        }
                                     }
                                     }
                                   }

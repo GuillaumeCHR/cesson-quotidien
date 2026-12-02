@@ -22,11 +22,17 @@ reste ainsi visible.
 Chaque film reçoit ensuite, s'il est reconnu, sa fiche (affiche, synopsis, réalisateur… : voir fiches_films.py). Un film
 que TMDB ne connaît pas prend la fiche de son journal : réalisation, durée, synopsis et affiche (voir
 completer_par_le_journal).
+
+Réservation : le site de la salle (plateforme Webedia) publie ses séances en JSON, chacune avec son lien vers la
+billetterie (voir reservations_du_site). Chaque séance du programme prend le lien de la séance qui commence à la même
+minute (une seule salle) ; chaque film, la page du site qui liste ses séances. Site injoignable ou séance pas encore en
+vente : pas de lien, le programme reste publié.
 """
 
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import io
 import re
@@ -54,6 +60,10 @@ SAISIE = Path(__file__).resolve().parents[2] / "saisie" / "cinema.yaml"
 # Le site de la salle publie chaque mois un nouveau fichier Drive, titré « grille novembre 26 » ou « Journal décembre » :
 # on y lit le lien du mois. Le lien saisi dans cinema.yaml sert de secours si le site est injoignable ou change.
 URL_SITE = "https://www.cinesevigne.fr/"
+SALLE_WEBEDIA = "P0762"  # identifiant de la salle sur la plateforme du site
+URL_SEANCES_SITE = f"{URL_SITE}api/gatsby-source-boxofficeapi/schedule"
+URL_PLAN_SITE = f"{URL_SITE}sitemap-0.xml"
+JOURS_RESERVATION = 45  # la billetterie ouvre les séances au fil du mois
 MOIS_GRILLE = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre",
                "novembre", "decembre"]
 COLONNE_TITRES = 270  # au-delà, on est dans les colonnes des jours
@@ -72,6 +82,7 @@ class Seance(Modele):
     tarif: str | None = None  # tarif particulier de la séance (« 4,50 € »)
     note: str | None = None  # « Présenté par… »
     version: str | None = None  # « VO » ou « VF », quand le film passe dans les deux versions
+    reservation: str | None = None  # billetterie de la séance, quand elle est en vente
 
 
 class Film(Modele):
@@ -80,6 +91,7 @@ class Film(Modele):
     sortie_nationale: bool = False
     seances: list[Seance]
     fiche: Fiche | None = None  # facultative : film non reconnu, ou TMDB injoignable
+    page_salle: str | None = None  # page du film sur le site du cinéma (séances et réservation)
 
 
 class DonneesCinema(Modele):
@@ -622,6 +634,42 @@ def fusionner(programmes: list[dict]) -> dict:
             "tarifs": next((g["tarifs"] for g in programmes if g["tarifs"]), None)}
 
 
+def cle_seance(debut: datetime) -> str:
+    """Heure locale à la minute : « 2026-12-04T20:30 »."""
+    return debut.astimezone(PARIS).strftime("%Y-%m-%dT%H:%M")
+
+
+def lire_reservations(seances: dict, plan: str) -> tuple[dict[str, tuple[str, str]], dict[str, str]]:
+    """Réponse de l'API des séances (et plan du site) -> {minute: (film, lien de réservation)}, {film: page du film}."""
+    liens = {}
+    for film, jours in ((seances.get(SALLE_WEBEDIA) or {}).get("schedule") or {}).items():
+        for liste in (jours or {}).values():
+            for x in liste or []:
+                urls = [u for t in ((x.get("data") or {}).get("ticketing") or []) for u in t.get("urls") or []]
+                debut = str(x.get("startsAt") or "")
+                if urls and not x.get("isExpired") and re.match(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", debut):
+                    liens[debut[:16]] = (str(film), urls[0])
+    pages = {m.group(1): m.group(0) for m in re.finditer(rf"{re.escape(URL_SITE)}movies/(\d+)-[^<\s]*", plan)}
+    return liens, pages
+
+
+def reservations_du_site(client: httpx.Client, aujourdhui: date) -> tuple[dict[str, tuple[str, str]], dict[str, str]]:
+    debut = datetime.combine(aujourdhui, datetime.min.time())
+    r = obtenir(client, URL_SEANCES_SITE, params={
+        "from": (debut + timedelta(hours=3)).isoformat(), "to": (debut + timedelta(days=JOURS_RESERVATION)).isoformat(),
+        "theaters": json.dumps({"id": SALLE_WEBEDIA, "timeZone": "Europe/Paris"}, separators=(",", ":")),
+    })
+    try:
+        seances = r.json()
+    except ValueError as e:
+        raise ErreurValidation(f"séances du site : réponse non JSON : {e}") from e
+    try:
+        plan = obtenir(client, URL_PLAN_SITE).text
+    except ErreurSource:
+        plan = ""  # sans plan : pas de page de film, les séances gardent leur lien
+    return lire_reservations(seances if isinstance(seances, dict) else {}, plan)
+
+
 def id_drive(url: str) -> str | None:
     m = re.search(r"/d/([A-Za-z0-9_-]{10,})", url) or re.search(r"[?&]id=([A-Za-z0-9_-]{10,})", url)
     return m.group(1) if m else None
@@ -683,7 +731,13 @@ class CollecteurCinema(Collecteur[DonneesCinema]):
                     a_venir.append({"titre": titre, "sortie_nationale": sortie or f.get("sortie_nationale", False)})
             fiches = FichesFilms(*self._dossiers, self.config.get("fiches")).completer(client, a_venir, maintenant)
             fiches = completer_par_le_journal(grille, fiches, self._dossiers[0], lien, {f["titre"] for f in a_venir})
-        return {"pdf": pdf, "lien": lien, "grille": grille, "fiches": fiches}
+        try:
+            reservations, pages = reservations_du_site(client, aujourdhui)
+        except (ErreurSource, ErreurValidation) as e:
+            log.warning("cinéma : liens de réservation indisponibles : %s", e)
+            reservations, pages = {}, {}
+        return {"pdf": pdf, "lien": lien, "grille": grille, "fiches": fiches,
+                "reservations": reservations, "pages": pages}
 
     def valider(self, brut: Any) -> None:
         pass  # la lecture elle-même valide : voir convertir()
@@ -694,6 +748,7 @@ class CollecteurCinema(Collecteur[DonneesCinema]):
         if not any(f["seances"] for f in g["films"]):
             raise ErreurValidation("aucune séance lue dans la grille")
         debut_journee = datetime.combine(aujourdhui, datetime.min.time(), PARIS)
+        reservations, pages = brut.get("reservations") or {}, brut.get("pages") or {}
         films = []
         for f in g["films"]:
             seances = sorted((s for s in f["seances"] if s.debut >= debut_journee), key=lambda s: s.debut)
@@ -701,8 +756,13 @@ class CollecteurCinema(Collecteur[DonneesCinema]):
                 continue
             titre, vo, sortie = nettoyer_titre(f["titre"])
             vo, sortie = vo or f.get("vo", False), sortie or f.get("sortie_nationale", False)
+            reservees = [reservations.get(cle_seance(s.debut)) for s in seances]
+            seances = [s.model_copy(update={"reservation": r[1]}) if r else s for s, r in zip(seances, reservees)]
+            # Page du film : celle du film le plus souvent trouvé à ses horaires (une séance peut avoir changé).
+            ids = [r[0] for r in reservees if r]
+            page = pages.get(max(set(ids), key=ids.count)) if ids else None
             films.append(Film(titre=titre, vo=vo, sortie_nationale=sortie, seances=seances,
-                              fiche=brut.get("fiches", {}).get(titre)))
+                              fiche=brut.get("fiches", {}).get(titre), page_salle=page))
         films.sort(key=lambda f: f.seances[0].debut)
         return DonneesCinema(salle=self.config.get("nom", "Cinéma Le Sévigné"), adresse=self.config.get("adresse"),
                              films=films, annonces=g["annonces"], tarifs=g["tarifs"], grille=brut["lien"])

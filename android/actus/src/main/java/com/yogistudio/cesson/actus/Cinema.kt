@@ -28,6 +28,7 @@ data class Film(
     @SerialName("sortie_nationale") val sortieNationale: Boolean = false,
     val seances: List<Seance> = emptyList(),
     val fiche: Fiche? = null,
+    @SerialName("page_salle") val pageSalle: String? = null, // page du film sur le site du cinéma (réservation)
 )
 
 /** Miroir de Fiche (backend/cesson/collecteurs/fiches_films.py) : TMDB et Wikidata, facultative. */
@@ -59,7 +60,13 @@ fun ligneFiche(f: Fiche): String = listOfNotNull(
 ).joinToString(" · ")
 
 @Serializable
-data class Seance(val debut: Horodatage, val tarif: String? = null, val note: String? = null, val version: String? = null)
+data class Seance(
+    val debut: Horodatage,
+    val tarif: String? = null,
+    val note: String? = null,
+    val version: String? = null,
+    val reservation: String? = null, // billetterie de la séance, quand elle est en vente
+)
 
 const val MODULE_CINEMA = "cinema"
 
