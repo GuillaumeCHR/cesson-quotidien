@@ -777,30 +777,53 @@ const dernierJourVacances = (p) => p.pont ? p.du : (p.reprise ? decaler(p.repris
 const RUBRIQUES_MENU = [["hors_doeuvre", "Entrée"], ["plat", "Plat"], ["laitier", "Laitage"], ["dessert", "Dessert"], ["gouter", "Goûter"]];
 
 /**
- * Comme vueMenus (android/familles/Familles.kt) : les puces s'arrêtent avant des vacances (annoncées dessous) ; pendant
- * les vacances, « Pas de cantine jusqu'au…, reprise le… » puis les menus de la reprise. Un vrai menu publié pendant les
- * vacances reste affiché, une simple mention est écartée.
+ * Comme vueMenus (android/familles/Familles.kt) : les puces s'arrêtent là où la cantine ferme (annoncé dessous) ;
+ * pendant les vacances, un vrai menu publié est celui du centre de loisirs (tag), une simple mention est écartée ;
+ * ensuite « Pas de cantine jusqu'au…, reprise le… » puis les menus de la reprise.
  */
+const vraiMenu = (m) => !m.note && RUBRIQUES_MENU.some(([k]) => m[k]?.length);
+const estSemaine = (iso) => ![0, 6].includes(new Date(`${iso}T12:00:00Z`).getUTCDay());
+/**
+ * Centre de loisirs pendant des vacances : dernier jour servi, puis fermeture jusqu'à la fin des vacances. La
+ * fermeture n'est affirmée que pour un jour de semaine sans ligne dans le PDF d'un mois publié.
+ */
+function centreDeLoisirs(menus, p) {
+  if (p.pont) return null;
+  const fin = dernierJourVacances(p);
+  const dans = menus.filter((m) => m.jour >= p.du && m.jour <= fin);
+  const dernier = dans.filter(vraiMenu).map((m) => m.jour).sort().pop();
+  if (!dernier) return null;
+  const mois = new Set(menus.map((m) => m.jour.slice(0, 7)));
+  const lignes = new Set(dans.map((m) => m.jour));
+  let fermeDu = null;
+  for (let j = decaler(dernier, 1); j <= fin; j = decaler(j, 1)) {
+    if (estSemaine(j) && !lignes.has(j)) { fermeDu = mois.has(j.slice(0, 7)) ? j : null; break; }
+  }
+  return { dernier, fermeDu };
+}
 function vueMenus(menusTous, periodes, auj) {
   const periodeDe = (j) => periodes.find((p) => j >= p.du && j <= dernierJourVacances(p));
-  const vraiMenu = (m) => !m.note && RUBRIQUES_MENU.some(([k]) => m[k]?.length);
   const candidats = menusTous.filter((m) => m.jour >= auj).sort((a, b) => a.jour.localeCompare(b.jour))
     .filter((m) => !periodeDe(m.jour) || vraiMenu(m));
   const enCours = periodeDe(auj);
-  const menusPendant = !!enCours && candidats.some((m) => m.jour <= dernierJourVacances(enCours));
+  const c = enCours && centreDeLoisirs(menusTous, enCours);
+  const centreEnCours = c && c.dernier >= auj ? c : null;
   const premier = candidats[0]?.jour;
   const coupure = premier && periodes.filter((p) => !p.pont && p !== enCours && p.du > premier)
     .sort((a, b) => a.du.localeCompare(b.du))[0];
-  const jours = candidats.filter((m) => !coupure || m.jour < coupure.du).slice(0, 5);
+  const centreEnsuite = coupure ? centreDeLoisirs(menusTous, coupure) : null;
+  const limites = [coupure ? (centreEnsuite ? centreEnsuite.fermeDu : coupure.du) : null, centreEnCours?.fermeDu].filter(Boolean).sort();
+  const jours = candidats.filter((m) => !limites.length || m.jour < limites[0]).slice(0, 5);
   const ensuite = coupure && jours.length && coupure.du <= decaler(jours[jours.length - 1].jour, 7) ? coupure : null;
-  return { jours, enCours, menusPendant, ensuite };
+  const centre = new Set(jours.filter((m) => periodeDe(m.jour) && !periodeDe(m.jour).pont).map((m) => m.jour));
+  return { jours, enCours, centreEnCours, ensuite, centreEnsuite: ensuite ? centreEnsuite : null, centre };
 }
 
 async function carteMenus() {
   const [f, v] = await Promise.all([module("familles"), module("vacances_scolaires")]);
   if (!f) return absent("Menus de la cantine");
   const auj = isoJour();
-  const { jours, enCours, menusPendant, ensuite } = vueMenus(f.donnees.menus || [], v?.donnees?.periodes || [], auj);
+  const { jours, enCours, centreEnCours, ensuite, centreEnsuite, centre } = vueMenus(f.donnees.menus || [], v?.donnees?.periodes || [], auj);
   const long = jourLong;
   const libelle = (j) => j === auj ? "Aujourd'hui"
     : majuscule(fmt(lundiDe(j) === lundiDe(auj) ? { weekday: "short", day: "numeric" } : { weekday: "short", day: "numeric", month: "short" })
@@ -808,19 +831,22 @@ async function carteMenus() {
   // Après le déjeuner (14h), le menu du prochain jour.
   const apresDejeuner = Number(fmt({ hour: "numeric", hourCycle: "h23" }).format(new Date())) >= 14;
   const initial = (jours[0]?.jour === auj && apresDejeuner && jours[1]) ? jours[1].jour : jours[0]?.jour;
+  const jusquau = (j) => j === auj ? "aujourd'hui" : `jusqu'au ${long(j)}`;
+  const fermeture = (c, p) => c.fermeDu ? `, cantine fermée du ${long(c.fermeDu)} au ${long(dernierJourVacances(p))}` : "";
   const vacances = enCours && [
     pastille(nomVacances(enCours), "neutre"),
-    el("p", {}, `${menusPendant ? nomVacances(enCours) : "Pas de cantine"} ${dernierJourVacances(enCours) === auj ? "aujourd'hui"
-      : `jusqu'au ${long(dernierJourVacances(enCours))}`}, reprise le ${long(jourDeReprise(enCours))}.`),
+    el("p", {}, (centreEnCours ? `Centre de loisirs ${jusquau(centreEnCours.dernier)}${fermeture(centreEnCours, enCours)}`
+      : `Pas de cantine ${jusquau(dernierJourVacances(enCours))}`) + `, reprise le ${long(jourDeReprise(enCours))}.`),
   ];
   return carte("Menus de la cantine", el("div", {},
     vacances,
     jours.length ? puces(jours.map((m) => [m.jour, libelle(m.jour)]), initial, (j) => {
       const m = jours.find((x) => x.jour === j);
       if (m.note) return el("div", {}, pastille("Pas de cantine", "neutre"), el("p", {}, m.note));
-      return el("dl", { classe: "detail" }, RUBRIQUES_MENU.filter(([k]) => m[k]?.length).map(([k, nom]) => [el("dt", {}, nom), el("dd", {}, m[k].join(", "))]));
+      return el("div", {}, centre.has(j) && pastille("Centre de loisirs", "info"), el("dl", { classe: "detail" }, RUBRIQUES_MENU.filter(([k]) => m[k]?.length).map(([k, nom]) => [el("dt", {}, nom), el("dd", {}, m[k].join(", "))])));
     }) : el("p", { classe: "vide" }, enCours ? "Menu de la reprise pas encore en ligne." : "Pas de menu publié pour les prochains jours (menu du mois pas encore en ligne)."),
-    ensuite && el("p", {}, `Puis ${nomVacances(ensuite)[0].toLowerCase()}${nomVacances(ensuite).slice(1)} à partir du ${long(ensuite.du)}` +
+    ensuite && el("p", {}, `Puis ${nomVacances(ensuite)[0].toLowerCase()}${nomVacances(ensuite).slice(1)}` +
+      (centreEnsuite ? ` : centre de loisirs jusqu'au ${long(centreEnsuite.dernier)}${fermeture(centreEnsuite, ensuite)}` : ` à partir du ${long(ensuite.du)}`) +
       (ensuite.reprise ? `, reprise le ${long(ensuite.reprise)}` : "") + "."),
     f.donnees.restaurants && el("p", { classe: "doux petit" }, `Restaurants scolaires de ${f.donnees.restaurants}. Menu susceptible de changer selon les livraisons.`),
     f.donnees.menu_pdf && lien(f.donnees.menu_pdf, "Menu du mois (PDF)", "bouton")), f);

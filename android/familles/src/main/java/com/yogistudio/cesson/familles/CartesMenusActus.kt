@@ -63,7 +63,7 @@ fun CarteMenus(etat: EtatModule<DonneesFamilles>, modifier: Modifier = Modifier,
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     vue.enCours?.let { p ->
                         Pastille(p.nomAffiche, Ton.NEUTRE)
-                        Text(texteVacancesEnCours(p, aujourdhui, vue.menusPendant), style = MaterialTheme.typography.bodyMedium)
+                        Text(texteVacancesEnCours(p, aujourdhui, vue.centreEnCours), style = MaterialTheme.typography.bodyMedium)
                     }
                     if (jours.isEmpty()) {
                         TexteBientot(if (vue.enCours != null) "Menu de la reprise pas encore en ligne."
@@ -85,6 +85,7 @@ fun CarteMenus(etat: EtatModule<DonneesFamilles>, modifier: Modifier = Modifier,
                             Pastille("Pas de cantine", Ton.NEUTRE)
                             Text(m.note, style = MaterialTheme.typography.bodyMedium)
                         } else {
+                            if (m.jour in vue.centre) Pastille("Centre de loisirs", Ton.INFO)
                             m.rubriques().forEach { (rubrique, plats) ->
                                 Row {
                                     Text(rubrique, style = MaterialTheme.typography.labelLarge,
@@ -99,7 +100,7 @@ fun CarteMenus(etat: EtatModule<DonneesFamilles>, modifier: Modifier = Modifier,
                             }
                         }
                     }
-                    vue.ensuite?.let { Text(texteVacancesEnsuite(it), style = MaterialTheme.typography.bodyMedium) }
+                    vue.ensuite?.let { Text(texteVacancesEnsuite(it, vue.centreEnsuite), style = MaterialTheme.typography.bodyMedium) }
                     if (LocalCompact.current) return@Column  // compact : le menu du jour, sans le pied
                     d.restaurants?.let {
                         Text("Restaurants scolaires de $it. Menu susceptible de changer selon les livraisons.",

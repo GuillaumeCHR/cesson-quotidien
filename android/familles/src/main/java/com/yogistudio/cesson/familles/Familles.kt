@@ -64,26 +64,64 @@ fun jourParDefaut(jours: List<MenuDuJour>, aujourdhui: LocalDate, heure: LocalTi
 
 /**
  * Ce que montre la carte des menus, vacances scolaires comprises :
- * - [jours] : les puces, sans les jours d'avant une coupure de vacances (on ne colle pas « vendredi 18 » et « lundi 4 ») ;
- * - [enCours] : les vacances (ou le pont) d'aujourd'hui, avec [menusPendant] si le PDF donne quand même des menus ;
+ * - [jours] : les puces, sans les jours d'avant une coupure (on ne colle pas « vendredi 18 » et « lundi 4 ») ;
+ * - [centre] : ceux de ces jours qui tombent pendant des vacances, servis par le centre de loisirs ;
+ * - [enCours] : les vacances (ou le pont) d'aujourd'hui, avec [centreEnCours] si le PDF y donne des menus ;
  * - [ensuite] : des vacances qui commencent juste après les jours affichés, pour l'annoncer sous le menu.
- * Un jour du PDF avec un vrai menu pendant les vacances reste affiché ; une simple mention (« vacances ») est écartée.
+ * Un jour du PDF avec un vrai menu pendant les vacances est celui du centre de loisirs ; une simple mention (férié,
+ * « vacances ») est écartée.
  */
-data class VueMenus(val jours: List<MenuDuJour>, val enCours: Periode?, val menusPendant: Boolean, val ensuite: Periode?)
+data class VueMenus(
+    val jours: List<MenuDuJour>,
+    val enCours: Periode?,
+    val centreEnCours: CentreDeLoisirs?,
+    val ensuite: Periode?,
+    val centreEnsuite: CentreDeLoisirs? = null,
+    val centre: Set<LocalDate> = emptySet(),
+)
+
+/**
+ * Cantine du centre de loisirs pendant des vacances : ouverte jusqu'au [dernierJour] (dernier menu publié), puis
+ * fermée à partir de [fermeDu] jusqu'à la fin des vacances. La fermeture n'est affirmée que pour un jour de semaine
+ * sans aucune ligne dans le PDF d'un mois publié (sinon le menu peut simplement ne pas être encore en ligne).
+ */
+data class CentreDeLoisirs(val dernierJour: LocalDate, val fermeDu: LocalDate?)
+
+private fun MenuDuJour.estUnRepas() = note == null && rubriques().isNotEmpty()
+
+fun centreDeLoisirs(menus: List<MenuDuJour>, p: Periode): CentreDeLoisirs? {
+    if (p.pont) return null
+    val fin = p.dernierJour()
+    val dansLaPeriode = menus.filter { !it.jour.isBefore(p.du) && !it.jour.isAfter(fin) }
+    val dernier = dansLaPeriode.filter { it.estUnRepas() }.maxOfOrNull { it.jour } ?: return null
+    val moisPublies = menus.map { java.time.YearMonth.from(it.jour) }.toSet()
+    val lignes = dansLaPeriode.map { it.jour }.toSet()
+    val fermeDu = generateSequence(dernier.plusDays(1)) { it.plusDays(1) }.takeWhile { !it.isAfter(fin) }
+        .firstOrNull { it.dayOfWeek.value <= 5 && it !in lignes }
+        ?.takeIf { java.time.YearMonth.from(it) in moisPublies }
+    return CentreDeLoisirs(dernier, fermeDu)
+}
 
 fun vueMenus(d: DonneesFamilles, vacances: DonneesVacances?, aujourdhui: LocalDate): VueMenus {
     val periodes = vacances?.periodes.orEmpty()
     fun periodeDe(j: LocalDate) = periodes.firstOrNull { !j.isBefore(it.du) && !j.isAfter(it.dernierJour()) }
     val candidats = d.menus.filter { !it.jour.isBefore(aujourdhui) }.sortedBy { it.jour }
-        .filter { periodeDe(it.jour) == null || (it.note == null && it.rubriques().isNotEmpty()) }
+        .filter { periodeDe(it.jour) == null || it.estUnRepas() }
     val enCours = periodeDe(aujourdhui)
-    val menusPendant = enCours != null && candidats.any { !it.jour.isAfter(enCours.dernierJour()) }
+    val centreEnCours = enCours?.let { centreDeLoisirs(d.menus, it) }?.takeIf { !it.dernierJour.isBefore(aujourdhui) }
     val premier = candidats.firstOrNull()?.jour
     // Prochaines vacances (pas un simple pont) après le premier jour affiché, hors celles d'aujourd'hui.
     val coupure = premier?.let { p -> periodes.filter { !it.pont && it != enCours && it.du.isAfter(p) }.minByOrNull { it.du } }
-    val jours = candidats.filter { coupure == null || it.jour.isBefore(coupure.du) }.take(5)
+    val centreEnsuite = coupure?.let { centreDeLoisirs(d.menus, it) }
+    // Les puces s'arrêtent là où la cantine ferme : début des vacances, ou fin du centre de loisirs.
+    val limite = listOfNotNull(
+        if (centreEnsuite != null) centreEnsuite.fermeDu else coupure?.du,
+        centreEnCours?.fermeDu,
+    ).minOrNull()
+    val jours = candidats.filter { limite == null || it.jour.isBefore(limite) }.take(5)
     val ensuite = coupure?.takeIf { c -> jours.isNotEmpty() && !c.du.isAfter(jours.last().jour.plusDays(7)) }
-    return VueMenus(jours, enCours, menusPendant, ensuite)
+    val centre = jours.filter { periodeDe(it.jour)?.pont == false }.map { it.jour }.toSet()
+    return VueMenus(jours, enCours, centreEnCours, ensuite, centreEnsuite.takeIf { ensuite != null }, centre)
 }
 
 /** Lundi de la semaine de [j]. */
@@ -92,16 +130,32 @@ private fun lundi(j: LocalDate): LocalDate = j.minusDays(j.dayOfWeek.value - 1L)
 /** Le mois s'ajoute à la puce d'un jour qui n'est pas dans la semaine en cours : « Lun. 4 janv. ». */
 fun pucePorteLeMois(jour: LocalDate, aujourdhui: LocalDate): Boolean = lundi(jour) != lundi(aujourdhui)
 
-/** « Pas de cantine jusqu'au dimanche 3 janvier, reprise le lundi 4 janvier. » */
-fun texteVacancesEnCours(p: Periode, aujourdhui: LocalDate, menusPendant: Boolean): String {
+/**
+ * « Pas de cantine jusqu'au dimanche 3 janvier, reprise le lundi 4 janvier. » ; avec le centre de loisirs :
+ * « Centre de loisirs jusqu'au jeudi 24 décembre, cantine fermée du lundi 28 décembre au dimanche 3 janvier, reprise… »
+ */
+fun texteVacancesEnCours(p: Periode, aujourdhui: LocalDate, centre: CentreDeLoisirs? = null): String {
     val reprise = p.jourDeReprise()
     val fin = p.dernierJour()
-    val debut = if (menusPendant) p.nomAffiche else "Pas de cantine"
-    val jusqua = if (fin == aujourdhui) "aujourd'hui" else "jusqu'au ${jourLong(fin)}"
-    return "$debut $jusqua, reprise le ${jourLong(reprise)}."
+    if (centre != null) return "Centre de loisirs ${jusquau(centre.dernierJour, aujourdhui)}${fermeture(centre, fin)}, " +
+        "reprise le ${jourLong(reprise)}."
+    return "Pas de cantine ${jusquau(fin, aujourdhui)}, reprise le ${jourLong(reprise)}."
 }
 
-/** « Puis vacances de Noël à partir du samedi 19 décembre, reprise le lundi 4 janvier. » */
-fun texteVacancesEnsuite(p: Periode): String =
-    "Puis ${p.nomAffiche.replaceFirstChar { it.lowercase() }} à partir du ${jourLong(p.du)}" +
-        (p.reprise?.let { ", reprise le ${jourLong(it)}" } ?: "") + "."
+private fun jusquau(j: LocalDate, aujourdhui: LocalDate) = if (j == aujourdhui) "aujourd'hui" else "jusqu'au ${jourLong(j)}"
+
+private fun fermeture(c: CentreDeLoisirs, fin: LocalDate) =
+    c.fermeDu?.let { ", cantine fermée du ${jourLong(it)} au ${jourLong(fin)}" } ?: ""
+
+/**
+ * « Puis vacances de Noël à partir du samedi 19 décembre, reprise le lundi 4 janvier. » ; avec le centre de loisirs :
+ * « Puis vacances de Noël : centre de loisirs jusqu'au jeudi 24 décembre, cantine fermée du lundi 28 décembre au
+ * dimanche 3 janvier, reprise le lundi 4 janvier. »
+ */
+fun texteVacancesEnsuite(p: Periode, centre: CentreDeLoisirs? = null): String {
+    val nom = p.nomAffiche.replaceFirstChar { it.lowercase() }
+    val reprise = p.reprise?.let { ", reprise le ${jourLong(it)}" } ?: ""
+    if (centre != null) return "Puis $nom : centre de loisirs jusqu'au ${jourLong(centre.dernierJour)}" +
+        "${fermeture(centre, p.dernierJour())}$reprise."
+    return "Puis $nom à partir du ${jourLong(p.du)}$reprise."
+}

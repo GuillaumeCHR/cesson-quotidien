@@ -54,7 +54,7 @@ class FamillesTest {
         assertEquals(listOf(16, 17, 18), vue.jours.map { it.jour.dayOfMonth })
         assertEquals(null, vue.enCours)
         assertEquals("Puis vacances de Noël à partir du samedi 19 décembre, reprise le lundi 4 janvier.",
-            texteVacancesEnsuite(vue.ensuite!!))
+            texteVacancesEnsuite(vue.ensuite!!, vue.centreEnsuite))
     }
 
     @Test
@@ -65,7 +65,7 @@ class FamillesTest {
         assertEquals(LocalDate.of(2027, 1, 4), vue.jours.first().jour) // la mention du 21/12 est écartée
         assertEquals(5, vue.jours.size)
         assertEquals("Pas de cantine jusqu'au dimanche 3 janvier, reprise le lundi 4 janvier.",
-            texteVacancesEnCours(vue.enCours!!, noel, vue.menusPendant))
+            texteVacancesEnCours(vue.enCours!!, noel, vue.centreEnCours))
         assertTrue(pucePorteLeMois(vue.jours.first().jour, noel))
     }
 
@@ -82,7 +82,56 @@ class FamillesTest {
         val avecCentre = autourDeNoel.copy(menus = autourDeNoel.menus + menu("2026-12-23"))
         val vue = vueMenus(avecCentre, vacances, LocalDate.of(2026, 12, 22))
         assertEquals(LocalDate.of(2026, 12, 23), vue.jours.first().jour)
-        assertTrue(vue.menusPendant)
+        assertEquals(LocalDate.of(2026, 12, 23), vue.centreEnCours!!.dernierJour)
+        assertTrue(LocalDate.of(2026, 12, 23) in vue.centre)
+    }
+
+    // --- Centre de loisirs : menu de décembre 2026 (21-24 servis, 25 « Noël », semaine du 28 vide) ----------
+
+    private val decembre = DonneesFamilles(menus = listOf("2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17",
+        "2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24").map { menu(it) } + menu("2026-12-25", "Noël"))
+
+    @Test
+    fun avantLesVacancesLeCentreDeLoisirsSuit() {
+        val auj = LocalDate.of(2026, 12, 17)
+        val vue = vueMenus(decembre, vacances, auj)
+        assertEquals(listOf(17, 18, 21, 22, 23), vue.jours.map { it.jour.dayOfMonth })
+        assertEquals(setOf(21, 22, 23), vue.centre.map { it.dayOfMonth }.toSet())
+        assertEquals("Puis vacances de Noël : centre de loisirs jusqu'au jeudi 24 décembre, cantine fermée du lundi " +
+            "28 décembre au dimanche 3 janvier, reprise le lundi 4 janvier.", texteVacancesEnsuite(vue.ensuite!!, vue.centreEnsuite))
+    }
+
+    @Test
+    fun premiereSemaineCentreDeLoisirs() {
+        val auj = LocalDate.of(2026, 12, 22)
+        // Le menu de janvier publié ne se colle pas au jeudi 24 : les puces s'arrêtent à la fermeture.
+        val avecJanvier = decembre.copy(menus = decembre.menus + menu("2027-01-04"))
+        val vue = vueMenus(avecJanvier, vacances, auj)
+        assertEquals(listOf(22, 23, 24), vue.jours.map { it.jour.dayOfMonth }) // le 25 (Noël) est écarté
+        assertEquals("Centre de loisirs jusqu'au jeudi 24 décembre, cantine fermée du lundi 28 décembre au dimanche " +
+            "3 janvier, reprise le lundi 4 janvier.", texteVacancesEnCours(vue.enCours!!, auj, vue.centreEnCours))
+    }
+
+    @Test
+    fun deuxiemeSemaineCantineFermee() {
+        val auj = LocalDate.of(2026, 12, 29)
+        val vue = vueMenus(decembre.copy(menus = decembre.menus + menu("2027-01-04")), vacances, auj)
+        assertEquals(null, vue.centreEnCours)
+        assertEquals(LocalDate.of(2027, 1, 4), vue.jours.first().jour)
+        assertTrue(vue.centre.isEmpty())
+        assertEquals("Pas de cantine jusqu'au dimanche 3 janvier, reprise le lundi 4 janvier.",
+            texteVacancesEnCours(vue.enCours!!, auj, vue.centreEnCours))
+    }
+
+    @Test
+    fun fermetureInconnueSiLeMoisNEstPasPublie() {
+        // Vacances d'hiver à cheval sur deux mois : sans le menu de mars, on n'annonce pas de fermeture.
+        val hiver = vacances.periodes.first { it.nom.contains("Hiver", ignoreCase = true) }
+        val dernierDeFevrier = hiver.du.withDayOfMonth(hiver.du.lengthOfMonth())
+        val jours = generateSequence(hiver.du) { it.plusDays(1) }.takeWhile { !it.isAfter(dernierDeFevrier) }
+            .filter { it.dayOfWeek.value <= 5 }.map { menu(it.toString()) }.toList()
+        val c = centreDeLoisirs(jours, hiver)!!
+        assertEquals(null, c.fermeDu)
     }
 
     @Test
@@ -95,7 +144,7 @@ class FamillesTest {
 
     @Test
     fun toutesLesPeriodesBienEcrites() {
-        val textes = vacances.periodes.map { texteVacancesEnCours(it, it.du, menusPendant = false) }
+        val textes = vacances.periodes.map { texteVacancesEnCours(it, it.du) }
         textes.forEach { println(it) }
         assertEquals("Pas de cantine jusqu'au dimanche 7 mars, reprise le lundi 8 mars.", textes[1])
         assertEquals("Pas de cantine aujourd'hui, reprise le lundi 10 mai.", textes[3]) // pont de l'Ascension
