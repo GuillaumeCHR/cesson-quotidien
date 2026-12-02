@@ -4,7 +4,7 @@ Cesson'App (« Cesson au quotidien ») : app Android libre et non officielle (Yo
 pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucune publicité, aucune donnée collectée.
 
 - **Android** : APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest)
-  (0.8.1, 29 novembre 2026).
+  (0.8.3, 2 décembre 2026).
 - **iPhone et ordinateur** : [version web](https://guillaumechr.github.io/cesson-quotidien/), installable, sans les
   notifications ni le widget.
 - Architecture : voir « Cesson au quotidien — Document d'architecture.md ».
@@ -35,14 +35,17 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
   cartes compactes ou détaillées ; cartes de l'accueil, de Sortir (et vos équipements) et d'Environnement (avec le rappel
   de collecte et les alertes) ; tous les onglets se réordonnent.
 
-## Nouveautés de la 0.8.1
+## Nouveautés de la 0.8.3
 
-- **Cinéma Le Sévigné** : le programme se lit aussi dans le journal mensuel de la salle (une fiche par film), en plus
-  de la grille. En fin de mois, les séances du mois suivant s'affichent déjà : toujours au moins une semaine de
-  programme.
-- **Séances en VO ou en VF** quand un film passe dans les deux versions (« 20h30 · VO »).
-- **Fiches des films** : un film inconnu de TMDB a sa fiche et son affiche tirées du programme de la salle.
-- **Correctif** : juste après une mise à jour des données, l'app pouvait garder l'ancienne version d'une carte.
+- **Cinéma Le Sévigné** : séances lues directement sur le site de la salle, plus fiables que le programme PDF, qui
+  complète (tarifs, notes, séances annoncées pas encore en vente). Bulle **« Réserver »** vers la page du film sur le
+  site du cinéma, pour choisir sa séance et acheter ses places. Fiches des films (TMDB) mieux reconnues.
+- **Cantine pendant les vacances** : quand le centre de loisirs a son menu, la carte l'affiche avec la mention
+  « Centre de loisirs » ; une semaine sans service est annoncée (« cantine fermée du lundi 28 décembre au dimanche
+  3 janvier, reprise le lundi 4 janvier »), avant comme pendant les vacances.
+- **Menus de la cantine** : en fin de mois, les menus du mois suivant s'affichent déjà.
+- **Météo** : la ligne du jour se replie d'un bloc et reste lisible en très grand texte.
+- **Carburants** : station Intermarché des Longchamps, à la limite de Cesson.
 
 Toutes les versions : [notes de version](https://github.com/GuillaumeCHR/cesson-quotidien/releases).
 
