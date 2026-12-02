@@ -35,7 +35,7 @@ jobs:
           cle=$(printf '%s' "$STAR_CLE" | tr -cd 'A-Za-z0-9')
           printf 'export const STAR_CLE = "%s";\n' "$cle" > web/config.js
       - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: web
       - id: deploiement
