@@ -117,6 +117,14 @@ fun CarteCinema(etat: EtatModule<DonneesCinema>, modifier: Modifier = Modifier, 
                                                         runCatching { uri.openUri(lien) }
                                                     })
                                         }
+                                        // Compact : « Réserver » en bulle à côté des horaires (le bouton est réservé au mode détaillé).
+                                        val reserver = film.pageSalle ?: seances.firstNotNullOfOrNull { it.reservation }
+                                        if (compact && reserver != null) {
+                                            Pastille("Réserver", Ton.OUVERT, Modifier.clip(RoundedCornerShape(50))
+                                                .clickable(role = Role.Button, onClickLabel = "Réserver ${film.titre}") {
+                                                    runCatching { uri.openUri(reserver) }
+                                                })
+                                        }
                                         if (film.vo) Pastille("VO", Ton.NEUTRE)
                                         if (film.sortieNationale) Pastille("Sortie nationale", Ton.OUVERT)
                                     }
