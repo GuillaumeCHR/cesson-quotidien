@@ -5,6 +5,7 @@ androidx-work = "2.12.0"
 agp = "9.5.3"
 kotlin = "2.4.21"
 compileSdk = "37"
+compileSdkMinor = "1" # Compose 1.13 (BOM 2026.11) exige les API 37.1
 minSdk = "26"
 targetSdk = "37"
 
