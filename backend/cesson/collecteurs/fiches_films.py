@@ -10,6 +10,11 @@ classiques). Le bon film :
   l'est nettement plus que le suivant. En cas de doute, pas de fiche plutôt qu'une fausse ; `fiches` dans saisie/cinema.yaml
   impose un film (identifiant TMDB) ou aucun (0).
 
+Film en vente sur le site de la salle : son identifiant AlloCiné (celui de l'API du site) donne le film TMDB exact par
+Wikidata (propriétés P1265 et P4947, une requête SPARQL par collecte pour les films pas encore connus). À défaut, la
+recherche se fait sur le titre français et le titre original, l'année de sortie limite les résultats et le réalisateur
+annoncé par le site départage (ou écarte un film au même titre mais d'un autre réalisateur).
+
 Le Pi télécharge les affiches (185 px) dans public/affiches/ : les téléphones ne contactent jamais TMDB.
 Correspondances et fiches restent en cache dans etat/ (fiches revues chaque semaine, titres sans film chaque jour).
 La fiche est facultative : sans jeton, ou si TMDB ne répond pas, les séances sont publiées sans elle.
@@ -43,6 +48,9 @@ log = logging.getLogger(__name__)
 API = "https://api.themoviedb.org/3"
 IMAGES = "https://image.tmdb.org/t/p/w185"
 WIKIDATA = "https://www.wikidata.org/w/api.php"
+SPARQL = "https://query.wikidata.org/sparql"
+ALLOCINE = "https://www.allocine.fr/film/fichefilm_gen_cfilm={}.html"
+VERIFIER_REALISATEUR = 3  # candidats dont on lit les crédits au plus
 DOSSIER_AFFICHES = "affiches"
 CACHE = "fiches_films.json"
 REVOIR_FICHE = timedelta(days=7)
@@ -90,18 +98,23 @@ def _date(s: str | None) -> date | None:
         return None
 
 
-def choisir(resultats: list[dict], titre: str, annee: int | None, sortie_nationale: bool,
-            aujourdhui: date) -> int | None:
-    """Identifiant TMDB du film de la grille parmi les résultats de recherche, ou None en cas de doute."""
-    c = cle(titre)
+def candidats_par_titre(resultats: list[dict], titres: list[str], annee: int | None) -> list[dict]:
+    """Résultats au titre exact (français ou original), à défaut très proche ; d'une année voisine si elle est connue."""
+    cles = [cle(t) for t in titres if t]
 
     def proximite(r: dict) -> float:
-        return max(SequenceMatcher(None, c, cle(r.get(k) or "")).ratio() for k in ("title", "original_title"))
+        return max(SequenceMatcher(None, c, cle(r.get(k) or "")).ratio() for c in cles for k in ("title", "original_title"))
 
     if annee is not None:
         resultats = [r for r in resultats if (d := _date(r.get("release_date"))) and abs(d.year - annee) <= 1]
     exacts = [r for r in resultats if proximite(r) == 1.0]
-    candidats = exacts or [r for r in resultats if proximite(r) >= TITRE_PROCHE]
+    return exacts or [r for r in resultats if proximite(r) >= TITRE_PROCHE]
+
+
+def choisir(resultats: list[dict], titre: str, annee: int | None, sortie_nationale: bool,
+            aujourdhui: date, titre_original: str | None = None) -> int | None:
+    """Identifiant TMDB du film de la grille parmi les résultats de recherche, ou None en cas de doute."""
+    candidats = candidats_par_titre(resultats, [titre, titre_original or ""], annee)
     if not candidats:
         return None
     if sortie_nationale:
@@ -188,6 +201,7 @@ class FichesFilms:
             self.cache = {}
         self.cache.setdefault("titres", {})
         self.cache.setdefault("fiches", {})
+        self.cache.setdefault("allocine", {})  # identifiant AlloCiné -> TMDB, par Wikidata
 
     def _jeton(self) -> str:
         return lire_secrets("TMDB", "CESSON_TMDB_IDENTIFIANTS", "tmdb.env", ("jeton",))["jeton"]
@@ -200,11 +214,16 @@ class FichesFilms:
             log.warning("fiches des films : %s", e)
             entetes = None
         aujourdhui = maintenant.date()
+        if entetes is not None:
+            self._par_wikidata(client, [str((f.get("site") or {}).get("allocine")) for f in films
+                                        if (f.get("site") or {}).get("allocine")], maintenant)
         resultat: dict[str, Fiche] = {}
         for f in films:
             try:
                 ident = self._identifiant(client, entetes, f, aujourdhui, maintenant)
                 if ident and (fiche := self._fiche(client, entetes, ident, maintenant)):
+                    if not fiche.allocine and (allocine := (f.get("site") or {}).get("allocine")):
+                        fiche = fiche.model_copy(update={"allocine": ALLOCINE.format(allocine)})
                     resultat[f["titre"]] = fiche
             except ErreurSource as e:  # une source muette : ce film reste sans fiche
                 log.warning("fiche de « %s » : %s", f["titre"], e)
@@ -218,12 +237,21 @@ class FichesFilms:
         k = cle(f["titre"]) + ("+sn" if f.get("sortie_nationale") else "")
         if cle(f["titre"]) in self.forcees:
             return self.forcees[cle(f["titre"])] or None
+        site = f.get("site") or {}
+        if (par_wikidata := self.cache["allocine"].get(str(site.get("allocine")), {}).get("tmdb")):
+            return par_wikidata
+        if site.get("allocine"):
+            k = f"allocine:{site['allocine']}"  # la recherche guidée par le site a sa propre entrée
         connu = self.cache["titres"].get(k)
         if connu and (connu["tmdb"] or maintenant - datetime.fromisoformat(connu["le"]) < REVOIR_SANS_FILM):
             return connu["tmdb"]
         if entetes is None:
             return None
         titre, annee = titre_et_annee(f["titre"])
+        if f.get("site"):  # film du site : ses données guident la recherche
+            ident = self._chercher_avec_le_site(client, entetes, titre, f["site"], aujourdhui)
+            self.cache["titres"][k] = {"tmdb": ident, "le": maintenant.isoformat()}
+            return ident
         params = {"query": titre, "language": "fr-FR", "include_adult": "false"}
         if annee:
             params["year"] = str(annee)
@@ -233,6 +261,53 @@ class FichesFilms:
             log.info("fiche de « %s » : aucun film certain parmi %d résultat(s)", f["titre"], len(resultats))
         self.cache["titres"][k] = {"tmdb": ident, "le": maintenant.isoformat()}
         return ident
+
+    def _par_wikidata(self, client: httpx.Client, allocine: list[str], maintenant: datetime) -> None:
+        """Identifiants TMDB des films AlloCiné pas encore connus, en une requête ; un film absent de Wikidata est
+        redemandé le lendemain. Wikidata muet : la recherche par titre prend le relais."""
+        a_chercher = [a for a in dict.fromkeys(allocine) if a.isdigit() and not (
+            (c := self.cache["allocine"].get(a)) and (c["tmdb"] or maintenant - datetime.fromisoformat(c["le"]) < REVOIR_SANS_FILM))]
+        if not a_chercher:
+            return
+        requete = ("SELECT ?allocine ?tmdb WHERE { VALUES ?allocine { %s } ?film wdt:P1265 ?allocine ; wdt:P4947 ?tmdb . }"
+                   % " ".join(f'"{a}"' for a in a_chercher))
+        try:
+            liaisons = obtenir(client, SPARQL, params={"query": requete, "format": "json"},
+                               headers={"Accept": "application/sparql-results+json"}).json()["results"]["bindings"]
+        except (ErreurSource, KeyError, ValueError) as e:
+            log.warning("Wikidata (AlloCiné → TMDB) : %s", e)
+            return
+        trouves = {b["allocine"]["value"]: int(b["tmdb"]["value"]) for b in liaisons
+                   if str(b.get("tmdb", {}).get("value", "")).isdigit()}
+        for a in a_chercher:
+            self.cache["allocine"][a] = {"tmdb": trouves.get(a), "le": maintenant.isoformat()}
+
+    def _chercher_avec_le_site(self, client, entetes, titre: str, site: dict, aujourdhui: date) -> int | None:
+        """Recherche TMDB guidée par la fiche du site : titres français et original, année de sortie, réalisateur."""
+        titres = list(dict.fromkeys(t for t in (titre, site.get("titre_original")) if t))
+        resultats: dict[int, dict] = {}
+        for t in titres:
+            for r in obtenir(client, f"{API}/search/movie", headers=entetes, params={
+                    "query": t, "language": "fr-FR", "include_adult": "false"}).json().get("results", []):
+                resultats.setdefault(r["id"], r)
+        annee = site.get("annee")
+        candidats = candidats_par_titre(list(resultats.values()), titres, annee)
+        if not candidats and annee:  # année française et année d'origine peuvent s'écarter davantage
+            candidats = candidats_par_titre(list(resultats.values()), titres, None)
+        realisateurs = {cle(n.split()[-1]) for n in site.get("realisateurs") or [] if n.split()}
+        if realisateurs:
+            tries = sorted(candidats, key=lambda r: r.get("popularity") or 0, reverse=True)[:VERIFIER_REALISATEUR]
+            bons = []
+            for r in tries:
+                equipe = obtenir(client, f"{API}/movie/{r['id']}/credits", headers=entetes).json().get("crew", [])
+                noms = {cle(p["name"].split()[-1]) for p in equipe if p.get("job") == "Director" and p.get("name")}
+                if not noms or noms & realisateurs:  # TMDB sans réalisateur : on ne peut pas écarter
+                    bons.append((bool(noms), r))
+            confirmes = [r for ok, r in bons if ok]
+            candidats = confirmes or [r for _, r in bons]
+        if len(candidats) == 1:
+            return candidats[0]["id"]
+        return choisir(candidats, titre, None, False, aujourdhui, site.get("titre_original"))
 
     def _fiche(self, client, entetes, ident: int, maintenant: datetime) -> Fiche | None:
         connue = self.cache["fiches"].get(str(ident))

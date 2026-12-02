@@ -23,10 +23,18 @@ Chaque film reçoit ensuite, s'il est reconnu, sa fiche (affiche, synopsis, réa
 que TMDB ne connaît pas prend la fiche de son journal : réalisation, durée, synopsis et affiche (voir
 completer_par_le_journal).
 
-Réservation : le site de la salle (plateforme Webedia) publie ses séances en JSON, chacune avec son lien vers la
-billetterie (voir reservations_du_site). Chaque séance du programme prend le lien de la séance qui commence à la même
-minute (une seule salle) ; chaque film, la page du site qui liste ses séances. Site injoignable ou séance pas encore en
-vente : pas de lien, le programme reste publié.
+Source principale : le site de la salle (plateforme Webedia) publie en JSON les séances en vente (heure, VO ou VF,
+lien de billetterie) et la fiche de chaque film (voir lire_site). Le PDF du mois complète : tarif particulier et note
+d'une séance (associés par la minute de début, une seule salle), annonces et tarifs du mois, et les séances déjà
+annoncées mais pas encore en vente (hors des jours couverts par le site). Dans la période couverte par le site, une
+séance du PDF absente du site est écartée (déplacée ou annulée). Site injoignable : le PDF seul, comme avant ; PDF illisible :
+le site seul. La collecte n'échoue que si les deux manquent.
+
+Fiche d'un film : celle de TMDB quand il est reconnu (liens Wikipédia, Allociné, classification), sinon celle du
+journal. Les fiches du site (synopsis et affiches de la base AlloCiné) ne sont reprises que si `fiches_du_site: true`
+dans saisie/cinema.yaml : les conditions d'utilisation du site en interdisent la reproduction sans accord (demandé à
+l'association le 2 déc. 2026). Elles viennent alors après TMDB, l'affiche publiée sous affiches/<nombre>.jpg (au-delà
+de DEBUT_AFFICHES_SITE).
 """
 
 from __future__ import annotations
@@ -62,8 +70,11 @@ SAISIE = Path(__file__).resolve().parents[2] / "saisie" / "cinema.yaml"
 URL_SITE = "https://www.cinesevigne.fr/"
 SALLE_WEBEDIA = "P0762"  # identifiant de la salle sur la plateforme du site
 URL_SEANCES_SITE = f"{URL_SITE}api/gatsby-source-boxofficeapi/schedule"
+URL_FILMS_SITE = f"{URL_SITE}api/gatsby-source-boxofficeapi/movies"
 URL_PLAN_SITE = f"{URL_SITE}sitemap-0.xml"
-JOURS_RESERVATION = 45  # la billetterie ouvre les séances au fil du mois
+JOURS_SITE = 45  # la billetterie ouvre les séances au fil du mois
+VO_SITE = "Localization.Version.Original"
+SORTIE_RECENTE = timedelta(days=7)  # « Sortie nationale » : film sorti dans la semaine de sa première séance
 MOIS_GRILLE = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre",
                "novembre", "decembre"]
 COLONNE_TITRES = 270  # au-delà, on est dans les colonnes des jours
@@ -547,7 +558,8 @@ def completer_par_le_journal(grille: dict, fiches: dict[str, Fiche], public: Pat
                 "resume": tmdb.resume or premiere_phrase(pdf["synopsis"])})
     if dossier.is_dir():
         for vieux in dossier.glob("*.jpg"):
-            if vieux.stem.isdigit() and int(vieux.stem) >= DEBUT_AFFICHES_JOURNAL and vieux.name not in utiles:
+            if (vieux.stem.isdigit() and DEBUT_AFFICHES_JOURNAL <= int(vieux.stem) < 2 * DEBUT_AFFICHES_JOURNAL
+                    and vieux.name not in utiles):  # au-delà : affiches du site (affiches_du_site)
                 vieux.unlink(missing_ok=True)
     return res
 
@@ -653,35 +665,164 @@ def cle_seance(debut: datetime) -> str:
     return debut.astimezone(PARIS).strftime("%Y-%m-%dT%H:%M")
 
 
-def lire_reservations(seances: dict, plan: str) -> tuple[dict[str, tuple[str, str]], dict[str, str]]:
-    """Réponse de l'API des séances (et plan du site) -> {minute: (film, lien de réservation)}, {film: page du film}."""
-    liens = {}
-    for film, jours in ((seances.get(SALLE_WEBEDIA) or {}).get("schedule") or {}).items():
+def lire_site(seances: dict, films: list, plan: str) -> list[dict]:
+    """Réponses de l'API du site (séances, films) et plan du site -> un film par identifiant :
+    {id, titre, vo, seances: [Seance], page_salle, detail}. Le site donne l'heure locale de chaque séance."""
+    details = {str(m.get("id")): m for m in films if isinstance(m, dict)}
+    pages = {m.group(1): m.group(0) for m in re.finditer(rf"{re.escape(URL_SITE)}movies/(\d+)-[^<\s]*", plan)}
+    res = []
+    for ident, jours in ((seances.get(SALLE_WEBEDIA) or {}).get("schedule") or {}).items():
+        brutes = []
         for liste in (jours or {}).values():
             for x in liste or []:
-                urls = [u for t in ((x.get("data") or {}).get("ticketing") or []) for u in t.get("urls") or []]
                 debut = str(x.get("startsAt") or "")
-                if urls and not x.get("isExpired") and re.match(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", debut):
-                    liens[debut[:16]] = (str(film), urls[0])
-    pages = {m.group(1): m.group(0) for m in re.finditer(rf"{re.escape(URL_SITE)}movies/(\d+)-[^<\s]*", plan)}
-    return liens, pages
+                if x.get("isExpired") or not re.match(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", debut):
+                    continue
+                urls = [u for t in ((x.get("data") or {}).get("ticketing") or []) for u in t.get("urls") or []]
+                brutes.append((datetime.fromisoformat(debut[:19]).replace(tzinfo=PARIS),
+                               "VO" if VO_SITE in (x.get("tags") or []) else "VF", urls[0] if urls else None))
+        detail = details.get(str(ident)) or {}
+        titre = str(detail.get("title") or "").strip()
+        if not brutes or not titre:
+            continue
+        versions = {v for _, v, _ in brutes}
+        res.append({
+            "id": str(ident), "titre": titre, "vo": versions == {"VO"}, "page_salle": pages.get(str(ident)),
+            # La version n'est indiquée que si le film passe dans les deux (comme dans le programme).
+            "seances": sorted((Seance(debut=d, version=v if len(versions) > 1 else None, reservation=r)
+                               for d, v, r in brutes), key=lambda s: s.debut),
+            "detail": detail,
+        })
+    return res
 
 
-def reservations_du_site(client: httpx.Client, aujourdhui: date) -> tuple[dict[str, tuple[str, str]], dict[str, str]]:
+def films_du_site(client: httpx.Client, aujourdhui: date) -> list[dict]:
     debut = datetime.combine(aujourdhui, datetime.min.time())
     r = obtenir(client, URL_SEANCES_SITE, params={
-        "from": (debut + timedelta(hours=3)).isoformat(), "to": (debut + timedelta(days=JOURS_RESERVATION)).isoformat(),
+        "from": (debut + timedelta(hours=3)).isoformat(), "to": (debut + timedelta(days=JOURS_SITE)).isoformat(),
         "theaters": json.dumps({"id": SALLE_WEBEDIA, "timeZone": "Europe/Paris"}, separators=(",", ":")),
     })
     try:
         seances = r.json()
-    except ValueError as e:
-        raise ErreurValidation(f"séances du site : réponse non JSON : {e}") from e
+        ids = list(((seances.get(SALLE_WEBEDIA) or {}).get("schedule") or {}))
+        films = obtenir(client, URL_FILMS_SITE, params=[("basic", "false"), ("castingLimit", "4")]
+                        + [("ids", i) for i in ids]).json() if ids else []
+    except (ValueError, AttributeError) as e:
+        raise ErreurValidation(f"séances du site illisibles : {e}") from e
     try:
         plan = obtenir(client, URL_PLAN_SITE).text
     except ErreurSource:
         plan = ""  # sans plan : pas de page de film, les séances gardent leur lien
-    return lire_reservations(seances if isinstance(seances, dict) else {}, plan)
+    return lire_site(seances, films if isinstance(films, list) else [], plan)
+
+
+def reunir(site: list[dict], programme: dict | None) -> dict:
+    """Le programme publié : les films du site, complétés par le PDF (voir l'en-tête du module). Sans site, le PDF."""
+    if not site:
+        return programme or {"films": [], "annonces": [], "tarifs": None}
+    programme = programme or {"films": [], "annonces": [], "tarifs": None}
+    jours_site = [s.debut.date() for f in site for s in f["seances"]]
+    debut_site, fin_site = min(jours_site), max(jours_site)
+    par_minute = {cle_seance(s.debut): (f, i) for f in site for i, s in enumerate(f["seances"])}
+    films = [dict(f, seances=list(f["seances"]), sortie_nationale=False) for f in site]
+    par_id = {f["id"]: f for f in films}
+    par_titre = {cle(nettoyer_titre(f["titre"])[0]): f for f in films}
+    for p in programme["films"]:
+        titre, vo, sortie = nettoyer_titre(p["titre"])
+        # Le film du site : celui dont les séances tombent aux mêmes minutes, à défaut le même titre.
+        ids = [par_minute[k][0]["id"] for s in p["seances"] if (k := cle_seance(s.debut)) in par_minute]
+        cible = par_id[max(set(ids), key=ids.count)] if ids else par_titre.get(cle(titre))
+        for s in p["seances"]:
+            if (k := cle_seance(s.debut)) in par_minute:
+                f, i = par_minute[k]
+                g = par_id[f["id"]]
+                g["seances"][i] = g["seances"][i].model_copy(update={"tarif": s.tarif, "note": s.note})
+            elif not debut_site <= s.debut.date() <= fin_site:  # annoncée, pas (ou plus) en vente sur le site
+                if cible is None:
+                    cible = {"id": None, "titre": titre, "vo": vo or p.get("vo", False), "seances": [],
+                             "page_salle": None, "detail": None, "sortie_nationale": False}
+                    films.append(cible)
+                    par_titre[cle(titre)] = cible
+                cible["seances"].append(s.model_copy(update={"version": s.version}))
+        if cible is not None:
+            cible["sortie_nationale"] = cible["sortie_nationale"] or sortie or p.get("sortie_nationale", False)
+            if p.get("fiche_pdf"):
+                cible["fiche_pdf"] = p["fiche_pdf"]
+    for f in films:
+        f["seances"].sort(key=lambda s: s.debut)
+        sortie = _jour_iso((f.get("detail") or {}).get("release"))
+        if sortie and f["seances"] and timedelta(0) <= f["seances"][0].debut.date() - sortie <= SORTIE_RECENTE:
+            f["sortie_nationale"] = True
+    return {"films": films, "annonces": programme["annonces"], "tarifs": programme["tarifs"]}
+
+
+def _jour_iso(valeur: Any) -> date | None:
+    try:
+        return date.fromisoformat(str(valeur)[:10]) if valeur else None
+    except ValueError:
+        return None
+
+
+DEBUT_AFFICHES_SITE = 2 * 10**15  # affiches du site : DEBUT_AFFICHES_SITE + identifiant du film sur la plateforme
+
+
+def fiche_du_site(detail: dict, affiche: str | None, page: str | None) -> Fiche:
+    """Fiche tirée du site (film inconnu de TMDB) : tmdb = 0, le lien mène à la page du film sur le site."""
+    titre = str(detail.get("title") or "").strip()
+    original = str(detail.get("originalTitle") or "").strip()
+    synopsis = (detail.get("synopsis") or (detail.get("locale") or {}).get("synopsis") or "").strip() or None
+    sortie = _jour_iso(detail.get("release"))
+    return Fiche(
+        tmdb=0, titre=titre, titre_original=original if original and cle(original) != cle(titre) else None,
+        annee=sortie.year if sortie else None, realisateurs=[str(x) for x in detail.get("direction") or []],
+        distribution=[str(x) for x in detail.get("casting") or []][:4],
+        duree_min=int(detail["runtime"]) // 60 if str(detail.get("runtime") or "").isdigit() and int(detail["runtime"]) else None,
+        genres=[g.strip() for g in str(detail.get("genres") or "").split(",") if g.strip()],
+        synopsis=synopsis, resume=premiere_phrase(synopsis), affiche=affiche, page_tmdb=page or URL_SITE)
+
+
+def indices_tmdb(f: dict) -> dict | None:
+    """Ce que le site dit du film, pour trouver le bon dans TMDB : identifiant AlloCiné, titre original, année de sortie,
+    réalisateurs (des faits, pas du contenu : rien n'en est republié)."""
+    d = f.get("detail")
+    if not d or not str(f.get("id") or "").isdigit():
+        return None
+    sortie = _jour_iso(d.get("release"))
+    return {"allocine": str(f["id"]), "titre_original": str(d.get("originalTitle") or "").strip() or None,
+            "annee": sortie.year if sortie else None, "realisateurs": [str(x) for x in d.get("direction") or []]}
+
+
+def affiches_du_site(client: httpx.Client, films: list[dict], public: Path) -> dict[str, str]:
+    """Affiche de chaque film du site {id: affiches/<nombre>.jpg}, publiée une fois ; celles des films qui ne passent
+    plus sont retirées."""
+    dossier = public / DOSSIER_AFFICHES
+    res: dict[str, str] = {}
+    for f in films:
+        url = (f.get("detail") or {}).get("poster")
+        if not f.get("id") or not str(f["id"]).isdigit() or not url:
+            continue
+        nom = f"{DEBUT_AFFICHES_SITE + int(f['id'])}.jpg"
+        cible = dossier / nom
+        if not cible.exists():
+            try:
+                jpeg = affiche_jpeg(obtenir(client, url).content)
+            except ErreurSource as e:
+                log.warning("affiche du site %s : %s", f["id"], e)
+                continue
+            if not jpeg:
+                continue
+            dossier.mkdir(parents=True, exist_ok=True)
+            tmp = cible.with_name(f".{nom}.tmp")
+            tmp.write_bytes(jpeg)
+            tmp.chmod(0o644)
+            tmp.replace(cible)
+        res[f["id"]] = f"{DOSSIER_AFFICHES}/{nom}"
+    if dossier.is_dir():
+        utiles = {Path(c).name for c in res.values()}
+        for vieux in dossier.glob("*.jpg"):
+            if vieux.stem.isdigit() and int(vieux.stem) >= DEBUT_AFFICHES_SITE and vieux.name not in utiles:
+                vieux.unlink(missing_ok=True)
+    return res
 
 
 def id_drive(url: str) -> str | None:
@@ -691,8 +832,8 @@ def id_drive(url: str) -> str | None:
 
 class CollecteurCinema(Collecteur[DonneesCinema]):
     module = "cinema"
-    source = "Cinéma Le Sévigné (programme mensuel des séances)"
-    licence = "Informations publiques du cinéma Le Sévigné"
+    source = "Cinéma Le Sévigné (séances du site de la salle, programme mensuel)"
+    licence = "Séances et réservation : site du cinéma Le Sévigné (cinesevigne.fr) ; fiches des films : TMDB"
     url_source = URL_SITE
     fraicheur = timedelta(hours=12)
     modele_donnees = DonneesCinema
@@ -740,16 +881,28 @@ class CollecteurCinema(Collecteur[DonneesCinema]):
                     erreur = e
             raise erreur  # type: ignore[misc]
 
-        # Le programme principal doit se lire ; un voisin illisible (pas encore en ligne, autre mise en page) est
-        # seulement signalé dans le journal.
-        lien, pdf, principal = lire_le_mois(liens[0])
-        programmes = [principal]
-        for autre in liens[1:]:
-            try:
-                programmes.append(lire_le_mois(autre)[2])
-            except (ErreurSource, ErreurValidation) as e:
-                log.warning("cinéma : programme voisin %s ignoré : %s", autre, e)
-        grille = fusionner(programmes)
+        site: list[dict] = []
+        try:
+            site = films_du_site(client, aujourdhui)
+        except (ErreurSource, ErreurValidation) as e:
+            log.warning("cinéma : séances du site indisponibles, programme PDF seul : %s", e)
+        # Le programme principal doit se lire (sauf si le site donne les séances) ; un voisin illisible (pas encore en
+        # ligne, autre mise en page) est seulement signalé dans le journal.
+        try:
+            lien, pdf, principal = lire_le_mois(liens[0])
+            programmes = [principal]
+            for autre in liens[1:]:
+                try:
+                    programmes.append(lire_le_mois(autre)[2])
+                except (ErreurSource, ErreurValidation) as e:
+                    log.warning("cinéma : programme voisin %s ignoré : %s", autre, e)
+            programme: dict | None = fusionner(programmes)
+        except (ErreurSource, ErreurValidation) as e:
+            if not site:
+                raise
+            log.warning("cinéma : programme PDF illisible, séances du site seules : %s", e)
+            lien, pdf, programme = URL_SITE, b"", None
+        grille = reunir(site, programme)
         fiches: dict[str, Fiche] = {}
         if self._dossiers:
             debut_journee = datetime.combine(maintenant.astimezone(PARIS).date(), datetime.min.time(), PARIS)
@@ -757,16 +910,24 @@ class CollecteurCinema(Collecteur[DonneesCinema]):
             for f in grille["films"]:
                 if any(s.debut >= debut_journee for s in f["seances"]):
                     titre, _, sortie = nettoyer_titre(f["titre"])
-                    a_venir.append({"titre": titre, "sortie_nationale": sortie or f.get("sortie_nationale", False)})
+                    a_venir.append({"titre": titre, "sortie_nationale": sortie or f.get("sortie_nationale", False),
+                                    "site": indices_tmdb(f)})
             fiches = FichesFilms(*self._dossiers, self.config.get("fiches")).completer(client, a_venir, maintenant)
+            # Puis la fiche du site si l'association l'autorise (film inconnu de TMDB, ou affiche manquante), enfin
+            # celle du journal. Sans autorisation, les affiches du site déjà publiées sont retirées.
+            avec_site = bool(self.config.get("fiches_du_site"))
+            affiches = affiches_du_site(client, [f for f in grille["films"] if f.get("detail") and avec_site],
+                                        self._dossiers[0])
+            for f in grille["films"] if avec_site else []:
+                titre = nettoyer_titre(f["titre"])[0]
+                if not f.get("detail") or titre not in {a["titre"] for a in a_venir}:
+                    continue
+                if (connue := fiches.get(titre)) is None:
+                    fiches[titre] = fiche_du_site(f["detail"], affiches.get(f["id"]), f.get("page_salle"))
+                elif not connue.affiche and affiches.get(f["id"]):
+                    fiches[titre] = connue.model_copy(update={"affiche": affiches[f["id"]]})
             fiches = completer_par_le_journal(grille, fiches, self._dossiers[0], lien, {f["titre"] for f in a_venir})
-        try:
-            reservations, pages = reservations_du_site(client, aujourdhui)
-        except (ErreurSource, ErreurValidation) as e:
-            log.warning("cinéma : liens de réservation indisponibles : %s", e)
-            reservations, pages = {}, {}
-        return {"pdf": pdf, "lien": lien, "grille": grille, "fiches": fiches,
-                "reservations": reservations, "pages": pages}
+        return {"pdf": pdf, "lien": lien, "grille": grille, "fiches": fiches}
 
     def valider(self, brut: Any) -> None:
         pass  # la lecture elle-même valide : voir convertir()
@@ -775,9 +936,8 @@ class CollecteurCinema(Collecteur[DonneesCinema]):
         aujourdhui = maintenant.astimezone(PARIS).date()
         g = brut.get("grille") or lire_programme(brut["pdf"], aujourdhui)
         if not any(f["seances"] for f in g["films"]):
-            raise ErreurValidation("aucune séance lue dans la grille")
+            raise ErreurValidation("aucune séance, ni sur le site ni dans le programme")
         debut_journee = datetime.combine(aujourdhui, datetime.min.time(), PARIS)
-        reservations, pages = brut.get("reservations") or {}, brut.get("pages") or {}
         films = []
         for f in g["films"]:
             seances = sorted((s for s in f["seances"] if s.debut >= debut_journee), key=lambda s: s.debut)
@@ -785,13 +945,8 @@ class CollecteurCinema(Collecteur[DonneesCinema]):
                 continue
             titre, vo, sortie = nettoyer_titre(f["titre"])
             vo, sortie = vo or f.get("vo", False), sortie or f.get("sortie_nationale", False)
-            reservees = [reservations.get(cle_seance(s.debut)) for s in seances]
-            seances = [s.model_copy(update={"reservation": r[1]}) if r else s for s, r in zip(seances, reservees)]
-            # Page du film : celle du film le plus souvent trouvé à ses horaires (une séance peut avoir changé).
-            ids = [r[0] for r in reservees if r]
-            page = pages.get(max(set(ids), key=ids.count)) if ids else None
             films.append(Film(titre=titre, vo=vo, sortie_nationale=sortie, seances=seances,
-                              fiche=brut.get("fiches", {}).get(titre), page_salle=page))
+                              fiche=brut.get("fiches", {}).get(titre), page_salle=f.get("page_salle")))
         films.sort(key=lambda f: f.seances[0].debut)
         return DonneesCinema(salle=self.config.get("nom", "Cinéma Le Sévigné"), adresse=self.config.get("adresse"),
                              films=films, annonces=g["annonces"], tarifs=g["tarifs"], grille=brut["lien"])

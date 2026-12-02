@@ -6,6 +6,9 @@ cinema:
   adresse: 43 rue du Muguet, Cesson-Sévigné
   grille: https://drive.google.com/file/d/1KtdmP0jdqedDv34IKGAUVpXgeouGRa6e/view
   verifie_le: 2026-11-29
+  # Fiches du site de la salle (synopsis, affiches de la base AlloCiné) pour les films inconnus de TMDB : interdites
+  # sans accord par les conditions d'utilisation du site (article 9). Accord demandé à l'association le 2026-12-02.
+  fiches_du_site: false
   # Films que la recherche TMDB ne trouve pas d'elle-même (titre différent, année de sortie française) : titre du
   # programme → identifiant TMDB (0 : aucune fiche).
   fiches:

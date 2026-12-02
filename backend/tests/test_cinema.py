@@ -7,24 +7,37 @@ import pytest
 import respx
 from PIL import Image
 
-from cesson.collecteurs.cinema import (URL_PLAN_SITE, URL_SEANCES_SITE, URL_SITE, lire_reservations, CollecteurCinema, DonneesCinema, completer_par_le_journal, grille_du_mois,
+from cesson.collecteurs.cinema import (URL_FILMS_SITE, URL_PLAN_SITE, URL_SEANCES_SITE, URL_SITE, lire_site, reunir, CollecteurCinema, DonneesCinema, completer_par_le_journal, grille_du_mois,
                                       grilles_du_site, id_drive, programmes_du_site, lire_grille, lire_journal, nettoyer_titre, programmes_utiles,
                                       cle)
 from cesson.collecteurs.fiches_films import Fiche
 from cesson.commun.collecteur import ErreurValidation
+from cesson.commun.horaires import PARIS
 from cesson.commun.modele import Etat, FichierModule
 from cesson.commun.publication import Publieur
 from cesson.commun.sante import Sante
 
 # Séances publiées par le site de la salle le 2 décembre 2026 (API de la plateforme), et son plan.
 SEANCES_SITE = (Path(__file__).parent / "fixtures" / "cinema" / "seances_site_decembre_2026.json").read_text()
+FILMS_SITE = (Path(__file__).parent / "fixtures" / "cinema" / "films_site_decembre_2026.json").read_text()
 PLAN_SITE = (Path(__file__).parent / "fixtures" / "cinema" / "plan_site.xml").read_text()
 
 
-def site_des_seances(mock, disponible=True):
+def jpeg(largeur=300, hauteur=450):
+    import io
+    sortie = io.BytesIO()
+    Image.new("RGB", (largeur, hauteur), "navy").save(sortie, "JPEG")
+    return sortie.getvalue()
+
+
+def site_des_seances(mock, disponible=True, affiches=False):
+    """Le site de la salle simulé ; ses affiches ne sont demandées qu'avec `fiches_du_site`."""
     if disponible:
         mock.get(URL_SEANCES_SITE).mock(return_value=httpx.Response(200, text=SEANCES_SITE))
+        mock.get(URL_FILMS_SITE).mock(return_value=httpx.Response(200, text=FILMS_SITE))
         mock.get(URL_PLAN_SITE).mock(return_value=httpx.Response(200, text=PLAN_SITE))
+        if affiches:
+            mock.get(url__startswith="https://all.web.img.acsta.net/").mock(return_value=httpx.Response(200, content=jpeg()))
     else:
         mock.get(URL_SEANCES_SITE).mock(return_value=httpx.Response(404))
 
@@ -111,6 +124,7 @@ def test_fichier_qui_n_est_pas_un_pdf(tmp_path):
     with respx.mock() as mock:
         mock.get(URL_SITE).mock(return_value=httpx.Response(503))
         mock.get("https://drive.google.com/uc").mock(return_value=httpx.Response(200, text="<html>Connexion requise</html>"))
+        site_des_seances(mock, disponible=False)
         with httpx.Client() as client:
             r = CollecteurCinema().executer(publieur, sante, client, MAINTENANT)
     assert r.etat == Etat.ERREUR
@@ -195,12 +209,42 @@ def test_publication_depuis_le_journal(tmp_path):
     assert all(x.page_salle is None for x in d.films if x not in en_vente)  # séances de janvier pas encore en vente
 
 
-def test_reservations_du_site():
+def test_lire_site():
     import json
-    liens, pages = lire_reservations(json.loads(SEANCES_SITE), PLAN_SITE)
-    assert liens["2026-12-04T20:30"] == ("316136", "https://tickets.allocine.fr/cesson-sevigne/reserver/r/12400")
-    assert pages["316136"] == "https://www.cinesevigne.fr/movies/316136-camembert/"
-    assert lire_reservations({}, "") == ({}, {})
+    films = {f["titre"]: f for f in lire_site(json.loads(SEANCES_SITE), json.loads(FILMS_SITE), PLAN_SITE)}
+    camembert = films["Camembert"]
+    s = next(x for x in camembert["seances"] if x.debut == datetime(2026, 12, 4, 20, 30, tzinfo=PARIS))
+    assert s.reservation == "https://tickets.allocine.fr/cesson-sevigne/reserver/r/12400"
+    assert camembert["page_salle"] == "https://www.cinesevigne.fr/movies/316136-camembert/"
+    # Un film en VO et en VF : la version de chaque séance ; sinon rien (comme dans le programme).
+    assert any({x.version for x in f["seances"]} == {"VO", "VF"} for f in films.values())
+    assert all(x.version is None for x in camembert["seances"])
+    assert sum(len(f["seances"]) for f in films.values()) == 56
+    assert lire_site({}, [], "") == []
+
+
+def test_reunir_site_et_programme():
+    """Le site fait foi pour les séances en vente ; le PDF ajoute tarifs, notes et les séances pas encore en vente."""
+    import json
+    from cesson.collecteurs.cinema import Seance
+    site = lire_site(json.loads(SEANCES_SITE), json.loads(FILMS_SITE), PLAN_SITE)
+    d = lambda j, h, m: datetime(j.year, j.month, j.day, h, m, tzinfo=PARIS)  # noqa: E731
+    programme = {"films": [
+        {"titre": "Camembert", "seances": [Seance(debut=d(date(2026, 12, 4), 20, 30), tarif="4,50 €", note="Débat"),
+                                           Seance(debut=d(date(2026, 12, 9), 18, 0)),  # absente du site : écartée
+                                           Seance(debut=d(date(2027, 1, 3), 15, 0))]},  # pas encore en vente
+        {"titre": "Film de janvier Sortie nationale", "seances": [Seance(debut=d(date(2027, 1, 6), 20, 30))]},
+    ], "annonces": ["Fermé le 25"], "tarifs": "7 €"}
+    r = reunir(site, programme)
+    camembert = next(f for f in r["films"] if f["titre"] == "Camembert")
+    heures = [s.debut for s in camembert["seances"]]
+    assert d(date(2026, 12, 9), 18, 0) not in heures and heures[-1] == d(date(2027, 1, 3), 15, 0)
+    s = next(s for s in camembert["seances"] if s.debut == d(date(2026, 12, 4), 20, 30))
+    assert (s.tarif, s.note, s.reservation is not None) == ("4,50 €", "Débat", True)
+    janvier = next(f for f in r["films"] if f["titre"] == "Film de janvier")
+    assert janvier["sortie_nationale"] and janvier["seances"][0].reservation is None
+    assert r["annonces"] == ["Fermé le 25"] and r["tarifs"] == "7 €"
+    assert reunir([], programme) is programme
 
 
 def test_journal_fiche_et_affiche_d_un_film_inconnu_de_tmdb(tmp_path):
@@ -282,3 +326,48 @@ def test_grille_en_images_le_journal_prend_le_relais(tmp_path):
     assert r.etat == Etat.OK, r.erreur
     d = FichierModule[DonneesCinema].model_validate_json(publieur.chemin("cinema").read_text()).donnees
     assert d.grille.endswith("JOURNAL_DECEMBRE/view") and d.films
+
+
+def test_programme_illisible_le_site_suffit(tmp_path):
+    """Seule une grille en images est publiée : les séances du site sont publiées, avec leurs fiches et affiches."""
+    import io
+    publieur, sante = Publieur(tmp_path / "public"), Sante(tmp_path / "etat", url_alerte="")
+    site = '<a href="https://drive.google.com/file/d/GRILLE_IMAGES/view" title="Grille décembre1">G</a>'
+    images = io.BytesIO()
+    Image.new("RGB", (842, 595), "white").save(images, "PDF")
+    with respx.mock() as mock:
+        mock.get(URL_SITE).mock(return_value=httpx.Response(200, text=site))
+        mock.get("https://drive.google.com/uc").mock(return_value=httpx.Response(200, content=images.getvalue()))
+        site_des_seances(mock)
+        with httpx.Client() as client:
+            r = CollecteurCinema().executer(publieur, sante, client, datetime(2026, 12, 2, 8, 0, tzinfo=timezone.utc))
+    assert r.etat == Etat.OK, r.erreur
+    d = FichierModule[DonneesCinema].model_validate_json(publieur.chemin("cinema").read_text()).donnees
+    assert d.grille == URL_SITE and d.annonces == []
+    assert sum(len(f.seances) for f in d.films) == 56
+    # Sans l'accord de l'association, aucune fiche ni affiche tirée du site (TMDB seul, ici sans jeton).
+    assert all(f.fiche is None for f in d.films)
+    assert not list((publieur.dossier / "affiches").glob("2*.jpg"))
+
+
+def test_fiches_du_site_avec_accord(tmp_path):
+    import io
+    saisie = tmp_path / "cinema.yaml"
+    saisie.write_text("cinema:\n  nom: Cinéma Le Sévigné\n  fiches_du_site: true\n", encoding="utf-8")
+    publieur, sante = Publieur(tmp_path / "public"), Sante(tmp_path / "etat", url_alerte="")
+    site = '<a href="https://drive.google.com/file/d/GRILLE_IMAGES/view" title="Grille décembre1">G</a>'
+    images = io.BytesIO()
+    Image.new("RGB", (842, 595), "white").save(images, "PDF")
+    with respx.mock() as mock:
+        mock.get(URL_SITE).mock(return_value=httpx.Response(200, text=site))
+        mock.get("https://drive.google.com/uc").mock(return_value=httpx.Response(200, content=images.getvalue()))
+        site_des_seances(mock, affiches=True)
+        with httpx.Client() as client:
+            r = CollecteurCinema(saisie).executer(publieur, sante, client, datetime(2026, 12, 2, 8, 0, tzinfo=timezone.utc))
+    assert r.etat == Etat.OK, r.erreur
+    d = FichierModule[DonneesCinema].model_validate_json(publieur.chemin("cinema").read_text()).donnees
+    braves = next(f for f in d.films if f.titre == "Les Braves (Coward)")
+    assert braves.fiche and braves.fiche.tmdb == 0 and braves.fiche.realisateurs == ["Lukas Dhont"]
+    assert braves.fiche.duree_min == 127 and braves.fiche.page_tmdb == braves.page_salle
+    assert re.fullmatch(r"affiches/2\d{15}\.jpg", braves.fiche.affiche)
+    assert (publieur.dossier / braves.fiche.affiche).exists()

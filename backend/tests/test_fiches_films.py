@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 import httpx
 import respx
 
-from cesson.collecteurs.fiches_films import API, IMAGES, WIKIDATA, FichesFilms, choisir, liens_wikidata, titre_et_annee
+from cesson.collecteurs.fiches_films import API, IMAGES, SPARQL, WIKIDATA, FichesFilms, choisir, liens_wikidata, titre_et_annee
 
 AUJOURDHUI = date(2026, 11, 18)
 MAINTENANT = datetime(2026, 11, 18, 18, 0, tzinfo=timezone.utc)
@@ -134,3 +134,47 @@ def test_resume_premiere_phrase():
                              "d’assurances, Carla Moretti doit travailler à réconcilier le bien-être des salariés.")
     assert len(longue) <= 120 and longue.endswith("…") and not longue.endswith(" d’…")
     assert premiere_phrase(None) is None and premiere_phrase("") is None
+
+
+def test_film_du_site_trouve_par_wikidata(tmp_path, monkeypatch):
+    """L'identifiant AlloCiné donné par le site mène au film TMDB par Wikidata, sans recherche par titre."""
+    jeton = tmp_path / "tmdb.env"
+    jeton.write_text("jeton=eyJessai\n")
+    monkeypatch.setenv("CESSON_TMDB_IDENTIFIANTS", str(jeton))
+    films = [{"titre": "Taxi driver", "site": {"allocine": "1405", "titre_original": "Taxi Driver", "annee": 1976,
+                                                "realisateurs": ["Martin Scorsese"]}}]
+    with respx.mock() as mock:
+        sparql = mock.get(SPARQL).mock(return_value=httpx.Response(200, json={"results": {"bindings": [
+            {"allocine": {"value": "1405"}, "tmdb": {"value": "103"}}]}}))
+        mock.get(f"{API}/movie/103").mock(return_value=httpx.Response(200, json=DETAIL))
+        mock.get(WIKIDATA).mock(return_value=httpx.Response(200, json=WD))
+        mock.get(IMAGES + "/affiche.jpg").mock(return_value=httpx.Response(200, content=b"\xff\xd8\xff jpeg"))
+        with httpx.Client() as client:
+            fiches = FichesFilms(tmp_path / "public", tmp_path / "etat").completer(client, films, MAINTENANT)
+            # Seconde collecte : l'identifiant est en cache, Wikidata n'est plus interrogé.
+            FichesFilms(tmp_path / "public", tmp_path / "etat").completer(client, films, MAINTENANT + timedelta(hours=1))
+    assert '"1405"' in sparql.calls[0].request.url.params["query"] and sparql.call_count == 1
+    assert fiches["Taxi driver"].tmdb == 103
+
+
+def test_film_du_site_departage_par_le_realisateur(tmp_path, monkeypatch):
+    """Absent de Wikidata : recherche par titres français et original ; le réalisateur annoncé écarte l'homonyme."""
+    jeton = tmp_path / "tmdb.env"
+    jeton.write_text("jeton=eyJessai\n")
+    monkeypatch.setenv("CESSON_TMDB_IDENTIFIANTS", str(jeton))
+    films = [{"titre": "Les Braves (Coward)", "site": {"allocine": "1000017168", "titre_original": "Coward",
+                                                        "annee": 2026, "realisateurs": ["Lukas Dhont"]}}]
+    resultats = {"Coward": [r(1, "Coward", "2026-05-20", 9.0), r(1437981, "Les Braves", "2026-05-18", 3.0, original="Coward")]}
+    equipes = {1: [{"job": "Director", "name": "Jean Autre"}], 1437981: [{"job": "Director", "name": "Lukas Dhont"}]}
+    with respx.mock() as mock:
+        mock.get(SPARQL).mock(return_value=httpx.Response(200, json={"results": {"bindings": []}}))
+        recherche = mock.get(f"{API}/search/movie").mock(side_effect=lambda req: httpx.Response(200, json={
+            "results": resultats.get(req.url.params["query"], [])}))
+        for ident, equipe in equipes.items():
+            mock.get(f"{API}/movie/{ident}/credits").mock(return_value=httpx.Response(200, json={"crew": equipe}))
+        mock.get(f"{API}/movie/1437981").mock(return_value=httpx.Response(200, json=dict(DETAIL, id=1437981, poster_path=None)))
+        mock.get(WIKIDATA).mock(return_value=httpx.Response(200, json=WD))
+        with httpx.Client() as client:
+            fiches = FichesFilms(tmp_path / "public", tmp_path / "etat").completer(client, films, MAINTENANT)
+    assert {c.request.url.params["query"] for c in recherche.calls} == {"Les Braves (Coward)", "Coward"}
+    assert fiches["Les Braves (Coward)"].tmdb == 1437981
