@@ -552,14 +552,15 @@ def completer_par_le_journal(grille: dict, fiches: dict[str, Fiche], public: Pat
     return res
 
 
-def grilles_du_site(page: str, aujourdhui: date | None = None) -> list[tuple[date, str]]:
-    """Programmes du mois publiés sur le site de la salle : (premier jour du mois, lien Drive).
+def programmes_du_site(page: str, aujourdhui: date | None = None) -> list[tuple[date, str]]:
+    """Programmes publiés sur le site de la salle : (premier jour du mois, lien Drive), tous, par mois puis par ordre de
+    préférence (un programme illisible, comme un PDF en images, laisse sa place au suivant du même mois).
 
     Titres lus : « grille novembre 26 » (le tableau des séances), « Journal décembre » ou « livret novembre 26 » (une
     fiche par film). Pour un même mois, la grille passe avant le journal. Sans année, c'est le mois le plus proche
     d'aujourd'hui."""
     aujourdhui = aujourdhui or datetime.now(PARIS).date()
-    trouves: dict[date, tuple[int, str]] = {}
+    trouves: dict[tuple[date, str], int] = {}
     for lien, titre in re.findall(r'href="(https://drive\.google\.com/[^"]+)"[^>]*title="([^"]+)"', page):
         t = "".join(c for c in unicodedata.normalize("NFD", titre.lower()) if not unicodedata.combining(c))
         m = re.match(r"(grille|journal|livret)\s+(?:de\s+|d')?([a-z]+)(?:\s+(\d{2,4}))?", t)
@@ -571,9 +572,22 @@ def grilles_du_site(page: str, aujourdhui: date | None = None) -> list[tuple[dat
         else:
             annee = aujourdhui.year + (1 if mois < aujourdhui.month - 6 else -1 if mois > aujourdhui.month + 6 else 0)
         debut, rang = date(annee, mois, 1), GENRES_PROGRAMME.index(m.group(1))
-        if debut not in trouves or rang < trouves[debut][0]:
-            trouves[debut] = (rang, lien)
-    return [(d, lien) for d, (_, lien) in trouves.items()]
+        trouves[(debut, lien)] = min(rang, trouves.get((debut, lien), rang))
+    mois_vus = list(dict.fromkeys(d for d, _ in trouves))  # les mois dans l'ordre du site
+    return [cle for cle, _ in sorted(trouves.items(), key=lambda kv: (mois_vus.index(kv[0][0]), kv[1]))]
+
+
+def grilles_du_site_depuis(programmes: list[tuple[date, str]]) -> list[tuple[date, str]]:
+    """Le programme préféré de chaque mois."""
+    choisis: dict[date, str] = {}
+    for d, lien in programmes:
+        choisis.setdefault(d, lien)
+    return list(choisis.items())
+
+
+def grilles_du_site(page: str, aujourdhui: date | None = None) -> list[tuple[date, str]]:
+    """Le programme préféré de chaque mois publié sur le site (voir programmes_du_site)."""
+    return grilles_du_site_depuis(programmes_du_site(page, aujourdhui))
 
 
 def lire_programme(pdf: bytes, aujourdhui: date) -> dict:
@@ -705,19 +719,34 @@ class CollecteurCinema(Collecteur[DonneesCinema]):
     def telecharger(self, client: httpx.Client) -> Any:
         maintenant = self._maintenant or datetime.now(PARIS)
         aujourdhui = maintenant.astimezone(PARIS).date()
-        liens = [self.config.get("grille", "")]
+        liens, tous = [self.config.get("grille", "")], []
         try:
-            liens = programmes_utiles(grilles_du_site(obtenir(client, URL_SITE).text, aujourdhui), aujourdhui) or liens
+            tous = programmes_du_site(obtenir(client, URL_SITE).text, aujourdhui)
+            liens = programmes_utiles(grilles_du_site_depuis(tous), aujourdhui) or liens
         except ErreurSource:
             pass  # site injoignable : le lien saisi prend le relais
+
+        def lire_le_mois(lien: str) -> tuple[str, bytes, dict]:
+            """Le programme préféré du mois ; illisible (PDF en images…), le suivant publié pour ce mois."""
+            mois = next((d for d, l in tous if l == lien), None)
+            candidats = [lien] + [l for d, l in tous if d == mois and l != lien]
+            erreur: Exception | None = None
+            for c in candidats:
+                try:
+                    return (c, *self._lire(client, c, aujourdhui))
+                except (ErreurSource, ErreurValidation) as e:
+                    if len(candidats) > 1:
+                        log.warning("cinéma : programme %s illisible, essai du suivant : %s", c, e)
+                    erreur = e
+            raise erreur  # type: ignore[misc]
+
         # Le programme principal doit se lire ; un voisin illisible (pas encore en ligne, autre mise en page) est
         # seulement signalé dans le journal.
-        lien = liens[0]
-        pdf, principal = self._lire(client, lien, aujourdhui)
+        lien, pdf, principal = lire_le_mois(liens[0])
         programmes = [principal]
         for autre in liens[1:]:
             try:
-                programmes.append(self._lire(client, autre, aujourdhui)[1])
+                programmes.append(lire_le_mois(autre)[2])
             except (ErreurSource, ErreurValidation) as e:
                 log.warning("cinéma : programme voisin %s ignoré : %s", autre, e)
         grille = fusionner(programmes)

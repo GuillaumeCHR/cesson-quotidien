@@ -8,7 +8,7 @@ import respx
 from PIL import Image
 
 from cesson.collecteurs.cinema import (URL_PLAN_SITE, URL_SEANCES_SITE, URL_SITE, lire_reservations, CollecteurCinema, DonneesCinema, completer_par_le_journal, grille_du_mois,
-                                      grilles_du_site, id_drive, lire_grille, lire_journal, nettoyer_titre, programmes_utiles,
+                                      grilles_du_site, id_drive, programmes_du_site, lire_grille, lire_journal, nettoyer_titre, programmes_utiles,
                                       cle)
 from cesson.collecteurs.fiches_films import Fiche
 from cesson.commun.collecteur import ErreurValidation
@@ -259,3 +259,26 @@ def test_transition_entre_deux_mois(tmp_path):
     # Un film des deux programmes n'apparaît qu'une fois, avec les séances de chacun.
     titres = [f.titre for f in d.films]
     assert len(titres) == len({cle(t) for t in titres})
+
+
+def test_grille_en_images_le_journal_prend_le_relais(tmp_path):
+    """2 déc. 2026 : le site publie une « Grille décembre1 » faite d'images (sans texte) à côté du journal lisible."""
+    publieur, sante = Publieur(tmp_path / "public"), Sante(tmp_path / "etat", url_alerte="")
+    site = ('<a href="https://drive.google.com/file/d/JOURNAL_DECEMBRE/view" title="Journal décembre">J</a>'
+            '<a href="https://drive.google.com/file/d/GRILLE_IMAGES/view" title="Grille décembre1">G</a>'
+            '<a href="https://drive.google.com/file/d/GRILLE_IMAGES/view" title="grille décembre 2">G</a>')
+    import io
+    images = io.BytesIO()
+    Image.new("RGB", (842, 595), "white").save(images, "PDF")  # une page sans texte, comme la grille scannée
+    pdfs = {"JOURNAL_DECEMBRE": JOURNAL, "GRILLE_IMAGES": images.getvalue()}
+    assert [l.split("/")[-2] for _, l in programmes_du_site(site, date(2026, 12, 2))] == ["GRILLE_IMAGES", "JOURNAL_DECEMBRE"]
+    with respx.mock() as mock:
+        mock.get(URL_SITE).mock(return_value=httpx.Response(200, text=site))
+        mock.get("https://drive.google.com/uc").mock(
+            side_effect=lambda req: httpx.Response(200, content=pdfs[req.url.params["id"]]))
+        site_des_seances(mock)
+        with httpx.Client() as client:
+            r = CollecteurCinema().executer(publieur, sante, client, datetime(2026, 12, 2, 20, 0, tzinfo=timezone.utc))
+    assert r.etat == Etat.OK, r.erreur
+    d = FichierModule[DonneesCinema].model_validate_json(publieur.chemin("cinema").read_text()).donnees
+    assert d.grille.endswith("JOURNAL_DECEMBRE/view") and d.films
