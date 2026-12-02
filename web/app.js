@@ -698,21 +698,6 @@ const duree = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${String(m % 6
 /** « Martin Scorsese · 1h54 · Crime » (fiche TMDB publiée par le serveur). */
 const ligneFiche = (f) => [f.realisateurs?.[0], f.duree_min && duree(f.duree_min), f.genres?.[0]].filter(Boolean).join(" · ");
 
-function detailFiche(f, pageSalle = null) {
-  const lignes = [
-    f.realisateurs?.length && `Réalisation : ${f.realisateurs.join(", ")}`,
-    f.distribution?.length && `Avec ${f.distribution.join(", ")}`,
-    [f.annee, f.titre_original && `titre original : ${f.titre_original}`, f.genres?.length > 1 && f.genres.join(", ")].filter(Boolean).join(" · "),
-    f.classification && `Interdit aux moins de ${f.classification} ans`,
-  ].filter(Boolean);
-  return el("details", { classe: "petit" }, el("summary", {}, "À propos du film"),
-    f.synopsis && el("p", {}, f.synopsis),
-    lignes.map((l) => el("div", { classe: "doux" }, l)),
-    el("div", { classe: "pastilles" }, pageSalle && lien(pageSalle, "Toutes les séances", "bouton"),
-      f.wikipedia && lien(f.wikipedia, "Wikipédia", "bouton"),
-      f.allocine && lien(f.allocine, "Allociné", "bouton"), lien(f.page_tmdb, f.tmdb ? "TMDB" : "Programme", "bouton")));
-}
-
 async function carteCinema() {
   const f = await module("cinema");
   if (!f) return absent("Cinéma Le Sévigné");
@@ -735,11 +720,11 @@ async function carteCinema() {
           ? el("img", { classe: "affiche", src: DONNEES + film.fiche.affiche, alt: "", loading: "lazy", width: 48, height: 72 }) : null,
         el("div", { classe: "etire" }, el("strong", {}, film.titre),
           film.fiche && ligneFiche(film.fiche) && el("div", { classe: "doux petit" }, ligneFiche(film.fiche)),
-          film.fiche?.resume && el("div", { classe: "resume" }, film.fiche.resume),
-          film.fiche && detailFiche(film.fiche, film.page_salle)),
+          film.fiche?.resume && el("div", { classe: "resume" }, film.fiche.resume)),
         (film.vo || s.version) && pastille(s.version || "VO", "neutre"), s.tarif && el("span", { classe: "doux petit" }, s.tarif),
-        // Séance en vente : réservation directe sur la billetterie de la salle.
-        s.reservation && lien(s.reservation, "Réserver", "bouton"))))),
+        // « Réserver » : la page du film sur le site du cinéma (rapide), où l'on choisit sa séance ; pas de lien direct
+        // par séance, la billetterie met souvent 10 à 20 s à répondre.
+        film.page_salle && lien(film.page_salle, "Réserver", "bouton"))))),
     d.tarifs && el("p", { classe: "doux petit" }, majuscule(d.tarifs)),
     d.grille && lien(d.grille, "Programme du mois", "bouton")), f);
 }
