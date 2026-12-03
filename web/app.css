@@ -52,6 +52,7 @@ p { margin: 6px 0; }
 ul.liste { list-style: none; margin: 0; padding: 0; }
 ul.liste > li { padding: 9px 0; border-top: 1px solid var(--trait); }
 ul.liste > li:first-child { border-top: 0; }
+ul.vacances-suivantes { border-top: 1px solid var(--trait); margin-top: 10px; }
 .ligne { display: flex; align-items: baseline; gap: 10px; }
 .ligne > .etire { flex: 1; min-width: 0; }
 .ligne.film { align-items: flex-start; }

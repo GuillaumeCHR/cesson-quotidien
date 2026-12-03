@@ -840,21 +840,34 @@ async function carteMenus() {
     f.donnees.menu_pdf && lien(f.donnees.menu_pdf, "Menu du mois (PDF)", "bouton")), f);
 }
 
+/** « dans 5 jours », « demain », « dans 3 semaines » (comme dansJours, android/familles/Vacances.kt). */
+const dansJours = (n) => n === 0 ? "aujourd'hui" : n === 1 ? "demain" : n <= 13 ? `dans ${n} jours` : `dans ${Math.floor(n / 7)} semaines`;
+const FMT_JOUR_MOIS = fmt({ day: "numeric", month: "short" });
+/** « du 19 déc. au 3 janv. », « vendredi 7 mai » pour un pont. */
+const datesVacances = (p) => p.pont ? FMT_JOUR.format(jourCalendaire(p.du))
+  : !p.reprise ? `à partir du ${FMT_JOUR_MOIS.format(jourCalendaire(p.du))}`
+  : `du ${FMT_JOUR_MOIS.format(jourCalendaire(p.du))} au ${FMT_JOUR_MOIS.format(jourCalendaire(dernierJourVacances(p)))}`;
+
+/** Comme CarteVacances (android/familles/CartesFamilles.kt) : où on en est, puis le reste de l'année. */
 async function carteVacances() {
   const f = await module("vacances_scolaires");
   if (!f) return absent("Vacances scolaires");
-  const p = f.donnees.periodes.filter((x) => jourDeReprise(x) > isoJour()).sort((a, b) => a.du.localeCompare(b.du));
-  const prochaine = p[0];
-  if (!prochaine) return absent("Vacances scolaires");
-  const enCours = prochaine.du <= isoJour();
-  const semaines = Math.floor((jourCalendaire(prochaine.du) - jourCalendaire(isoJour())) / (7 * 86400000));
-  const veille = new Date(jourCalendaire(prochaine.du) - 86400000);
+  const auj = isoJour();
+  const periodes = [...f.donnees.periodes].sort((a, b) => a.du.localeCompare(b.du));
+  const enCours = periodes.find((p) => p.du <= auj && dernierJourVacances(p) >= auj);
+  const prochaine = enCours ? null : periodes.find((p) => p.du > auj);
+  const jours = (iso) => Math.round((jourCalendaire(iso) - jourCalendaire(auj)) / 86400000);
+  const suivantes = periodes.filter((p) => dernierJourVacances(p) >= auj).slice(1);
+  const p = enCours || prochaine;
   return carte("Vacances scolaires", el("div", {},
-    pastille(enCours ? "En cours" : semaines <= 0 ? "Bientôt" : `Dans ${semaines} semaine${semaines > 1 ? "s" : ""}`, enCours ? "ouvert" : "neutre"),
-    el("h3", {}, nomVacances(prochaine)),
-    el("p", {}, prochaine.pont ? `Pas de classe le ${jourLong(prochaine.du)}, reprise ${jourLong(jourDeReprise(prochaine))}.`
-      : `Dernier jour de classe ${FMT_JOUR.format(veille).replace(/ 1 /, " 1er ")}, reprise ${jourLong(jourDeReprise(prochaine))}.`),
-    el("p", { classe: "doux petit" }, `${f.donnees.zone}, académie de ${f.donnees.academie}.`)), f);
+    enCours ? [pastille("En vacances", "ouvert"), el("h3", {}, nomVacances(p)), el("p", {}, `Reprise ${dansJours(jours(jourDeReprise(p)))}, ${jourLong(jourDeReprise(p))}`)]
+    : prochaine ? [pastille(majuscule(dansJours(jours(p.du))), "neutre"), el("h3", {}, nomVacances(p)),
+      el("p", {}, p.pont ? `Pas de classe le ${datesVacances(p)}, reprise ${jourLong(jourDeReprise(p))}`
+        : `Dernier jour de classe ${jourLong(decaler(p.du, -1))}, ` + (p.reprise ? `reprise ${jourLong(p.reprise)}` : "fin pas encore publiée"))]
+    : el("p", { classe: "vide" }, "Calendrier de l'année suivante pas encore publié."),
+    suivantes.length > 0 && el("ul", { classe: "liste vacances-suivantes" }, suivantes.map((x) => el("li", { classe: "ligne" },
+      el("span", { classe: "etire" }, nomVacances(x)), el("strong", {}, datesVacances(x))))),
+    el("p", { classe: "doux petit" }, `${f.donnees.zone}, académie de ${f.donnees.academie}. Dernier jour de classe : la veille du premier jour indiqué.`)), f);
 }
 
 async function carteInfosFamilles() {
