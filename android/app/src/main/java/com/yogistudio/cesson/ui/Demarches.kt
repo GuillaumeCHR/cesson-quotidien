@@ -16,7 +16,6 @@ import androidx.compose.material.icons.rounded.HomeWork
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.LocalPolice
-import androidx.compose.material.icons.rounded.ReportProblem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,12 +41,12 @@ import com.yogistudio.cesson.equipements.ContenuPolice
 import com.yogistudio.cesson.equipements.ContenuUrbanisme
 import com.yogistudio.cesson.equipements.equipements
 import com.yogistudio.cesson.pratique.ContenuIdentite
-import com.yogistudio.cesson.pratique.ContenuSignalement
 
 private class Rubrique(val id: String, val titre: String, val icone: ImageVector, val contenu: @Composable () -> Unit)
 
 /**
- * Démarches : carte d'identité et passeport, signalement, urbanisme, police municipale, réunis en une carte.
+ * Démarches : carte d'identité et passeport, urbanisme, police municipale, réunis en une carte (le signalement a
+ * sa propre carte, CarteSignalement).
  * Chaque rubrique se déplie (une seule à la fois) et garde le contenu de son ancienne carte.
  */
 @Composable
@@ -56,7 +55,6 @@ fun CarteDemarches(app: CessonApp) {
     var ouverte by rememberSaveable { mutableStateOf<String?>(null) }
     val rubriques = listOf(
         Rubrique("identite", "Carte d'identité et passeport", Icons.Rounded.Badge) { ContenuIdentite() },
-        Rubrique("signalement", "Faire un signalement", Icons.Rounded.ReportProblem) { ContenuSignalement() },
         Rubrique("urbanisme", "Urbanisme", Icons.Rounded.HomeWork) { ContenuUrbanisme(etat) },
         Rubrique("police", "Police municipale", Icons.Rounded.LocalPolice) { ContenuPolice(etat) },
     )

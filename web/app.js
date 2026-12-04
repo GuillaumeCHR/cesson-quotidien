@@ -895,8 +895,8 @@ function cartePortailFamilles() {
 // --- Pratique -------------------------------------------------------------------------------------
 
 /**
- * Démarches (comme l'app) : carte d'identité et passeport, signalement, urbanisme, police municipale ; une rubrique
- * dépliée à la fois.
+ * Démarches (comme l'app) : carte d'identité et passeport, urbanisme, police municipale ; une rubrique dépliée à la
+ * fois. Le signalement a sa propre carte (carteSignalement).
  */
 async function carteDemarches() {
   const f = await module("equipements");
@@ -910,17 +910,6 @@ async function carteDemarches() {
         lien("https://www.ville-cesson-sevigne.fr/carte-nationale-didentite-cni-et-passeport/", "Prendre rendez-vous en mairie", "bouton plein"),
         lien("https://passeport.ants.gouv.fr/demarches-en-ligne", "Pré-demande sur ants.gouv.fr", "bouton")),
       el("p", { classe: "doux petit" }, "Les mineurs viennent au rendez-vous ; dès 12 ans, aussi au retrait. Délais plus longs avant l'été. Méfiez-vous des sites payants : la démarche est gratuite."),
-    ]],
-    ["Faire un signalement", [
-      el("h3", {}, "À la ville"),
-      el("p", { classe: "petit" }, "Parcs, espaces verts et aires de jeux, élagage, chemins piétons, bâtiments publics, plaques de rue, propreté."),
-      lien("https://www.ville-cesson-sevigne.fr/faire-un-signalement/", "Signaler à la ville", "bouton plein"),
-      el("h3", {}, "À Rennes Métropole"),
-      el("p", { classe: "petit" }, "Voirie (trou, barrière, ralentisseur), éclairage public, eau et assainissement, déchets."),
-      el("div", { classe: "pastilles" },
-        lien("https://demarches.rennes.fr/RENNES.Guichet/workflow_url?ECITIZ_ACTIVITY_PATH=Citoyen&IDCOLLECTIVITE=RENNES&TS=SVE&TASK=CREATE_SVE&THEMATIQUE=SIGNAL", "Formulaire de la Métropole", "bouton"),
-        tel("02 23 62 10 10")),
-      el("p", { classe: "doux petit" }, "Par téléphone : 8h30-17h30 en semaine, 9h-12h30 le samedi. Aussi par l'application « Ici Rennes »."),
     ]],
     ["Urbanisme", [
       el("p", {}, "Permis de construire, déclaration préalable : les demandes se déposent en ligne, sur le service de la ville."),
@@ -960,6 +949,101 @@ async function carteDemarches() {
   // Une rubrique ouverte à la fois, aussi dans les navigateurs qui ignorent l'attribut name des <details>.
   for (const b of blocs) b.addEventListener("toggle", () => { if (b.open) for (const x of blocs) if (x !== b) x.open = false; });
   return carte("Démarches", el("div", {}, blocs), f);
+}
+
+/** Travaux et rues fermées à Cesson (Rennes Métropole), en cours puis à venir ; comme la carte de l'app. */
+const GENE = { a_eviter: ["Secteur à éviter", "rouge"], difficile: ["Circulation difficile", "orange"] };
+function periodeChantier(c) {
+  const auj = isoJour(), demain = isoJour(1);
+  const jour = (iso) => FMT_JOUR.format(jourCalendaire(iso)).replace(/\b1 /, "1er ");
+  const jourMois = (iso) => fmt({ day: "numeric", month: "long" }).format(jourCalendaire(iso)).replace(/^1 /, "1er ");
+  if (c.debut <= auj) return c.fin === auj ? "aujourd'hui seulement" : c.fin === demain ? "jusqu'à demain" : `jusqu'au ${jour(c.fin)}`;
+  if (c.debut === c.fin) return c.debut === demain ? "demain" : jour(c.debut);
+  if (c.debut === demain) return `à partir de demain, jusqu'au ${jour(c.fin)}`;
+  if (c.debut.slice(0, 7) === c.fin.slice(0, 7)) return `du ${jourMois(c.debut).split(" ")[0]} au ${jourMois(c.fin)}`;
+  return `du ${jourMois(c.debut)} au ${jourMois(c.fin)}`;
+}
+async function carteTravaux() {
+  const f = await module("travaux");
+  if (!f) return absent("Travaux et rues fermées");
+  const auj = isoJour();
+  const actuels = f.donnees.chantiers.filter((c) => c.fin >= auj);
+  const rang = (g) => ["nulle", "limitee", "difficile", "a_eviter"].indexOf(g);
+  const enCours = actuels.filter((c) => c.debut <= auj).sort((a, b) => rang(b.gene) - rang(a.gene) || b.fermeture - a.fermeture);
+  const aVenir = actuels.filter((c) => c.debut > auj).sort((a, b) => a.debut.localeCompare(b.debut));
+  const barrees = enCours.filter((c) => c.fermeture).length, autres = enCours.length - barrees;
+  const resume = enCours.length === 0 ? "Aucun chantier sur la voirie de Cesson aujourd'hui." : majuscule([
+    barrees === 1 ? "1 rue barrée" : barrees > 1 ? `${barrees} rues barrées` : null,
+    autres === 0 ? null : barrees > 0 ? (autres === 1 ? "1 autre chantier" : `${autres} autres chantiers`) : (autres === 1 ? "1 chantier" : `${autres} chantiers`),
+  ].filter(Boolean).join(", ")) + " aujourd'hui.";
+  const ligne = (c) => {
+    const g = GENE[c.gene];
+    const carteOsm = c.lat != null && `https://www.openstreetmap.org/?mlat=${c.lat}&mlon=${c.lon}#map=18/${c.lat}/${c.lon}`;
+    return el("li", {},
+      el("div", { classe: "ligne" }, el("strong", { classe: "etire" }, carteOsm ? lien(carteOsm, c.lieu) : c.lieu), g && pastille(g[0], g[1])),
+      el("div", { classe: "petit" }, [c.mesures.join(" · "), periodeChantier(c)].filter(Boolean).join(", ")),
+      (c.nature || c.nuit) && el("div", { classe: "doux petit" }, [c.nature, c.nuit && "De nuit"].filter(Boolean).join(" · ")));
+  };
+  return carte("Travaux et rues fermées", el("div", {},
+    el("p", {}, resume),
+    enCours.length > 0 && [el("h3", {}, "En ce moment"), el("ul", { classe: "liste" }, enCours.map(ligne))],
+    aVenir.length > 0 && [el("h3", {}, "À venir"), el("ul", { classe: "liste" }, aVenir.map(ligne))],
+    lien("https://travaux.rennesmetropole.fr/", "Plan des travaux de la Métropole", "bouton"),
+  ), f);
+}
+
+/**
+ * Signaler un problème (comme l'app) : photo prise avec le téléphone, position à coller dans le formulaire, puis
+ * formulaire de la ville ou de la Métropole. Rien n'est envoyé par la page : la photo reste dans le navigateur, à
+ * partager ou enregistrer, et la position ne sort que si l'on la copie.
+ */
+function carteSignalement() {
+  const apercu = el("div");
+  const choix = el("input", { type: "file", accept: "image/*", capture: "environment", classe: "cache", "aria-label": "Prendre une photo" });
+  const boutonPhoto = el("button", { type: "button", classe: "bouton plein", onclick: () => choix.click() }, "Prendre une photo");
+  let adresse = null;
+  choix.addEventListener("change", () => {
+    const fichier = choix.files?.[0];
+    if (!fichier) return;
+    const url = URL.createObjectURL(fichier);
+    const nom = `Signalement_${isoJour()}.${(fichier.type.split("/")[1] || "jpg").replace("jpeg", "jpg")}`;
+    const partage = navigator.canShare?.({ files: [fichier] }) && el("button", { type: "button", classe: "bouton", onclick: () =>
+      navigator.share({ files: [fichier], text: adresse || undefined }).catch(() => {}) }, "Partager");
+    apercu.replaceChildren(el("div", { classe: "ligne" },
+      el("img", { src: url, alt: "Photo du signalement", classe: "photo-signalement" }),
+      el("div", { classe: "etire" },
+        el("p", { classe: "petit" }, "Enregistrez-la, puis joignez-la au formulaire (« Pièce jointe »)."),
+        el("div", { classe: "pastilles" }, el("a", { href: url, download: nom, classe: "bouton" }, "Enregistrer"), partage))));
+    boutonPhoto.textContent = "Reprendre la photo";
+    boutonPhoto.classList.remove("plein");
+  });
+  const lieu = el("div");
+  const boutonLieu = el("button", { type: "button", classe: "bouton", onclick: () => {
+    if (!navigator.geolocation) { boutonLieu.textContent = "Position indisponible"; return; }
+    boutonLieu.textContent = "Recherche de votre position…";
+    navigator.geolocation.getCurrentPosition((p) => {
+      const lat = p.coords.latitude.toFixed(5), lon = p.coords.longitude.toFixed(5);
+      adresse = `Position GPS : ${lat}, ${lon} — https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=19/${lat}/${lon}`;
+      const copier = el("button", { type: "button", classe: "bouton", onclick: () => navigator.clipboard?.writeText(adresse)
+        .then(() => { copier.textContent = "Copiée, à coller dans « Lieu »"; }, () => {}) }, "Copier la position");
+      lieu.replaceChildren(el("p", {}, `Position GPS : ${lat}, ${lon}`), copier);
+    }, () => { boutonLieu.textContent = "Position indisponible"; }, { maximumAge: 60000, timeout: 15000, enableHighAccuracy: true });
+  } }, "Ajouter ma position");
+  lieu.append(boutonLieu, el("p", { classe: "doux petit" }, "Ou décrivez-le dans le formulaire : rue, numéro, repère proche."));
+  return carte("Signaler un problème", el("div", {},
+    el("p", {}, "Un jeu cassé, une branche tombée, un trou dans la chaussée, un lampadaire éteint : prenez une photo, ajoutez votre position, puis envoyez-les par le formulaire du bon service."),
+    el("h3", {}, "1. La photo"), choix, boutonPhoto, apercu,
+    el("h3", {}, "2. Le lieu"), lieu,
+    el("h3", {}, "3. L'envoi"),
+    el("p", { classe: "petit" }, "À la ville : parcs, espaces verts et aires de jeux, élagage, chemins piétons, bâtiments publics, plaques de rue, propreté."),
+    lien("https://www.ville-cesson-sevigne.fr/faire-un-signalement/", "Signaler à la ville", "bouton plein"),
+    el("p", { classe: "petit" }, "À Rennes Métropole : voirie (trou, barrière, ralentisseur), éclairage public, eau et assainissement, déchets."),
+    el("div", { classe: "pastilles" },
+      lien("https://demarches.rennes.fr/RENNES.Guichet/workflow_url?ECITIZ_ACTIVITY_PATH=Citoyen&IDCOLLECTIVITE=RENNES&TS=SVE&TASK=CREATE_SVE&THEMATIQUE=SIGNAL", "Formulaire de la Métropole", "bouton"),
+      tel("02 23 62 10 10")),
+    el("p", { classe: "doux petit" }, "Par téléphone : 8h30-17h30 en semaine, 9h-12h30 le samedi. Aussi par l'application « Ici Rennes »."),
+    el("p", { classe: "doux petit" }, "La photo et votre position restent dans votre navigateur : la page n'envoie rien."),
+  ), null, { source: "Formulaires de la Ville de Cesson-Sévigné et de Rennes Métropole" });
 }
 
 async function carteCollecte() {
@@ -1170,11 +1254,11 @@ function carteAPropos() {
 const ONGLETS = {
   // Mêmes cartes, dans le même ordre, que les onglets de l'app (android/app/…/ui/Accueil.kt).
   aujourdhui: { titre: "Aujourd'hui", cartes: [carteMeteo, carteMonTrajet, () => carteTrains(false), () => carteCirculation(false), carteAir, () => carteActus()] },
-  bouger: { titre: "Bouger", cartes: [carteDeparts, carteParcRelais, carteTrains, carteMonTrajet, carteCirculation, carteCarburants, carteBornes] },
+  bouger: { titre: "Bouger", cartes: [carteDeparts, carteParcRelais, carteTrains, carteMonTrajet, carteCirculation, carteTravaux, carteCarburants, carteBornes] },
   sortir: { titre: "Sortir", cartes: [carteSaison, carteAgenda, carteHandball, carteCinema, () => carteEquipements()] },
   familles: { titre: "Familles", cartes: [carteMenus, carteVacances, carteInfosFamilles, cartePortailFamilles] },
   environnement: { titre: "Environnement", cartes: [carteAir, cartePollens, carteEpisodes, carteVilaine, carteEau, carteCollecte, carteDechetterie] },
-  pratique: { titre: "Pratique", cartes: [carteDemarches, cartePharmacies, carteUrgences, carteDefibrillateurs, carteAccessibilite] },
+  pratique: { titre: "Pratique", cartes: [carteDemarches, carteSignalement, cartePharmacies, carteUrgences, carteDefibrillateurs, carteAccessibilite] },
   apropos: { titre: "À propos", cartes: [carteAPropos, carteSources] },
 };
 

@@ -64,6 +64,9 @@ PATH=/usr/bin:/bin
 # Deux fois par jour (8h10, 23h10 pour le score du soir) : matchs à domicile du Cesson Rennes Métropole Handball
 10 8,23 * * * cd $CESSON && .venv/bin/python -m cesson collecter handball --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
 
+# Trois fois par jour (6h12, 12h12, 20h12) : travaux et fermetures de rues à Cesson (Rennes Métropole, mis à jour vers 19h45)
+12 6,12,20 * * * cd $CESSON && .venv/bin/python -m cesson collecter travaux --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
+
 # Quotidien, 4h35 : déchets acceptés à la déchèterie (Rennes Métropole)
 35 4 * * *    cd $CESSON && .venv/bin/python -m cesson collecter decheterie --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
 

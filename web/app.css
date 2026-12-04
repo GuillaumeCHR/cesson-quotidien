@@ -143,3 +143,7 @@ dl.detail dd { margin: 0; }
 .plan-trafic.sature { stroke: var(--trafic-sature); --e: 2; }
 .plan-trafic.bloque { stroke: var(--trafic-bloque); --e: 2.5; }
 .plan-trafic.inconnu { stroke: var(--trafic-inconnu); --e: 1; }
+
+/* Signalement : le sélecteur de fichier reste caché derrière le bouton « Prendre une photo ». */
+.cache { display: none; }
+.photo-signalement { width: 96px; height: 96px; flex: none; object-fit: cover; border-radius: 12px; background: var(--neutre); }

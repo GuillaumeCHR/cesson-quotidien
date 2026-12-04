@@ -18,8 +18,8 @@ class DeplacementsTest {
     @Test
     fun cartesUtiles() {
         assertEquals(setOf("trains"), tuilesUtiles(setOf(MODE_TRAIN), null))
-        assertEquals(setOf("circulation", "parc_relais", "bornes"), tuilesUtiles(setOf(MODE_VOITURE), MOTORISATION_ELECTRIQUE))
-        assertEquals(setOf("circulation", "parc_relais", "carburants", "bornes"), tuilesUtiles(setOf(MODE_VOITURE), MOTORISATION_HYBRIDE))
+        assertEquals(setOf("circulation", "travaux", "parc_relais", "bornes"), tuilesUtiles(setOf(MODE_VOITURE), MOTORISATION_ELECTRIQUE))
+        assertEquals(setOf("circulation", "travaux", "parc_relais", "carburants", "bornes"), tuilesUtiles(setOf(MODE_VOITURE), MOTORISATION_HYBRIDE))
         assertEquals(setOf("arrets", "mon_arret", "trains"), tuilesUtiles(setOf(MODE_STAR, MODE_TRAIN), null))
     }
 

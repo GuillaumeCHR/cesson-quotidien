@@ -52,6 +52,11 @@ import androidx.compose.material.icons.rounded.ElectricCar
 import androidx.compose.material.icons.rounded.Favorite
 import com.yogistudio.cesson.transport.circulation
 import com.yogistudio.cesson.transport.CarteCirculation
+import com.yogistudio.cesson.transport.CarteTravaux
+import com.yogistudio.cesson.pratique.CarteSignalement
+import androidx.compose.material.icons.rounded.ReportProblem
+import com.yogistudio.cesson.transport.travaux
+import androidx.compose.material.icons.rounded.Construction
 import androidx.compose.material.icons.rounded.DirectionsCar
 import com.yogistudio.cesson.eau.usagesEau
 import com.yogistudio.cesson.eau.CarteUsagesEau
@@ -169,6 +174,10 @@ private val CIRCULATION = Tuile("circulation", "Circulation", Icons.Rounded.Dire
     val etat by remember(app) { app.depot.circulation() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteCirculation(etat)
 }
+private val TRAVAUX = Tuile("travaux", "Travaux et rues fermées", Icons.Rounded.Construction) { app ->
+    val etat by remember(app) { app.depot.travaux() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    CarteTravaux(etat)
+}
 private val AIR = Tuile("air", "Qualité de l'air", Icons.Rounded.Air) { app ->
     val etat by remember(app) { app.depot.qualiteAir() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteQualiteAir(etat, reglageAlerte = { ReglageAlerteQualiteAir(app) })
@@ -205,7 +214,7 @@ private val ACTUS_VILLE = Tuile("actus_ville", "Actualités de la ville", Icons.
 // et la vigilance crues y restent par leurs bandeaux ; leurs cartes sont dans l'onglet Environnement.
 val ONGLET_ACCUEIL = OngletTuiles(ACCUEIL, "l'accueil",
     listOf(METEO, MON_ARRET, TRAINS, CIRCULATION, AIR, ACTUS_VILLE))
-val ONGLET_BOUGER = OngletTuiles("bouger", "l'onglet Bouger", listOf(VIASILVA, PARC_RELAIS, TRAINS, MON_ARRET, CIRCULATION, CARBURANTS, BORNES))
+val ONGLET_BOUGER = OngletTuiles("bouger", "l'onglet Bouger", listOf(VIASILVA, PARC_RELAIS, TRAINS, MON_ARRET, CIRCULATION, TRAVAUX, CARBURANTS, BORNES))
 private val AGENDA = Tuile("agenda", "Agenda", Icons.Rounded.Event) { app ->
     val etat by remember(app) { app.depot.agenda() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteAgenda(etat)
@@ -240,6 +249,11 @@ private val PHARMACIE_GARDE = Tuile("pharmacie_garde", "Pharmacies", Icons.Round
     val etat by remember(app) { app.depot.pharmacies() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CartePharmacieGarde(etat)
 }
+private val SIGNALEMENT = Tuile("signalement", "Signaler un problème", Icons.Rounded.ReportProblem) {
+    val position by Position.actuelle.collectAsStateWithLifecycle()
+    val demande = rememberDemandePosition()
+    CarteSignalement(position, demande.enCours, demande.demander)
+}
 private val URGENCES = Tuile("urgences", "Urgences", Icons.Rounded.LocalHospital) { CarteUrgences() }
 private val ACCESSIBILITE = Tuile("accessibilite", "Accessibilité des lieux", Icons.Rounded.Accessible) { app ->
     val etat by remember(app) { app.depot.accessibilite() }.collectAsStateWithLifecycle(EtatModule.Absent)
@@ -248,7 +262,7 @@ private val ACCESSIBILITE = Tuile("accessibilite", "Accessibilité des lieux", I
     CarteAccessibilite(etat, position, demande.enCours, demande.demander)
 }
 val ONGLET_PRATIQUE = OngletTuiles("pratique", "l'onglet Pratique",
-    listOf(DEMARCHES, PHARMACIE_GARDE, URGENCES, DEFIBRILLATEURS, ACCESSIBILITE))
+    listOf(DEMARCHES, SIGNALEMENT, PHARMACIE_GARDE, URGENCES, DEFIBRILLATEURS, ACCESSIBILITE))
 // Le cadre de vie : air, pollens, pollution, Vilaine, eau et déchets. Après les cartes qu'il réunit (ordre d'initialisation).
 val ONGLET_ENVIRONNEMENT = OngletTuiles("environnement", "l'onglet Environnement",
     listOf(AIR, POLLENS, EPISODES, VILAINE, USAGES_EAU, COLLECTE, DECHETERIE_TUILE))

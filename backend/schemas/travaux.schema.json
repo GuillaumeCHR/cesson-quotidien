@@ -1,0 +1,193 @@
+{
+  "$defs": {
+    "Chantier": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "lieu": {
+          "title": "Lieu",
+          "type": "string"
+        },
+        "nature": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Nature"
+        },
+        "mesures": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Mesures",
+          "type": "array"
+        },
+        "fermeture": {
+          "title": "Fermeture",
+          "type": "boolean"
+        },
+        "gene": {
+          "title": "Gene",
+          "type": "string"
+        },
+        "nuit": {
+          "default": false,
+          "title": "Nuit",
+          "type": "boolean"
+        },
+        "debut": {
+          "format": "date",
+          "title": "Debut",
+          "type": "string"
+        },
+        "fin": {
+          "format": "date",
+          "title": "Fin",
+          "type": "string"
+        },
+        "lat": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lat"
+        },
+        "lon": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lon"
+        }
+      },
+      "required": [
+        "id",
+        "lieu",
+        "mesures",
+        "fermeture",
+        "gene",
+        "debut",
+        "fin"
+      ],
+      "title": "Chantier",
+      "type": "object"
+    },
+    "DonneesTravaux": {
+      "additionalProperties": false,
+      "properties": {
+        "chantiers": {
+          "items": {
+            "$ref": "#/$defs/Chantier"
+          },
+          "title": "Chantiers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "chantiers"
+      ],
+      "title": "DonneesTravaux",
+      "type": "object"
+    },
+    "Etat": {
+      "enum": [
+        "ok",
+        "perime",
+        "erreur"
+      ],
+      "title": "Etat",
+      "type": "string"
+    },
+    "Meta": {
+      "additionalProperties": false,
+      "description": "Accompagne chaque fichier publié : source, licence et fraîcheur.",
+      "properties": {
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "url_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url Source"
+        },
+        "recupere_le": {
+          "format": "date-time",
+          "title": "Recupere Le",
+          "type": "string"
+        },
+        "valide_jusqu_a": {
+          "format": "date-time",
+          "title": "Valide Jusqu A",
+          "type": "string"
+        },
+        "etat": {
+          "$ref": "#/$defs/Etat",
+          "default": "ok"
+        }
+      },
+      "required": [
+        "source",
+        "licence",
+        "recupere_le",
+        "valide_jusqu_a"
+      ],
+      "title": "Meta",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "module": {
+      "title": "Module",
+      "type": "string"
+    },
+    "version_schema": {
+      "default": 1,
+      "title": "Version Schema",
+      "type": "integer"
+    },
+    "meta": {
+      "$ref": "#/$defs/Meta"
+    },
+    "donnees": {
+      "$ref": "#/$defs/DonneesTravaux"
+    }
+  },
+  "required": [
+    "module",
+    "meta",
+    "donnees"
+  ],
+  "title": "FichierModule[DonneesTravaux]",
+  "type": "object"
+}

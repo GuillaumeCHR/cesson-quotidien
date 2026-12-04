@@ -21,6 +21,9 @@ android {
 dependencies {
     implementation(project(":core"))
     implementation(project(":equipements"))
+    // Signalement : appareil photo (TakePicture) et FileProvider pour les téléphones d'avant Android 10.
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.ktx)
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit4)
 }

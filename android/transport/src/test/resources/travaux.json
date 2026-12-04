@@ -1,0 +1,188 @@
+{
+  "module": "travaux",
+  "version_schema": 1,
+  "meta": {
+    "source": "Rennes Métropole, travaux de voirie (30 jours)",
+    "licence": "Licence ODbL",
+    "url_source": "https://travaux.rennesmetropole.fr/",
+    "recupere_le": "2026-12-04T12:49:08.215428Z",
+    "valide_jusqu_a": "2026-12-05T06:49:08.215428Z",
+    "etat": "ok"
+  },
+  "donnees": {
+    "chantiers": [
+      {
+        "id": 84595,
+        "lieu": "40 Rue de Rennes, Rond-point, Rue du Taillis",
+        "nature": "Travaux sur réseaux électriques",
+        "mesures": [
+          "Circulation interdite",
+          "Voie rétrécie"
+        ],
+        "fermeture": true,
+        "gene": "a_eviter",
+        "nuit": false,
+        "debut": "2026-11-26",
+        "fin": "2026-12-09",
+        "lat": 48.11429,
+        "lon": -1.62295
+      },
+      {
+        "id": 84591,
+        "lieu": "Rue du Taillis",
+        "nature": "Travaux sur réseaux électriques",
+        "mesures": [
+          "Circulation interdite",
+          "Voie rétrécie"
+        ],
+        "fermeture": true,
+        "gene": "a_eviter",
+        "nuit": false,
+        "debut": "2026-12-02",
+        "fin": "2026-12-11",
+        "lat": 48.11445,
+        "lon": -1.6228
+      },
+      {
+        "id": 83692,
+        "lieu": "Rue de Rennes, Allée Lancelot du Lac, de la Rue de Rennes jusqu'au 25",
+        "nature": "Travaux de renouvellement du réseau de gaz",
+        "mesures": [
+          "Circulation interdite",
+          "Stationnement interdit"
+        ],
+        "fermeture": true,
+        "gene": "difficile",
+        "nuit": false,
+        "debut": "2026-09-24",
+        "fin": "2026-12-25",
+        "lat": 48.11398,
+        "lon": -1.63037
+      },
+      {
+        "id": 84182,
+        "lieu": "Rue Sophie Germain",
+        "nature": "Travaux sur voirie",
+        "mesures": [
+          "Circulation alternée",
+          "Voie rétrécie"
+        ],
+        "fermeture": false,
+        "gene": "limitee",
+        "nuit": false,
+        "debut": "2026-10-12",
+        "fin": "2026-12-18",
+        "lat": 48.13277,
+        "lon": -1.61815
+      },
+      {
+        "id": 84443,
+        "lieu": "Boulevard des Alliés",
+        "nature": "Pose d'un tunnel de protection pour les piétons + cycles",
+        "mesures": [
+          "Voie rétrécie"
+        ],
+        "fermeture": false,
+        "gene": "limitee",
+        "nuit": false,
+        "debut": "2026-10-20",
+        "fin": "2027-03-31",
+        "lat": 48.12925,
+        "lon": -1.62138
+      },
+      {
+        "id": 84881,
+        "lieu": "Rue du Taillis",
+        "nature": "Travaux d'installation de chantier",
+        "mesures": [
+          "Voie rétrécie",
+          "Stationnement interdit"
+        ],
+        "fermeture": false,
+        "gene": "limitee",
+        "nuit": false,
+        "debut": "2026-11-23",
+        "fin": "2026-12-18",
+        "lat": 48.11474,
+        "lon": -1.62317
+      },
+      {
+        "id": 84992,
+        "lieu": "Rue de la Croix Connue section comprise entre l'Avenue de Caradeuc et la Rue de Bellevue",
+        "nature": "Travaux sur réseaux d'eaux usées / assainissement",
+        "mesures": [
+          "Voie rétrécie"
+        ],
+        "fermeture": false,
+        "gene": "limitee",
+        "nuit": false,
+        "debut": "2026-11-30",
+        "fin": "2026-12-18",
+        "lat": 48.12102,
+        "lon": -1.60975
+      },
+      {
+        "id": 84926,
+        "lieu": "Avenue Général Leclerc depuis l'entrée du site propre bus jusqu'au n°261",
+        "nature": "Travaux de réaménagement de voirie",
+        "mesures": [
+          "Circulation interdite"
+        ],
+        "fermeture": false,
+        "gene": "nulle",
+        "nuit": false,
+        "debut": "2026-11-30",
+        "fin": "2026-12-11",
+        "lat": 48.11415,
+        "lon": -1.64192
+      },
+      {
+        "id": 85029,
+        "lieu": "Avenue de la Touraudais",
+        "nature": "Travaux sur réseaux d'eaux usées / assainissement",
+        "mesures": [
+          "Circulation interdite",
+          "Voie rétrécie"
+        ],
+        "fermeture": true,
+        "gene": "difficile",
+        "nuit": false,
+        "debut": "2026-12-09",
+        "fin": "2026-12-09",
+        "lat": 48.11491,
+        "lon": -1.63358
+      },
+      {
+        "id": 84929,
+        "lieu": "Rue de Rennes section comprise entre le giratoire Touraudais et l'Allée Lancelot de Lac, du 62 à l'Allée des Mésanges",
+        "nature": "Travaux de marquage au sol",
+        "mesures": [
+          "Circulation interdite",
+          "Stationnement interdit"
+        ],
+        "fermeture": true,
+        "gene": "limitee",
+        "nuit": false,
+        "debut": "2026-12-10",
+        "fin": "2026-12-11",
+        "lat": 48.11407,
+        "lon": -1.62964
+      },
+      {
+        "id": 84943,
+        "lieu": "Rue de la Rigourdière",
+        "nature": "Travaux sur réseaux d'éclairage public",
+        "mesures": [
+          "Voie rétrécie"
+        ],
+        "fermeture": false,
+        "gene": "limitee",
+        "nuit": false,
+        "debut": "2026-12-14",
+        "fin": "2026-12-23",
+        "lat": 48.11483,
+        "lon": -1.59092
+      }
+    ]
+  }
+}
