@@ -1,0 +1,247 @@
+{
+  "$defs": {
+    "DonneesElections": {
+      "additionalProperties": false,
+      "properties": {
+        "elections": {
+          "items": {
+            "$ref": "#/$defs/Election"
+          },
+          "title": "Elections",
+          "type": "array"
+        },
+        "inscription": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Inscription"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "liens": {
+          "$ref": "#/$defs/Liens"
+        }
+      },
+      "required": [
+        "elections",
+        "liens"
+      ],
+      "title": "DonneesElections",
+      "type": "object"
+    },
+    "Election": {
+      "additionalProperties": false,
+      "properties": {
+        "nom": {
+          "title": "Nom",
+          "type": "string"
+        },
+        "prochain": {
+          "title": "Prochain",
+          "type": "string"
+        },
+        "tours": {
+          "default": [],
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "title": "Tours",
+          "type": "array"
+        },
+        "mois": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mois"
+        },
+        "annee": {
+          "title": "Annee",
+          "type": "integer"
+        },
+        "precedent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Precedent"
+        }
+      },
+      "required": [
+        "nom",
+        "prochain",
+        "annee"
+      ],
+      "title": "Election",
+      "type": "object"
+    },
+    "Etat": {
+      "enum": [
+        "ok",
+        "perime",
+        "erreur"
+      ],
+      "title": "Etat",
+      "type": "string"
+    },
+    "Inscription": {
+      "additionalProperties": false,
+      "properties": {
+        "titre": {
+          "title": "Titre",
+          "type": "string"
+        },
+        "date_limite": {
+          "format": "date",
+          "title": "Date Limite",
+          "type": "string"
+        },
+        "date_cas_particuliers": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Date Cas Particuliers"
+        },
+        "lien": {
+          "title": "Lien",
+          "type": "string"
+        }
+      },
+      "required": [
+        "titre",
+        "date_limite",
+        "lien"
+      ],
+      "title": "Inscription",
+      "type": "object"
+    },
+    "Liens": {
+      "additionalProperties": false,
+      "properties": {
+        "situation": {
+          "title": "Situation",
+          "type": "string"
+        },
+        "inscription": {
+          "title": "Inscription",
+          "type": "string"
+        },
+        "procuration": {
+          "title": "Procuration",
+          "type": "string"
+        },
+        "calendrier": {
+          "title": "Calendrier",
+          "type": "string"
+        },
+        "ville": {
+          "title": "Ville",
+          "type": "string"
+        }
+      },
+      "required": [
+        "situation",
+        "inscription",
+        "procuration",
+        "calendrier",
+        "ville"
+      ],
+      "title": "Liens",
+      "type": "object"
+    },
+    "Meta": {
+      "additionalProperties": false,
+      "description": "Accompagne chaque fichier publié : source, licence et fraîcheur.",
+      "properties": {
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "url_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url Source"
+        },
+        "recupere_le": {
+          "format": "date-time",
+          "title": "Recupere Le",
+          "type": "string"
+        },
+        "valide_jusqu_a": {
+          "format": "date-time",
+          "title": "Valide Jusqu A",
+          "type": "string"
+        },
+        "etat": {
+          "$ref": "#/$defs/Etat",
+          "default": "ok"
+        }
+      },
+      "required": [
+        "source",
+        "licence",
+        "recupere_le",
+        "valide_jusqu_a"
+      ],
+      "title": "Meta",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "module": {
+      "title": "Module",
+      "type": "string"
+    },
+    "version_schema": {
+      "default": 1,
+      "title": "Version Schema",
+      "type": "integer"
+    },
+    "meta": {
+      "$ref": "#/$defs/Meta"
+    },
+    "donnees": {
+      "$ref": "#/$defs/DonneesElections"
+    }
+  },
+  "required": [
+    "module",
+    "meta",
+    "donnees"
+  ],
+  "title": "FichierModule[DonneesElections]",
+  "type": "object"
+}

@@ -1,0 +1,77 @@
+{
+  "module": "elections",
+  "version_schema": 1,
+  "meta": {
+    "source": "Service-Public.fr (Direction de l'information légale et administrative)",
+    "licence": "Licence Ouverte",
+    "url_source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F1939",
+    "recupere_le": "2026-12-05T21:27:09.363610Z",
+    "valide_jusqu_a": "2026-12-12T21:27:09.363610Z",
+    "etat": "ok"
+  },
+  "donnees": {
+    "elections": [
+      {
+        "nom": "Élection présidentielle",
+        "prochain": "18 avril et 2 mai 2027",
+        "tours": [
+          "2027-04-18",
+          "2027-05-02"
+        ],
+        "mois": 4,
+        "annee": 2027,
+        "precedent": "Avril 2022"
+      },
+      {
+        "nom": "Élections départementales (ou cantonales)",
+        "prochain": "Mars 2028",
+        "tours": [],
+        "mois": 3,
+        "annee": 2028,
+        "precedent": "Juin 2021"
+      },
+      {
+        "nom": "Élections régionales",
+        "prochain": "Mars 2028",
+        "tours": [],
+        "mois": 3,
+        "annee": 2028,
+        "precedent": "Juin 2021"
+      },
+      {
+        "nom": "Élections européennes",
+        "prochain": "2029",
+        "tours": [],
+        "annee": 2029,
+        "precedent": "Juin 2024"
+      },
+      {
+        "nom": "Élections législatives",
+        "prochain": "2029",
+        "tours": [],
+        "annee": 2029,
+        "precedent": "Juin et juillet 2024"
+      },
+      {
+        "nom": "Élections municipales",
+        "prochain": "2032",
+        "tours": [],
+        "annee": 2032,
+        "precedent": "Mars 2026"
+      }
+    ],
+    "inscription": {
+      "titre": "Jusqu’à quelle date peut-on s’inscrire sur les listes électorales pour pouvoir voter à l’élection présidentielle de 2027 ?",
+      "date_limite": "2027-03-12",
+      "date_cas_particuliers": "2027-04-08",
+      "lien": "https://www.service-public.gouv.fr/particuliers/vosdroits/F34240"
+    },
+    "liens": {
+      "situation": "https://situation.elections.interieur.gouv.fr/",
+      "inscription": "https://inscription.elections.interieur.gouv.fr",
+      "procuration": "https://www.maprocuration.gouv.fr/",
+      "calendrier": "https://www.service-public.gouv.fr/particuliers/vosdroits/F1939",
+      "ville": "https://www.ville-cesson-sevigne.fr/elections/"
+    }
+  }
+}

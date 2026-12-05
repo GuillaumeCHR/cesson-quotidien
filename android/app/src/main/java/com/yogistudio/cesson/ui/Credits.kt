@@ -89,6 +89,9 @@ private val CREDITS = listOf(
             "décide, l'app ne fait que relayer."),
     Bloc("Eau du robinet", "Contrôle sanitaire de l'ARS Bretagne (ministère chargé de la Santé)",
         "Résultats publiés chaque mois sur data.gouv.fr, sous Licence Ouverte. La conclusion de l'ARS est reprise telle quelle."),
+    Bloc("Élections", "Service-Public.fr (Direction de l'information légale et administrative)",
+        "Calendrier des élections et dates limites d'inscription sur les listes électorales, tirés des fiches " +
+            "de Service-Public.fr, sous Licence Ouverte."),
     Bloc("Qualité de l'air et pollens", "Source : Atmo France / AASQA",
         "Qualité de l'air, pollens et épisodes de pollution mesurés et prévus par Air Breizh, l'observatoire de l'air en Bretagne, " +
             "sous licence ODbL. Ils surveillent l'air de Cesson ; nous, on se contente de vous le dire."),
@@ -200,7 +203,7 @@ private fun LigneTerminal(libelle: String, valeur: String) {
 @Composable
 private fun Statistiques() {
     val lignes = listOf(
-        "Sources de données publiques" to "9",
+        "Sources de données publiques" to "23",
         "Serveurs Cesson'App" to "un Raspberry Pi, qui ne publie que des données publiques",
     )
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {

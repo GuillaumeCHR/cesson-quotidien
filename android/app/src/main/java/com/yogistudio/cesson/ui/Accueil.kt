@@ -89,6 +89,9 @@ import android.Manifest
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
+import com.yogistudio.cesson.pratique.elections
+import com.yogistudio.cesson.pratique.CarteElections
+import androidx.compose.material.icons.rounded.HowToVote
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.Celebration
@@ -260,6 +263,10 @@ private val EAU_POTABLE = Tuile("eau_potable", "Eau du robinet", Icons.Rounded.L
     CarteEauPotable(etat)
 }
 private val DEMARCHES = Tuile("demarches", "Démarches", Icons.Rounded.AccountBalance) { CarteDemarches(it) }
+private val ELECTIONS = Tuile("elections", "Élections", Icons.Rounded.HowToVote) { app ->
+    val etat by remember(app) { app.depot.elections() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    CarteElections(etat)
+}
 private val PHARMACIE_GARDE = Tuile("pharmacie_garde", "Pharmacies", Icons.Rounded.LocalPharmacy) { app ->
     val etat by remember(app) { app.depot.pharmacies() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CartePharmacieGarde(etat)
@@ -279,7 +286,7 @@ private val ACCESSIBILITE = Tuile("accessibilite", "Accessibilité des lieux", I
     CarteAccessibilite(etat, position, demande.enCours, demande.demander)
 }
 val ONGLET_PRATIQUE = OngletTuiles("pratique", "l'onglet Pratique",
-    listOf(DEMARCHES, SIGNALEMENT, PHARMACIE_GARDE, URGENCES, DEFIBRILLATEURS, ACCESSIBILITE))
+    listOf(DEMARCHES, ELECTIONS, SIGNALEMENT, PHARMACIE_GARDE, URGENCES, DEFIBRILLATEURS, ACCESSIBILITE))
 // Le cadre de vie : air, pollens, pollution, Vilaine, eau et déchets. Après les cartes qu'il réunit (ordre d'initialisation).
 val ONGLET_ENVIRONNEMENT = OngletTuiles("environnement", "l'onglet Environnement",
     listOf(AIR, POLLENS, EPISODES, VILAINE, USAGES_EAU, EAU_POTABLE, COLLECTE, DECHETERIE_TUILE))

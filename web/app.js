@@ -998,6 +998,80 @@ function cartePortailFamilles() {
 // --- Pratique -------------------------------------------------------------------------------------
 
 /**
+ * Élections (comme l'app) : la prochaine et ses tours, la date limite d'inscription sur les listes électorales,
+ * comment s'inscrire, les téléservices et les scrutins suivants. Fiches de Service-Public.fr.
+ */
+const FMT_JOUR_AN = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const FMT_MOIS_AN = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" });
+const jourElection = (iso, annee = true) => (annee ? FMT_JOUR_AN.format(jourCalendaire(iso)) : jourLong(iso)).replace(/^(\S+) 1 /, "$1 1er ");
+const nomElection = (e) => majuscule(e.nom.replace(/^[ÉE]lections?\s+/, "").replace(/\s*\(.*\)/, ""));
+const finElection = (e) => e.tours.length ? e.tours[e.tours.length - 1]
+  : e.mois ? isoDe(new Date(e.annee, e.mois, 0)) : `${e.annee}-12-31`;
+const isoDe = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const quandElection = (e) => e.tours.length === 1 ? jourElection(e.tours[0])
+  : e.tours.length ? `${jourElection(e.tours[0], false)} et ${jourElection(e.tours[e.tours.length - 1])}`
+  : e.mois ? FMT_MOIS_AN.format(new Date(e.annee, e.mois - 1, 15)) : `${e.annee}`;
+
+function texteInscription(i) {
+  const base = "Pour voter, il faut être inscrit sur les listes électorales : en ligne, par courrier ou à l'Espace Citoyen (place de Waltrop). "
+    + "À 18 ans, l'inscription est automatique si le recensement a été fait ; après un déménagement, même dans Cesson, il faut signaler sa nouvelle adresse.";
+  if (!i) return `${base} Inscription possible toute l'année, au plus tard le 6e vendredi avant un scrutin.`;
+  if (i.date_cas_particuliers) return `${base} Après le ${jourElection(i.date_limite)}, seuls les cas particuliers (18 ans, déménagement, naturalisation…) peuvent encore s'inscrire, à la mairie, jusqu'au ${jourElection(i.date_cas_particuliers)}.`;
+  return base;
+}
+
+async function carteElections() {
+  const f = await module("elections");
+  if (!f) return absent("Élections", "Calendrier des élections pas encore reçu.");
+  const d = f.donnees;
+  const auj = isoJour();
+  const jours = (iso) => Math.round((jourCalendaire(iso) - jourCalendaire(auj)) / 86400000);
+  const elections = d.elections.filter((e) => finElection(e) >= auj);
+  const premiere = elections[0];
+  const tour = premiere?.tours.find((t) => t >= auj);
+  const n = tour ? jours(tour) : null;
+  const i = premiere?.tours.length ? d.inscription : null;
+  let inscription = null;
+  if (i && auj <= i.date_limite) {
+    inscription = el("div", { classe: "pastilles" }, pastille(`Inscription jusqu'au ${jourElection(i.date_limite, false)}`, jours(i.date_limite) <= 30 ? "jaune" : "info"));
+  } else if (i && i.date_cas_particuliers && auj <= i.date_cas_particuliers) {
+    inscription = el("p", { classe: "doux" }, `Inscriptions closes, sauf cas particuliers (18 ans, déménagement, naturalisation…) jusqu'au ${jourElection(i.date_cas_particuliers, false)}, à la mairie.`);
+  } else if (i) {
+    inscription = el("p", { classe: "doux" }, "Inscriptions closes pour ce scrutin.");
+  }
+  // Les scrutins suivants, réunis quand ils ont lieu ensemble (départementales et régionales en mars 2028).
+  const groupes = new Map();
+  for (const e of elections.slice(1)) {
+    const cle = e.prochain.toLowerCase();
+    if (!groupes.has(cle)) groupes.set(cle, []);
+    groupes.get(cle).push(e);
+  }
+  const suivantes = [...groupes.values()].map((g) => {
+    const noms = g.map(nomElection);
+    return [noms.length === 1 ? noms[0] : noms.slice(0, -1).join(", ") + " et " + noms[noms.length - 1].toLowerCase(), quandElection(g[0])];
+  });
+  return carte("Élections", el("div", {},
+    premiere ? [
+      el("div", { classe: "ligne" }, el("h3", { classe: "etire" }, nomElection(premiere)),
+        n !== null && pastille(n === 0 ? "Aujourd'hui" : n === 1 ? "Demain" : `Dans ${n} jours`, "neutre")),
+      premiere.tours.length > 1
+        ? premiere.tours.map((t, k) => t >= auj && el("p", {}, `${k === 0 ? "1er" : `${k + 1}d`} tour : ${jourElection(t)}`))
+        : el("p", {}, majuscule(quandElection(premiere))),
+    ] : el("p", { classe: "vide" }, "Pas d'élection annoncée pour l'instant."),
+    inscription,
+    el("p", {}, texteInscription(d.inscription)),
+    el("div", { classe: "pastilles" },
+      lien(d.liens.situation, "Vérifier mon inscription", "bouton plein"),
+      lien(d.liens.inscription, "M'inscrire en ligne", "bouton"),
+      lien(d.liens.procuration, "Faire une procuration", "bouton")),
+    suivantes.length > 0 && [el("h3", {}, "Ensuite"),
+      el("ul", { classe: "liste" }, suivantes.map(([nom, quand]) => el("li", { classe: "ligne" },
+        el("span", { classe: "etire" }, nom), el("strong", {}, majuscule(quand))))),
+      el("p", { classe: "doux petit" }, "La date exacte est fixée quelques semaines avant chaque scrutin.")],
+    el("p", { classe: "petit" }, lien(d.liens.calendrier, "Dates officielles"), d.inscription && [" · ", lien(d.inscription.lien, "Dates d'inscription")])), f);
+}
+
+/**
  * Démarches (comme l'app) : carte d'identité et passeport, urbanisme, police municipale ; une rubrique dépliée à la
  * fois. Le signalement a sa propre carte (carteSignalement).
  */
@@ -1383,7 +1457,7 @@ const ONGLETS = {
   sortir: { titre: "Sortir", cartes: [carteSaison, carteAgenda, carteHandball, carteCinema, () => carteEquipements()] },
   familles: { titre: "Familles", cartes: [carteMenus, carteVacances, carteInfosFamilles, cartePortailFamilles] },
   environnement: { titre: "Environnement", cartes: [carteAir, cartePollens, carteEpisodes, carteVilaine, carteEau, carteEauPotable, carteCollecte, carteDechetterie] },
-  pratique: { titre: "Pratique", cartes: [carteDemarches, carteSignalement, cartePharmacies, carteUrgences, carteDefibrillateurs, carteAccessibilite] },
+  pratique: { titre: "Pratique", cartes: [carteDemarches, carteElections, carteSignalement, cartePharmacies, carteUrgences, carteDefibrillateurs, carteAccessibilite] },
   apropos: { titre: "À propos", cartes: [carteAPropos, carteSources] },
 };
 
