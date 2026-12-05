@@ -4,7 +4,7 @@ Cesson'App (« Cesson au quotidien ») : app Android libre et non officielle (Yo
 pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucune publicité, aucune donnée collectée.
 
 - **Android** : APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest)
-  (0.8.3, 2 décembre 2026).
+  (0.8.4, 5 décembre 2026).
 - **iPhone et ordinateur** : [version web](https://guillaumechr.github.io/cesson-quotidien/), installable, sans les
   notifications ni le widget.
 - Architecture : voir « Cesson au quotidien — Document d'architecture.md ».
@@ -22,12 +22,12 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
 ## Ce que fait l'app
 
 - **Aujourd'hui** : météo et vigilance Météo-France, Vilaine et Vigicrues, prochains métros et bus, trains à la halte,
-  circulation, collecte des déchets, équipements ouverts ou fermés, qualité de l'air et pollens, actualités de la ville.
-- **Bouger** : pôle ViaSilva, parc relais en temps réel, mon arrêt de bus, trains, circulation, carburants, bornes.
+  circulation, éphéméride, collecte des déchets, équipements ouverts ou fermés, qualité de l'air et pollens, actualités de la ville.
+- **Bouger** : pôle ViaSilva, parc relais en temps réel, mon arrêt de bus, trains, circulation, travaux et rues fermées, carburants, bornes.
 - **Sortir** : saison culturelle du Carré Sévigné et du Pont des Arts (vignettes, « Complet », billetterie), cinéma
   Le Sévigné (séances, VO ou VF, et fiche de chaque film : affiche, réalisateur, durée, résumé), agenda, équipements.
 - **Familles** : menus de la cantine, vacances scolaires, infos du portail familles.
-- **Pratique** : déchetterie, pharmacies, urgences, défibrillateurs, accessibilité des lieux, urbanisme, démarches.
+- **Pratique** : signaler un problème à la ville (avec photo), déchetterie, pharmacies, urgences, défibrillateurs, accessibilité des lieux, urbanisme, démarches.
 - **Notifications calculées sur le téléphone**, sans serveur de notification : collecte la veille, vigilance météo,
   pollens et pollution, passage du bus, **trains habituels** (retard de 5 min ou plus, suppression) et **spectacles
   favoris** (rappel la veille).
@@ -35,17 +35,16 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
   cartes compactes ou détaillées ; cartes de l'accueil, de Sortir (et vos équipements) et d'Environnement (avec le rappel
   de collecte et les alertes) ; tous les onglets se réordonnent.
 
-## Nouveautés de la 0.8.3
+## Nouveautés de la 0.8.4
 
-- **Cinéma Le Sévigné** : séances lues directement sur le site de la salle, plus fiables que le programme PDF, qui
-  complète (tarifs, notes, séances annoncées pas encore en vente). Bulle **« Réserver »** vers la page du film sur le
-  site du cinéma, pour choisir sa séance et acheter ses places. Fiches des films (TMDB) mieux reconnues.
-- **Cantine pendant les vacances** : quand le centre de loisirs a son menu, la carte l'affiche avec la mention
-  « Centre de loisirs » ; une semaine sans service est annoncée (« cantine fermée du lundi 28 décembre au dimanche
-  3 janvier, reprise le lundi 4 janvier »), avant comme pendant les vacances.
-- **Menus de la cantine** : en fin de mois, les menus du mois suivant s'affichent déjà.
-- **Météo** : la ligne du jour se replie d'un bloc et reste lisible en très grand texte.
-- **Carburants** : station Intermarché des Longchamps, à la limite de Cesson.
+- **Éphéméride** sur l'accueil : fête du jour, lever et coucher du soleil, durée du jour et écart avec la veille, phase
+  de la lune, saisons, et changement d'heure annoncé une semaine avant. Tout est calculé sur le téléphone, avec
+  Astronomy Engine (MIT), sans réseau.
+- **Travaux et rues fermées** (onglet Bouger) : chantiers de voirie des 30 prochains jours à Cesson (Rennes Métropole),
+  regroupés par chantier, avec la gêne annoncée. Carte proposée dans le guide quand on se déplace en voiture.
+- **Signaler un problème** (onglet Pratique) : photo prise dans l'app, lieu repéré par GPS, et envoi direct du
+  formulaire en ligne de la ville depuis la carte. Les coordonnées peuvent rester sur le téléphone pour la fois suivante.
+- **Vacances scolaires** : compte à rebours de la reprise pendant les vacances.
 
 Toutes les versions : [notes de version](https://github.com/GuillaumeCHR/cesson-quotidien/releases).
 
