@@ -143,7 +143,7 @@ fun CarteCinema(
                         }
                     }
                     if (compact) return@Column
-                    if (jours.isNotEmpty()) Text("Touchez une séance pour la mettre en favori : un rappel 1 h avant.",
+                    if (jours.isNotEmpty()) Text("Touchez l'horaire de la séance pour la mettre en favori : un rappel 1 h avant.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     d.annonces.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
                     d.tarifs?.let {

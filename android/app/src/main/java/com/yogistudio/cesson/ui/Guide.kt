@@ -365,7 +365,7 @@ private fun EtapeSorties(app: CessonApp) {
     TitreEtape("Vos sorties")
     Text("Les cartes de l'onglet Sortir : gardez celles qui vous intéressent.", style = MaterialTheme.typography.bodyLarge)
     ChoixTuiles(app, ONGLET_SORTIR)
-    Text("Touchez l'étoile d'un spectacle ou d'un match de handball, ou une séance de cinéma, pour la mettre en favori : " +
+    Text("Touchez l'étoile d'un spectacle ou d'un match de handball, ou l'horaire d'une séance de cinéma, pour le mettre en favori : " +
         "un rappel la veille à 18h (spectacles et matchs) et 1 h avant.",
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 

@@ -134,6 +134,10 @@ def test_resume_premiere_phrase():
                              "d’assurances, Carla Moretti doit travailler à réconcilier le bien-être des salariés.")
     assert len(longue) <= 120 and longue.endswith("…") and not longue.endswith(" d’…")
     assert premiere_phrase(None) is None and premiere_phrase("") is None
+    # Paper Tiger (James Gray) : la première phrase n'est qu'un lieu et une date ; la suivante la complète, raccourcie.
+    tigre = premiere_phrase("New York, Queens, 1986. Deux frères que tout oppose s’unissent pour une affaire douteuse liée "
+                            "à la mafia russe. Mais ce qui devait être une opportunité devient un cauchemar.")
+    assert tigre.startswith("New York, Queens, 1986. Deux frères que tout oppose") and len(tigre) <= 120
 
 
 def test_film_du_site_trouve_par_wikidata(tmp_path, monkeypatch):

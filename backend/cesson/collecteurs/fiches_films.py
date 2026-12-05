@@ -175,14 +175,24 @@ def liens_wikidata(entite: dict) -> dict[str, str]:
 
 
 RESUME_MAX = 120  # caractères
+RESUME_MIN = 60  # en deçà, la première phrase est un lieu ou une date : on prend aussi la suivante
 
 
 def premiere_phrase(synopsis: str | None) -> str | None:
-    """Première phrase du synopsis ; au-delà de RESUME_MAX caractères, coupée sur un mot et suivie de « … »."""
+    """Première phrase du synopsis ; au-delà de RESUME_MAX caractères, coupée sur un mot et suivie de « … ».
+
+    Une première phrase de moins de RESUME_MIN caractères (« New York, Queens, 1986. ») ne dit rien du film : on y
+    ajoute la suivante.
+    """
     if not synopsis:
         return None
     t = " ".join(synopsis.split())
-    phrase = re.split(r"(?<=[.!?…])\s+(?=[A-ZÀ-Ý«])", t, maxsplit=1)[0]
+    phrases = re.split(r"(?<=[.!?…])\s+(?=[A-ZÀ-Ý«])", t)
+    phrase = phrases[0]
+    for suivante in phrases[1:]:
+        if len(phrase) >= RESUME_MIN:
+            break
+        phrase = f"{phrase} {suivante}"
     if len(phrase) <= RESUME_MAX:
         return phrase
     coupe = phrase[:RESUME_MAX - 1].rsplit(" ", 1)[0]
@@ -314,7 +324,8 @@ class FichesFilms:
         if connue and (entetes is None or maintenant - datetime.fromisoformat(connue["le"]) < REVOIR_FICHE):
             connue["vue"] = maintenant.isoformat()
             fiche = Fiche.model_validate(connue["fiche"])
-            return fiche if fiche.resume or not fiche.synopsis else fiche.model_copy(update={"resume": premiere_phrase(fiche.synopsis)})
+            # Le résumé est recalculé à chaque fois : une fiche en cache profite des corrections de premiere_phrase.
+            return fiche if not fiche.synopsis else fiche.model_copy(update={"resume": premiere_phrase(fiche.synopsis)})
         if entetes is None:
             return None
         detail = obtenir(client, f"{API}/movie/{ident}", headers=entetes, params={
