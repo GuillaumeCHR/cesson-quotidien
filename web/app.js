@@ -1380,7 +1380,7 @@ async function carteAssociations() {
       .sort((a, b) => (mots.every((m) => cle(a).includes(m)) ? 0 : 1) - (mots.every((m) => cle(b).includes(m)) ? 0 : 1));
     const vus = tout || mots.length ? liste : liste.slice(0, 6);
     resultats.replaceChildren(
-      liste.length === 0 ? el("p", { classe: "vide" }, mots.length ? "Aucune association trouvée." : "Aucune association pour ce public.")
+      liste.length === 0 ? el("p", { classe: "vide" }, mots.length ? "Aucune association trouvée. L'annuaire de la Ville ne liste que les associations qui s'y sont inscrites." : "Aucune association pour ce public.")
         : el("ul", { classe: "liste" }, vus.map((a) => el("li", {},
           el("details", { classe: "association" }, el("summary", {}, el("div", { classe: "ligne" },
             a.logo && /^logos-associations\/[\w-]+\.png$/.test(a.logo)

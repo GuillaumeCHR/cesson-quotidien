@@ -114,7 +114,8 @@ private fun Annuaire(d: DonneesAssociations, compact: Boolean, logo: suspend (St
             }
         }
         if (liste.isEmpty()) {
-            TexteBientot(if (recherche.isNotBlank()) "Aucune association trouvée pour « ${recherche.trim()} »." else "Aucune association pour ce public.")
+            TexteBientot(if (recherche.isNotBlank()) "Aucune association trouvée pour « ${recherche.trim()} ». " +
+                "L'annuaire de la Ville ne liste que les associations qui s'y sont inscrites." else "Aucune association pour ce public.")
         }
         liste.take(if (tout) liste.size else replie).forEachIndexed { i, a ->
             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
