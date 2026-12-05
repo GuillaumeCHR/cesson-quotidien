@@ -107,6 +107,9 @@ private val CREDITS = listOf(
     Bloc("Cartographie", "Les contributrices et contributeurs d'OpenStreetMap",
         "La carte de l'intro et la carte de Cesson, c'est leur travail bénévole, sous ODbL. Les tuiles viennent des " +
             "serveurs de la Fondation OpenStreetMap, relayées par le serveur de l'app ; affichées avec osmdroid (Apache 2.0)."),
+    Bloc("Éphéméride", "Astronomy Engine, de Don Cross — licence MIT",
+        "Lever et coucher du soleil, phases de la lune et saisons sont calculés sur votre téléphone, sans réseau. " +
+            "Les fêtes du jour suivent le calendrier usuel."),
     Bloc("Horaires et calendriers", "Ville de Cesson-Sévigné et Rennes Métropole",
         "Recopiés à la main depuis leurs sites, avec la date de vérification. La page officielle fait foi."),
     Bloc("Figurants du générique d'ouverture", "Les épingles, les horaires et les « ouvert, fermé »",

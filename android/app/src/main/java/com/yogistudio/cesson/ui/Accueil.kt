@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import com.yogistudio.cesson.actus.cinema
+import com.yogistudio.cesson.environnement.CarteEphemeride
+import androidx.compose.material.icons.rounded.Today
 import com.yogistudio.cesson.actus.CarteCinema
 import com.yogistudio.cesson.transport.CarteParcRelais
 import androidx.compose.material.icons.rounded.LocalParking
@@ -159,6 +161,8 @@ private val METEO = Tuile("meteo", "Météo", Icons.Rounded.WbCloudy) { app ->
     val vigilance by remember(app) { app.depot.vigilanceMeteo() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteMeteo(etat, vigilance = vigilance, reglageAlerte = { ReglageAlerteVigilance(app) })
 }
+// Calculée sur le téléphone : aucune donnée du serveur.
+private val EPHEMERIDE = Tuile("ephemeride", "Éphéméride", Icons.Rounded.Today) { CarteEphemeride() }
 private val VILAINE = Tuile("vilaine", "La Vilaine et les crues", Icons.Rounded.Water) { app ->
     val etat by remember(app) { app.depot.vilaine() }.collectAsStateWithLifecycle(EtatModule.Absent)
     val vigilance by remember(app) { app.depot.vigicrues() }.collectAsStateWithLifecycle(EtatModule.Absent)
@@ -213,7 +217,7 @@ private val ACTUS_VILLE = Tuile("actus_ville", "Actualités de la ville", Icons.
 // Les actualités de la ville sont à l'accueil : c'est ce qui se passe aujourd'hui à Cesson. Les épisodes de pollution
 // et la vigilance crues y restent par leurs bandeaux ; leurs cartes sont dans l'onglet Environnement.
 val ONGLET_ACCUEIL = OngletTuiles(ACCUEIL, "l'accueil",
-    listOf(METEO, MON_ARRET, TRAINS, CIRCULATION, AIR, ACTUS_VILLE))
+    listOf(METEO, EPHEMERIDE, MON_ARRET, TRAINS, CIRCULATION, AIR, ACTUS_VILLE))
 val ONGLET_BOUGER = OngletTuiles("bouger", "l'onglet Bouger", listOf(VIASILVA, PARC_RELAIS, TRAINS, MON_ARRET, CIRCULATION, TRAVAUX, CARBURANTS, BORNES))
 private val AGENDA = Tuile("agenda", "Agenda", Icons.Rounded.Event) { app ->
     val etat by remember(app) { app.depot.agenda() }.collectAsStateWithLifecycle(EtatModule.Absent)

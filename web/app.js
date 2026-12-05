@@ -6,6 +6,7 @@
 import { STAR_CLE } from "./config.js";
 import CARTE from "./carte-cesson.js";
 import RENNES from "./carte-rennes.js";
+import FETES from "./fetes.js";
 
 const DONNEES = "https://cesson-pi.tail7e6f0d.ts.net/";
 const STAR = "https://data.explore.star.fr/api/explore/v2.1/catalog/datasets/";
@@ -179,6 +180,108 @@ function etiquetteOuverture(o) {
   const quand = meme ? `à ${heure(o.prochaine)}` : demain ? `demain à ${heure(o.prochaine)}`
     : `${fmt({ weekday: "long" }).format(o.prochaine)} à ${heure(o.prochaine)}`;
   return [pastille("Fermé", "ferme"), ` · ouvre ${quand}`];
+}
+
+// --- Éphéméride : calculée dans le navigateur (Astronomy Engine, MIT, chargé par index.html), sans réseau -------
+// Comme CarteEphemeride (android/environnement/…/Ephemeride.kt).
+
+const CESSON = { lat: 48.1213, lon: -1.6036, alt: 30 };
+/** Décalage de l'heure de Paris sur UTC à l'instant t (ms). */
+function decalageParis(t) {
+  const p = fmt({ year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })
+    .formatToParts(new Date(t)).reduce((a, x) => ({ ...a, [x.type]: +x.value }), {});
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(t / 1000) * 1000;
+}
+/** Minuit à Cesson du jour « 2026-12-05 », en ms. */
+function minuitParis(iso) {
+  const [a, m, j] = iso.split("-").map(Number);
+  const guess = Date.UTC(a, m - 1, j);
+  return guess - decalageParis(guess - decalageParis(guess));
+}
+/** Dimanche de Pâques (Meeus/Jones/Butcher), « 2027-03-28 ». */
+function paques(an) {
+  const a = an % 19, b = Math.floor(an / 100), c = an % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+  return `${an}-${String(Math.floor(n / 31)).padStart(2, "0")}-${String(n % 31 + 1).padStart(2, "0")}`;
+}
+const joursemaine = (iso) => new Date(`${iso}T12:00:00Z`).getUTCDay();
+function fetesMobiles(iso) {
+  const an = +iso.slice(0, 4), p = paques(an), pentecote = decaler(p, 49);
+  let dernierMai = `${an}-05-31`;
+  dernierMai = decaler(dernierMai, -joursemaine(dernierMai));
+  const meres = dernierMai === pentecote ? decaler(dernierMai, 7) : dernierMai;
+  const premierJuin = `${an}-06-01`;
+  const peres = decaler(premierJuin, (7 - joursemaine(premierJuin)) % 7 + 14);
+  return [[decaler(p, -47), "Mardi gras"], [decaler(p, -46), "Mercredi des Cendres"], [p, "Pâques"], [decaler(p, 1), "Lundi de Pâques"],
+    [decaler(p, 39), "Ascension"], [pentecote, "Pentecôte"], [decaler(pentecote, 1), "Lundi de Pentecôte"],
+    [meres, "Fête des mères"], [peres, "Fête des pères"]].filter(([j]) => j === iso).map(([, n]) => n);
+}
+const souhait = (p) => p.length === 0 ? null : `Bonne fête aux ${p.length > 1 ? p.slice(0, -1).join(", aux ") + " et aux " : ""}${p.at(-1)}`;
+const PHASES = ["Nouvelle lune", "Premier quartier", "Pleine lune", "Dernier quartier"];
+
+function ephemeride(iso) {
+  const A = globalThis.Astronomy;
+  const obs = new A.Observer(CESSON.lat, CESSON.lon, CESSON.alt);
+  const debut = minuitParis(iso), fin = minuitParis(decaler(iso, 1)), veille = minuitParis(decaler(iso, -1));
+  const leveCouche = (corps, dir, de, a) => { const t = A.SearchRiseSet(corps, obs, dir, new Date(de), 1); return t && t.date < a ? t.date : null; };
+  const lever = leveCouche(A.Body.Sun, +1, debut, fin), coucher = leveCouche(A.Body.Sun, -1, debut, fin);
+  const leverV = leveCouche(A.Body.Sun, +1, veille, debut), coucherV = leveCouche(A.Body.Sun, -1, veille, debut);
+  const duree = lever && coucher ? coucher - lever : null;
+  const ecart = duree != null && leverV && coucherV ? duree - (coucherV - leverV) : null;
+  let q = A.SearchMoonQuarter(new Date(debut));
+  const duJour = q.time.date < fin ? q : null;
+  while (q.time.date < fin) q = A.NextMoonQuarter(q);
+  const midi = new Date((debut + fin) / 2);
+  const angle = A.MoonPhase(midi);
+  const phase = duJour ? PHASES[duJour.quarter] : angle < 90 ? "Premier croissant" : angle < 180 ? "Lune gibbeuse croissante"
+    : angle < 270 ? "Lune gibbeuse décroissante" : "Dernier croissant";
+  const an = +iso.slice(0, 4);
+  const saisons = [an, an + 1].flatMap((y) => { const s = A.Seasons(y);
+    return [["Équinoxe de printemps", s.mar_equinox], ["Solstice d'été", s.jun_solstice], ["Équinoxe d'automne", s.sep_equinox], ["Solstice d'hiver", s.dec_solstice]]
+      .map(([nom, t]) => ({ nom, le: t.date })); });
+  let heure_ = null;
+  for (let k = 0; k <= 7; k++) {
+    const j = decaler(iso, k), a = decalageParis(minuitParis(j)), b = decalageParis(minuitParis(decaler(j, 1)));
+    if (a !== b) { heure_ = { jour: j, dans: k, decalage: (b - a) / 3600000 }; break; }
+  }
+  const [, mm, jj] = iso.split("-").map(Number);
+  const fete = FETES[Math.round((Date.UTC(2024, mm - 1, jj) - Date.UTC(2024, 0, 1)) / 86400000)];
+  return {
+    prenoms: fete[0], evenements: [fete[1], ...fetesMobiles(iso), saisons.find((s) => s.le >= debut && s.le < fin)?.nom].filter(Boolean),
+    lever, coucher, duree, ecart,
+    lune: { phase, eclairee: Math.round(A.Illumination(A.Body.Moon, midi).phase_fraction * 100),
+      lever: leveCouche(A.Body.Moon, +1, debut, fin), coucher: leveCouche(A.Body.Moon, -1, debut, fin),
+      prochaine: PHASES[q.quarter], prochaineLe: q.time.date },
+    prochaineSaison: saisons.find((s) => s.le >= fin), heure: heure_,
+  };
+}
+
+function carteEphemeride() {
+  const iso = isoJour();
+  if (!globalThis.Astronomy) return absent("Éphéméride", "Calcul indisponible dans ce navigateur.");
+  const e = ephemeride(iso);
+  const quand = (d) => { const j = jourCesson(d); return `${j === iso ? "aujourd'hui" : j === isoJour(1) ? "demain" : FMT_JOUR.format(d)} à ${heure(d)}`; };
+  const hm = (ms) => { const min = Math.round(ms / 60000); return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`; };
+  const ecart = (ms) => { const m = Math.round(ms / 60000); return m > 0 ? `+${m} min` : m < 0 ? `−${-m} min` : "stable"; };
+  const debutAn = Date.UTC(+iso.slice(0, 4), 0, 1), jourAn = Math.round((Date.UTC(...iso.split("-").map((x, i) => i === 1 ? x - 1 : +x)) - debutAn) / 86400000) + 1;
+  const h = e.heure;
+  const nomJour = (j) => fmt({ weekday: "long" }).format(jourCalendaire(j));
+  const lune = e.lune;
+  const luneHeures = [lune.lever && `lever ${heure(lune.lever)}`, lune.coucher && `coucher ${heure(lune.coucher)}`].filter(Boolean).join(", ");
+  return carte("Éphéméride", el("div", {},
+    el("h3", {}, majuscule(jourLong(iso))),
+    e.evenements.length > 0 && el("div", { classe: "pastilles" }, e.evenements.map((x) => pastille(x, "info"))),
+    souhait(e.prenoms) && el("p", {}, el("strong", {}, souhait(e.prenoms))),
+    e.lever && e.coucher && el("p", {}, `Soleil : lever ${heure(e.lever)}, coucher ${heure(e.coucher)}`, el("br"),
+      el("span", { classe: "doux" }, `Durée du jour ${hm(e.duree)}${e.ecart != null ? ` (${ecart(e.ecart)} sur la veille)` : ""}`)),
+    el("p", {}, `${lune.phase}, éclairée à ${lune.eclairee} %`, el("br"),
+      el("span", { classe: "doux" }, `${lune.prochaine} ${quand(lune.prochaineLe)}${luneHeures ? ` · Lune : ${luneHeures}` : ""}`)),
+    h && el("p", {}, el("strong", {}, `Passage à l'heure ${h.decalage > 0 ? "d'été" : "d'hiver"}`), el("br"),
+      h.dans === 0 ? `Cette nuit, les horloges ont ${h.decalage > 0 ? "avancé" : "reculé"} d'une heure.`
+      : `${h.dans === 1 ? "Cette nuit" : `Dans la nuit de ${jourLong(decaler(h.jour, -1))} à ${nomJour(h.jour)}`}, à ${h.decalage > 0 ? 2 : 3}h il sera ${h.decalage > 0 ? 3 : 2}h.`),
+    el("p", { classe: "doux petit" }, `${e.prochaineSaison.nom} ${quand(e.prochaineSaison.le)} · jour ${jourAn} de l'année`)),
+  null, { source: "Calculé sur cet appareil (Astronomy Engine) · fêtes du calendrier usuel" });
 }
 
 // --- Vigilances (bandeaux en tête d'Aujourd'hui) ---------------------------------------------------
@@ -1230,7 +1333,7 @@ async function carteSources() {
     el("ul", { classe: "liste" }, sources.map((s) => el("li", {}, s.url_source ? lien(s.url_source, s.source) : s.source,
       el("div", { classe: "doux petit" }, `Licence : ${s.licence} · mis à jour ${depuis(s.recupere_le)}`)))),
     el("p", { classe: "doux petit" }, "Prochains passages du métro et des bus, parc relais : STAR (Rennes Métropole, Keolis Rennes), temps réel, ODbL. " +
-      "Qualité de l'air et pollens : source Atmo France / AASQA."),
+      "Qualité de l'air et pollens : source Atmo France / AASQA. Éphéméride : calculée dans votre navigateur avec Astronomy Engine (Don Cross, licence MIT)."),
     el("img", { classe: "logo-tmdb", src: "icones/tmdb.svg", alt: "Logo de The Movie Database (TMDB)", width: 96, height: 12 }),
     el("p", { classe: "doux petit" }, "Fiches des films : The Movie Database (TMDB), liens Wikipédia et Allociné par Wikidata (CC0). " +
       "This product uses the TMDB API but is not endorsed or certified by TMDB. Votre navigateur ne contacte jamais TMDB : " +
@@ -1253,7 +1356,7 @@ function carteAPropos() {
 
 const ONGLETS = {
   // Mêmes cartes, dans le même ordre, que les onglets de l'app (android/app/…/ui/Accueil.kt).
-  aujourdhui: { titre: "Aujourd'hui", cartes: [carteMeteo, carteMonTrajet, () => carteTrains(false), () => carteCirculation(false), carteAir, () => carteActus()] },
+  aujourdhui: { titre: "Aujourd'hui", cartes: [carteMeteo, carteEphemeride, carteMonTrajet, () => carteTrains(false), () => carteCirculation(false), carteAir, () => carteActus()] },
   bouger: { titre: "Bouger", cartes: [carteDeparts, carteParcRelais, carteTrains, carteMonTrajet, carteCirculation, carteTravaux, carteCarburants, carteBornes] },
   sortir: { titre: "Sortir", cartes: [carteSaison, carteAgenda, carteHandball, carteCinema, () => carteEquipements()] },
   familles: { titre: "Familles", cartes: [carteMenus, carteVacances, carteInfosFamilles, cartePortailFamilles] },
