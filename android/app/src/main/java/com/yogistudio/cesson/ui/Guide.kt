@@ -166,7 +166,7 @@ private fun EtapeDeplacements(app: CessonApp) {
     Text("Comment vous déplacez-vous ? Plusieurs choix possibles : l'accueil et l'onglet Bouger s'adaptent.",
         style = MaterialTheme.typography.bodyLarge)
 
-    ChoixDeplacement("En voiture", "Circulation, prix des carburants ou bornes de recharge, parc relais.",
+    ChoixDeplacement("En voiture", "Circulation, travaux et rues fermées, prix des carburants ou bornes de recharge, parc relais.",
         Icons.Rounded.DirectionsCar, MODE_VOITURE in modes) { basculer(MODE_VOITURE) }
     if (MODE_VOITURE in modes) Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SousTitre("Votre voiture")
