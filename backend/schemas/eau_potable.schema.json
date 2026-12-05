@@ -1,0 +1,249 @@
+{
+  "$defs": {
+    "DonneesEauPotable": {
+      "additionalProperties": false,
+      "properties": {
+        "secteurs": {
+          "items": {
+            "$ref": "#/$defs/Secteur"
+          },
+          "title": "Secteurs",
+          "type": "array"
+        },
+        "lien": {
+          "default": "https://www.data.gouv.fr/datasets/resultats-du-controle-sanitaire-de-leau-distribuee-commune-par-commune",
+          "title": "Lien",
+          "type": "string"
+        }
+      },
+      "required": [
+        "secteurs"
+      ],
+      "title": "DonneesEauPotable",
+      "type": "object"
+    },
+    "Etat": {
+      "enum": [
+        "ok",
+        "perime",
+        "erreur"
+      ],
+      "title": "Etat",
+      "type": "string"
+    },
+    "Mesure": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "nom": {
+          "title": "Nom",
+          "type": "string"
+        },
+        "valeur": {
+          "title": "Valeur",
+          "type": "string"
+        },
+        "nombre": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Nombre"
+        },
+        "limite": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Limite"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "nom",
+        "valeur",
+        "date"
+      ],
+      "title": "Mesure",
+      "type": "object"
+    },
+    "Meta": {
+      "additionalProperties": false,
+      "description": "Accompagne chaque fichier publié : source, licence et fraîcheur.",
+      "properties": {
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "url_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url Source"
+        },
+        "recupere_le": {
+          "format": "date-time",
+          "title": "Recupere Le",
+          "type": "string"
+        },
+        "valide_jusqu_a": {
+          "format": "date-time",
+          "title": "Valide Jusqu A",
+          "type": "string"
+        },
+        "etat": {
+          "$ref": "#/$defs/Etat",
+          "default": "ok"
+        }
+      },
+      "required": [
+        "source",
+        "licence",
+        "recupere_le",
+        "valide_jusqu_a"
+      ],
+      "title": "Meta",
+      "type": "object"
+    },
+    "Secteur": {
+      "additionalProperties": false,
+      "properties": {
+        "quartier": {
+          "title": "Quartier",
+          "type": "string"
+        },
+        "reseau": {
+          "title": "Reseau",
+          "type": "string"
+        },
+        "nom_reseau": {
+          "title": "Nom Reseau",
+          "type": "string"
+        },
+        "exploitant": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exploitant"
+        },
+        "dernier_prelevement": {
+          "format": "date",
+          "title": "Dernier Prelevement",
+          "type": "string"
+        },
+        "lieu_prelevement": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lieu Prelevement"
+        },
+        "conforme": {
+          "title": "Conforme",
+          "type": "boolean"
+        },
+        "references_respectees": {
+          "title": "References Respectees",
+          "type": "boolean"
+        },
+        "conclusion": {
+          "title": "Conclusion",
+          "type": "string"
+        },
+        "prelevements_12_mois": {
+          "title": "Prelevements 12 Mois",
+          "type": "integer"
+        },
+        "non_conformes_12_mois": {
+          "title": "Non Conformes 12 Mois",
+          "type": "integer"
+        },
+        "mesures": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Mesure"
+          },
+          "title": "Mesures",
+          "type": "array"
+        }
+      },
+      "required": [
+        "quartier",
+        "reseau",
+        "nom_reseau",
+        "dernier_prelevement",
+        "conforme",
+        "references_respectees",
+        "conclusion",
+        "prelevements_12_mois",
+        "non_conformes_12_mois"
+      ],
+      "title": "Secteur",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "module": {
+      "title": "Module",
+      "type": "string"
+    },
+    "version_schema": {
+      "default": 1,
+      "title": "Version Schema",
+      "type": "integer"
+    },
+    "meta": {
+      "$ref": "#/$defs/Meta"
+    },
+    "donnees": {
+      "$ref": "#/$defs/DonneesEauPotable"
+    }
+  },
+  "required": [
+    "module",
+    "meta",
+    "donnees"
+  ],
+  "title": "FichierModule[DonneesEauPotable]",
+  "type": "object"
+}

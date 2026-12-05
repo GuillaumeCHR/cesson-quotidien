@@ -1184,6 +1184,29 @@ async function carteDechetterie() {
     el("div", { classe: "pastilles" }, e.telephone && tel(e.telephone))), eq);
 }
 
+/** Comme CarteEauPotable (android/eau/…/CarteEauPotable.kt) : contrôle sanitaire des réseaux nord et sud de Cesson. */
+async function carteEauPotable() {
+  const f = await module("eau_potable");
+  if (!f) return absent("Eau du robinet", "Résultats du contrôle sanitaire pas encore reçus.");
+  const jourMois = (iso) => fmt({ day: "numeric", month: "long" }).format(jourCalendaire(iso)).replace(/^1 /, "1er ");
+  const durete = (n) => n < 7 ? "eau très douce" : n < 15 ? "eau douce" : n < 25 ? "eau moyennement dure" : n < 42 ? "eau dure" : "eau très dure";
+  const bilan = (s) => { const n = s.prelevements_12_mois, a = n === 1 ? "1 analyse" : `${n} analyses`;
+    return s.non_conformes_12_mois === 0 ? `${a} du réseau en 12 mois, ${n === 1 ? "conforme" : "toutes conformes"}`
+      : `${a} du réseau en 12 mois, dont ${s.non_conformes_12_mois} non conforme${s.non_conformes_12_mois > 1 ? "s" : ""}`; };
+  return carte("Eau du robinet", el("div", {},
+    f.donnees.secteurs.map((s) => el("div", { classe: "secteur-eau" },
+      el("h3", {}, s.quartier.startsWith("Toute") ? s.quartier : `${s.quartier} de Cesson`, " ",
+        pastille(s.conforme ? "Conforme" : "Non conforme", s.conforme ? "ouvert" : "ferme")),
+      el("p", { classe: "doux petit" }, `Analyse du ${jourMois(s.dernier_prelevement)}${s.lieu_prelevement ? ` à ${s.lieu_prelevement}` : ""} · ${bilan(s)}`),
+      el("p", {}, s.conclusion),
+      el("ul", { classe: "liste" }, s.mesures.map((m) => el("li", { classe: "ligne" },
+        el("span", { classe: "etire" }, m.nom, el("br"), el("span", { classe: "doux petit" },
+          [m.code === "durete" && m.nombre != null ? durete(m.nombre) : m.limite ? `limite ${m.limite}` : null, jourMois(m.date)].filter(Boolean).join(" · "))),
+        el("strong", {}, m.valeur)))))),
+    el("p", { classe: "doux petit" }, "Votre secteur dépend de votre adresse. Les mesures sont celles de la dernière analyse de chaque paramètre ; « limite » est la limite de qualité réglementaire."),
+    f.donnees.lien && lien(f.donnees.lien, "Résultats du contrôle sanitaire", "bouton")), f);
+}
+
 async function carteEau() {
   const f = await module("usages_eau");
   if (!f) return absent("Usage de l'eau");
@@ -1336,15 +1359,14 @@ async function carteSources() {
       "Qualité de l'air et pollens : source Atmo France / AASQA. Éphéméride : calculée dans votre navigateur avec Astronomy Engine (Don Cross, licence MIT)."),
     el("img", { classe: "logo-tmdb", src: "icones/tmdb.svg", alt: "Logo de The Movie Database (TMDB)", width: 96, height: 12 }),
     el("p", { classe: "doux petit" }, "Fiches des films : The Movie Database (TMDB), liens Wikipédia et Allociné par Wikidata (CC0). " +
-      "This product uses the TMDB API but is not endorsed or certified by TMDB. Votre navigateur ne contacte jamais TMDB : " +
-      "le serveur de l'app récupère fiches et affiches. Vignettes des spectacles : OpenAgenda (Ville de Cesson-Sévigné), " +
-      "avec le crédit de chaque photo, récupérées de la même façon.")), null, { classe: "large" });
+      "This product uses the TMDB API but is not endorsed or certified by TMDB. Vignettes des spectacles : OpenAgenda " +
+      "(Ville de Cesson-Sévigné), avec le crédit de chaque photo.")), null, { classe: "large" });
 }
 
 function carteAPropos() {
   return carte("À propos", el("div", {},
     el("p", {}, el("strong", {}, "Cesson'App"), ", version web : l'information pratique de Cesson-Sévigné, à partir de données publiques. Éditée par Yogi Studio."),
-    el("p", {}, "Aucun compte, aucune publicité, aucune donnée collectée. Le site ne dépose aucun cookie ; votre navigateur télécharge les mêmes fichiers publics que tout le monde. Vos choix de « Mon trajet » restent dans votre navigateur, sur cet appareil : ils ne nous sont jamais envoyés."),
+    el("p", {}, "Aucun compte, aucune publicité, aucune donnée collectée."),
     el("p", {}, "Application non officielle : elle n'est éditée ni par la Ville de Cesson-Sévigné ni par Rennes Métropole. Elle ne remplace ni les canaux officiels de la ville, ni Vigicrues, ni FR-Alert."),
     el("p", {}, "Sur Android, l'application ajoute les rappels de collecte, les alertes (bus, pollens, vigilance) et le widget."),
     el("div", { classe: "pastilles" }, lien("https://www.ville-cesson-sevigne.fr/", "Ville de Cesson-Sévigné", "bouton"), lien("https://www.vigicrues.gouv.fr/", "Vigicrues", "bouton"),
@@ -1360,7 +1382,7 @@ const ONGLETS = {
   bouger: { titre: "Bouger", cartes: [carteDeparts, carteParcRelais, carteTrains, carteMonTrajet, carteCirculation, carteTravaux, carteCarburants, carteBornes] },
   sortir: { titre: "Sortir", cartes: [carteSaison, carteAgenda, carteHandball, carteCinema, () => carteEquipements()] },
   familles: { titre: "Familles", cartes: [carteMenus, carteVacances, carteInfosFamilles, cartePortailFamilles] },
-  environnement: { titre: "Environnement", cartes: [carteAir, cartePollens, carteEpisodes, carteVilaine, carteEau, carteCollecte, carteDechetterie] },
+  environnement: { titre: "Environnement", cartes: [carteAir, cartePollens, carteEpisodes, carteVilaine, carteEau, carteEauPotable, carteCollecte, carteDechetterie] },
   pratique: { titre: "Pratique", cartes: [carteDemarches, carteSignalement, cartePharmacies, carteUrgences, carteDefibrillateurs, carteAccessibilite] },
   apropos: { titre: "À propos", cartes: [carteAPropos, carteSources] },
 };

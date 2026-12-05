@@ -1,0 +1,137 @@
+{
+  "module": "eau_potable",
+  "version_schema": 1,
+  "meta": {
+    "source": "Contrôle sanitaire de l'eau (ARS Bretagne, ministère chargé de la Santé)",
+    "licence": "Licence Ouverte 2.0",
+    "url_source": "https://www.data.gouv.fr/datasets/resultats-du-controle-sanitaire-de-leau-distribuee-commune-par-commune",
+    "recupere_le": "2026-12-05T19:41:46.330010Z",
+    "valide_jusqu_a": "2027-01-19T19:41:46.330010Z",
+    "etat": "ok"
+  },
+  "donnees": {
+    "secteurs": [
+      {
+        "quartier": "Nord",
+        "reseau": "035003656",
+        "nom_reseau": "CEBR_VILLEJEAN/ROPHEMEL/MEZIERES/AVA/PLESSIS BEUCHER_CESSON SEVIGNE",
+        "exploitant": "SPL EBR",
+        "dernier_prelevement": "2026-10-27",
+        "conforme": true,
+        "references_respectees": true,
+        "conclusion": "Eau d'alimentation conforme aux exigences de qualité en vigueur pour l'ensemble des paramètres mesurés.",
+        "prelevements_12_mois": 21,
+        "non_conformes_12_mois": 1,
+        "mesures": [
+          {
+            "code": "nitrates",
+            "nom": "Nitrates",
+            "valeur": "27,0 mg/L",
+            "nombre": 27.0,
+            "limite": "50 mg/L",
+            "date": "2026-10-27"
+          },
+          {
+            "code": "durete",
+            "nom": "Dureté",
+            "valeur": "15,5 °f",
+            "nombre": 15.5,
+            "date": "2026-10-27"
+          },
+          {
+            "code": "chlore",
+            "nom": "Chlore libre",
+            "valeur": "0,10 mg(Cl2)/L",
+            "nombre": 0.1,
+            "date": "2026-10-27"
+          },
+          {
+            "code": "pesticides",
+            "nom": "Pesticides (total)",
+            "valeur": "0,021 µg/L",
+            "nombre": 0.021,
+            "limite": "0,5 µg/L",
+            "date": "2026-09-23"
+          },
+          {
+            "code": "pfas",
+            "nom": "PFAS (somme de 20)",
+            "valeur": "0,0021 µg/L",
+            "nombre": 0.0021,
+            "limite": "0,1 µg/L",
+            "date": "2026-09-23"
+          },
+          {
+            "code": "chlorates",
+            "nom": "Chlorates",
+            "valeur": "113 µg/L",
+            "nombre": 113.0,
+            "limite": "700 µg/L",
+            "date": "2026-10-13"
+          }
+        ]
+      },
+      {
+        "quartier": "Sud",
+        "reseau": "035004230",
+        "nom_reseau": "CEBR_VILLEJEAN/ROPHEMEL/MEZIERES/AVA_RENNES",
+        "exploitant": "SPL EBR",
+        "dernier_prelevement": "2026-10-29",
+        "conforme": true,
+        "references_respectees": true,
+        "conclusion": "Eau d'alimentation conforme aux exigences de qualité en vigueur pour l'ensemble des paramètres mesurés. A noter, un contrôle renforc é est mis en oeuvre sur le paramètre chlorate afin de suivre l’évoluti on de la qualité de l’eau vis-à-vis de ce paramètre. Les analyses réalisées ont mis en évidence la présence de chlorates. La réglementation fixe une limite de qualité à 700 µg/l pour ce paramètre, lorsqu'une méthode de désinfection des eaux destinées à la consommation humaine qui en génére est utilisée. Au delà de cette valeur, il est recommandé de ne pas consommer cette eau, une restriction d'usage est nécessaire. La valeur la plus faible possible de ce paramètre doit être visée sans pour autant compromettre la désinfection. Compte tenu de la teneur mesurée en chlorates sur ce pré lèvement (>250 µg/L) le suivi renforcé est maintenu sur ce paramètre.",
+        "prelevements_12_mois": 214,
+        "non_conformes_12_mois": 0,
+        "mesures": [
+          {
+            "code": "nitrates",
+            "nom": "Nitrates",
+            "valeur": "18,6 mg/L",
+            "nombre": 18.6,
+            "limite": "50 mg/L",
+            "date": "2026-10-29"
+          },
+          {
+            "code": "durete",
+            "nom": "Dureté",
+            "valeur": "15,1 °f",
+            "nombre": 15.1,
+            "date": "2026-10-29"
+          },
+          {
+            "code": "chlore",
+            "nom": "Chlore libre",
+            "valeur": "0,18 mg(Cl2)/L",
+            "nombre": 0.18,
+            "date": "2026-10-29"
+          },
+          {
+            "code": "pesticides",
+            "nom": "Pesticides (total)",
+            "valeur": "0,078 µg/L",
+            "nombre": 0.078,
+            "limite": "0,5 µg/L",
+            "date": "2026-08-20"
+          },
+          {
+            "code": "pfas",
+            "nom": "PFAS (somme de 20)",
+            "valeur": "0,00873 µg/L",
+            "nombre": 0.00873,
+            "limite": "0,1 µg/L",
+            "date": "2026-08-20"
+          },
+          {
+            "code": "chlorates",
+            "nom": "Chlorates",
+            "valeur": "259 µg/L",
+            "nombre": 259.0,
+            "limite": "700 µg/L",
+            "date": "2026-10-29"
+          }
+        ]
+      }
+    ],
+    "lien": "https://www.data.gouv.fr/datasets/resultats-du-controle-sanitaire-de-leau-distribuee-commune-par-commune"
+  }
+}

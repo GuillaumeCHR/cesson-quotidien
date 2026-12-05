@@ -62,6 +62,9 @@ import androidx.compose.material.icons.rounded.Construction
 import androidx.compose.material.icons.rounded.DirectionsCar
 import com.yogistudio.cesson.eau.usagesEau
 import com.yogistudio.cesson.eau.CarteUsagesEau
+import com.yogistudio.cesson.eau.CarteEauPotable
+import com.yogistudio.cesson.eau.eauPotable
+import androidx.compose.material.icons.rounded.LocalDrink
 import com.yogistudio.cesson.actus.actus
 import com.yogistudio.cesson.actus.FLUX_VILLE
 import com.yogistudio.cesson.actus.CarteActus
@@ -248,6 +251,10 @@ private val USAGES_EAU = Tuile("usages_eau", "Usage de l'eau", Icons.Rounded.Wat
     val etat by remember(app) { app.depot.usagesEau() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteUsagesEau(etat)
 }
+private val EAU_POTABLE = Tuile("eau_potable", "Eau du robinet", Icons.Rounded.LocalDrink) { app ->
+    val etat by remember(app) { app.depot.eauPotable() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    CarteEauPotable(etat)
+}
 private val DEMARCHES = Tuile("demarches", "Démarches", Icons.Rounded.AccountBalance) { CarteDemarches(it) }
 private val PHARMACIE_GARDE = Tuile("pharmacie_garde", "Pharmacies", Icons.Rounded.LocalPharmacy) { app ->
     val etat by remember(app) { app.depot.pharmacies() }.collectAsStateWithLifecycle(EtatModule.Absent)
@@ -271,7 +278,7 @@ val ONGLET_PRATIQUE = OngletTuiles("pratique", "l'onglet Pratique",
     listOf(DEMARCHES, SIGNALEMENT, PHARMACIE_GARDE, URGENCES, DEFIBRILLATEURS, ACCESSIBILITE))
 // Le cadre de vie : air, pollens, pollution, Vilaine, eau et déchets. Après les cartes qu'il réunit (ordre d'initialisation).
 val ONGLET_ENVIRONNEMENT = OngletTuiles("environnement", "l'onglet Environnement",
-    listOf(AIR, POLLENS, EPISODES, VILAINE, USAGES_EAU, COLLECTE, DECHETERIE_TUILE))
+    listOf(AIR, POLLENS, EPISODES, VILAINE, USAGES_EAU, EAU_POTABLE, COLLECTE, DECHETERIE_TUILE))
 private val VACANCES = Tuile("vacances", "Vacances scolaires", Icons.Rounded.BeachAccess) { app ->
     val etat by remember(app) { app.depot.vacancesScolaires() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteVacances(etat)

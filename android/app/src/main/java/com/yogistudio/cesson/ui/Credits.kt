@@ -60,7 +60,6 @@ fun Credits() {
             Rubrique("Remerciements")
             REMERCIEMENTS.forEach { Text(it, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center) }
             Spacer(Modifier.height(12.dp))
-            Note("Aucune donnée personnelle n'a été collectée pendant ce générique. Nous avons vérifié.")
             Note("Scène post-générique : un bac jaune attend sagement au bord du trottoir. Le camion passe mercredi, semaine paire.")
         }
     }
@@ -88,6 +87,8 @@ private val CREDITS = listOf(
         "Vigilance météorologique et bulletins de Météo-France, sous Licence Ouverte Etalab 2.0, reproduits sans " +
             "modification avec la date de leur dernière mise à jour. Jaune, orange ou rouge : c'est Météo-France qui " +
             "décide, l'app ne fait que relayer."),
+    Bloc("Eau du robinet", "Contrôle sanitaire de l'ARS Bretagne (ministère chargé de la Santé)",
+        "Résultats publiés chaque mois sur data.gouv.fr, sous Licence Ouverte. La conclusion de l'ARS est reprise telle quelle."),
     Bloc("Qualité de l'air et pollens", "Source : Atmo France / AASQA",
         "Qualité de l'air, pollens et épisodes de pollution mesurés et prévus par Air Breizh, l'observatoire de l'air en Bretagne, " +
             "sous licence ODbL. Ils surveillent l'air de Cesson ; nous, on se contente de vous le dire."),
@@ -98,12 +99,11 @@ private val CREDITS = listOf(
         "Chaque prix garde sa date : un prix d'il y a dix jours n'est jamais « le moins cher »."),
     Bloc("Fiches des films", "The Movie Database (TMDB) et Wikidata",
         "Affiches, synopsis, réalisation et distribution des films du Sévigné viennent de TMDB ; les liens Wikipédia " +
-            "et Allociné, de Wikidata (CC0). This product uses the TMDB API but is not endorsed or certified by TMDB. " +
-            "Le serveur de l'app les récupère : votre téléphone ne contacte jamais TMDB.",
+            "et Allociné, de Wikidata (CC0). This product uses the TMDB API but is not endorsed or certified by TMDB.",
         logo = R.drawable.logo_tmdb, logoDescription = "Logo de The Movie Database (TMDB)"),
     Bloc("Photos des spectacles", "Pont des Arts et Carré Sévigné, via OpenAgenda",
         "Les vignettes de la saison culturelle sont celles que la Ville publie sur OpenAgenda, chacune avec le crédit " +
-            "de son photographe. Le serveur de l'app les récupère : votre téléphone ne contacte jamais OpenAgenda."),
+            "de son photographe."),
     Bloc("Cartographie", "Les contributrices et contributeurs d'OpenStreetMap",
         "La carte de l'intro et la carte de Cesson, c'est leur travail bénévole, sous ODbL. Les tuiles viennent des " +
             "serveurs de la Fondation OpenStreetMap, relayées par le serveur de l'app ; affichées avec osmdroid (Apache 2.0)."),
@@ -123,7 +123,7 @@ private val CREDITS = listOf(
 private val REMERCIEMENTS = listOf(
     "Aux bénévoles d'OpenStreetMap, qui ont dessiné Cesson-Sévigné bien avant nous.",
     "Aux services de la Ville et de Rennes Métropole, qui publient horaires, calendriers et données ouvertes.",
-    "À STAR, à la SNCF, à Hub'Eau, à Vigicrues, à Météo-France, à Open-Meteo, à Air Breizh, à acceslibre, à TMDB et à Wikidata, dont les " +
+    "À STAR, à la SNCF, à Hub'Eau, à l'ARS Bretagne, à Vigicrues, à Météo-France, à Open-Meteo, à Air Breizh, à acceslibre, à TMDB et à Wikidata, dont les " +
         "données ouvertes font tout le travail.",
     "À celles et ceux qui sortent leur bac la veille au soir.",
 )
@@ -170,7 +170,7 @@ private fun Terminal() {
         color = Ardoise,
         contentColor = Sable,
         modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
-            contentDescription = "Démarrage terminé : Vilaine surveillée, horaires à jour, aucun traqueur, aucun compte."
+            contentDescription = "Démarrage terminé : Vilaine surveillée, horaires et collectes à jour."
         },
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -179,8 +179,6 @@ private fun Terminal() {
                 "Tracé de la Vilaine" to "OK",
                 "Horaires des équipements" to "OK",
                 "Bacs gris et jaunes" to "à jour",
-                "Traqueurs dans $NOM_APP" to "0 trouvé",
-                "Compte à créer" to "aucun",
             ).forEach { (l, v) -> LigneTerminal(l, v) }
         }
     }
@@ -202,10 +200,6 @@ private fun LigneTerminal(libelle: String, valeur: String) {
 @Composable
 private fun Statistiques() {
     val lignes = listOf(
-        "Publicités" to "0",
-        "Traqueurs" to "0",
-        "Comptes à créer" to "0",
-        "Données personnelles collectées" to "0",
         "Sources de données publiques" to "9",
         "Serveurs Cesson'App" to "un Raspberry Pi, qui ne publie que des données publiques",
     )

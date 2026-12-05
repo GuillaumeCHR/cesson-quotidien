@@ -69,6 +69,7 @@ Sources officielles (détail et date de chaque donnée dans l'app, menu « Sourc
 • Météo : Open-Meteo – https://open-meteo.com
 • Air, pollens : Air Breizh – https://www.airbreizh.asso.fr
 • Restrictions d'eau : VigiEau – https://vigieau.gouv.fr
+• Qualité de l'eau du robinet : contrôle sanitaire (ministère de la Santé, ARS) – https://www.data.gouv.fr/datasets/resultats-du-controle-sanitaire-de-leau-distribuee-commune-par-commune
 • Carburants : https://www.prix-carburants.gouv.fr
 • Bornes de recharge : IRVE – https://transport.data.gouv.fr
 • Défibrillateurs : Géo'DAE – https://www.data.gouv.fr/datasets/geodae-base-nationale-des-defibrillateurs

@@ -70,6 +70,9 @@ PATH=/usr/bin:/bin
 # Quotidien, 4h35 : déchets acceptés à la déchèterie (Rennes Métropole)
 35 4 * * *    cd $CESSON && .venv/bin/python -m cesson collecter decheterie --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
 
+# Quotidien, 4h50 : qualité de l'eau du robinet (contrôle sanitaire de l'ARS, fichier mensuel de data.gouv.fr)
+50 4 * * *    cd $CESSON && .venv/bin/python -m cesson collecter eau_potable --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
+
 # Quotidien, 4h25 : pharmacies de Cesson et leurs horaires (OpenStreetMap, 14 jours recalculés chaque nuit)
 25 4 * * *    cd $CESSON && .venv/bin/python -m cesson collecter pharmacies --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
 
