@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.actus
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -51,7 +53,13 @@ private fun heure(s: Seance) = s.debut.atZone(FuseauCesson).let { "${it.hour}h%0
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CarteCinema(etat: EtatModule<DonneesCinema>, modifier: Modifier = Modifier, affiche: suspend (String) -> ByteArray? = { null }) {
+fun CarteCinema(
+    etat: EtatModule<DonneesCinema>,
+    modifier: Modifier = Modifier,
+    affiche: suspend (String) -> ByteArray? = { null },
+    favoris: Set<String> = emptySet(),
+    basculerFavori: (String) -> Unit = {},
+) {
     val maintenant = rememberMaintenant()
     val uri = LocalUriHandler.current
     var choix by rememberSaveable { mutableIntStateOf(0) }
@@ -100,9 +108,18 @@ fun CarteCinema(etat: EtatModule<DonneesCinema>, modifier: Modifier = Modifier, 
                                     }
                                     if (!compact) film.fiche?.resume?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        // Toucher une séance la met en favori (étoile) : rappel 1 h avant.
                                         seances.forEach { s ->
-                                            Pastille(heure(s) + (s.version?.let { " · $it" } ?: "") +
-                                                (s.tarif?.takeIf { !compact }?.let { " · $it" } ?: ""), Ton.INFO)
+                                            val cle = cleFavoriSeance(film, s)
+                                            val favori = cle in favoris
+                                            Pastille((if (favori) "★ " else "") + heure(s) + (s.version?.let { " · $it" } ?: "") +
+                                                (s.tarif?.takeIf { !compact }?.let { " · $it" } ?: ""),
+                                                if (favori) Ton.ALERTE else Ton.INFO,
+                                                Modifier.clip(RoundedCornerShape(50)).toggleable(value = favori, role = Role.Checkbox) {
+                                                    basculerFavori(cle)
+                                                }.semantics {
+                                                    stateDescription = if (favori) "séance en favori, rappel 1 h avant" else "pas en favori"
+                                                })
                                         }
                                         // « Réserver » : la page du film sur le site du cinéma (rapide), d'où l'on choisit sa
                                         // séance ; pas de lien direct par séance, la billetterie met souvent 10 à 20 s à répondre.
@@ -126,6 +143,8 @@ fun CarteCinema(etat: EtatModule<DonneesCinema>, modifier: Modifier = Modifier, 
                         }
                     }
                     if (compact) return@Column
+                    if (jours.isNotEmpty()) Text("Touchez une séance pour la mettre en favori : un rappel 1 h avant.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     d.annonces.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
                     d.tarifs?.let {
                         Text(it.replaceFirstChar { c -> c.uppercase() }, style = MaterialTheme.typography.bodySmall,

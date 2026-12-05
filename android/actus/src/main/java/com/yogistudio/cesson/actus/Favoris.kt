@@ -1,0 +1,76 @@
+package com.yogistudio.cesson.actus
+
+import com.yogistudio.cesson.core.ui.FuseauCesson
+import java.time.Duration
+import java.time.Instant
+
+// Favoris : spectacles de la saison culturelle, matchs de handball (« handball:… ») et séances du cinéma
+// (« cinema:… »), dans une seule liste sur le téléphone. Chacun a un rappel 1 h avant son début ; spectacles et matchs
+// ont aussi le rappel de la veille à 18h (Agenda.kt, Handball.kt).
+
+/** Rappel des favoris, avant leur début. */
+val AVANCE_RAPPEL: Duration = Duration.ofHours(1)
+
+/** Les séances favorites partagent la liste des spectacles favoris, avec ce préfixe. */
+const val PREFIXE_FAVORI_SEANCE = "cinema:"
+
+/** « cinema:1765051200@Le Mage du Kremlin » : l'heure de la séance, puis le film. Sans « | », séparateur des rappels. */
+fun cleFavoriSeance(film: Film, s: Seance): String =
+    PREFIXE_FAVORI_SEANCE + s.debut.epochSecond + "@" + film.titre.replace("|", " ")
+
+/** Heure de la séance d'une clé de favori, ou null si la clé n'en est pas une. */
+fun debutSeanceFavorite(cle: String): Instant? =
+    cle.takeIf { it.startsWith(PREFIXE_FAVORI_SEANCE) }?.removePrefix(PREFIXE_FAVORI_SEANCE)?.substringBefore("@")
+        ?.toLongOrNull()?.let(Instant::ofEpochSecond)
+
+private val HEURE_SPECTACLE = Regex("""^(\d{1,2})h(\d{2})?""")
+
+/** Début d'un spectacle d'un seul jour, lu dans ses horaires (« 20h00 », « 19h00 – 22h00 ») ; null sans heure. */
+fun debutSpectacle(e: Evenement): Instant? {
+    if (e.du != e.au) return null
+    val m = HEURE_SPECTACLE.find(e.horaires?.trim() ?: return null) ?: return null
+    val h = m.groupValues[1].toInt()
+    val min = m.groupValues[2].ifEmpty { "0" }.toInt()
+    if (h > 23 || min > 59) return null
+    return e.du.atTime(h, min).atZone(FuseauCesson).toInstant()
+}
+
+/** Un favori daté, et le rappel qu'on enverra 1 h avant. */
+data class Echeance(val id: String, val debut: Instant, val titre: String, val texte: String)
+
+private fun heure(i: Instant) = i.atZone(FuseauCesson).let { "${it.hour}h%02d".format(it.minute) }
+
+/** Favoris à venir qui ont une heure de début connue : spectacles (pas annulés), matchs (horaire confirmé), séances. */
+fun echeancesFavoris(
+    favoris: Set<String>,
+    agenda: DonneesAgenda? = null,
+    handball: DonneesHandball? = null,
+    cinema: DonneesCinema? = null,
+): List<Echeance> = buildList {
+    agenda?.evenements?.filter { it.id in favoris && it.statut == null }?.forEach { e ->
+        val debut = debutSpectacle(e) ?: return@forEach
+        val ou = e.lieu?.let { " au $it" }.orEmpty().replace(" au Auditorium", " à l'Auditorium")
+            .replace(" au Médiathèque", " à la Médiathèque")
+        add(Echeance(e.id, debut, "À ${heure(debut)} : ${titreSpectacle(e.titre)}", "Spectacle$ou. Bon spectacle !"))
+    }
+    handball?.aVenir?.filter { it.cleFavori() in favoris && !it.horaireAConfirmer }?.forEach { m ->
+        add(Echeance(m.cleFavori(), m.debut, "À ${heure(m.debut)} : Cesson – ${m.adversaire}",
+            "Handball, ${m.tour}, à la ${m.salle}. Allez Cesson !"))
+    }
+    cinema?.films?.forEach { f ->
+        f.seances.filter { cleFavoriSeance(f, it) in favoris }.forEach { s ->
+            add(Echeance(cleFavoriSeance(f, s), s.debut, "À ${heure(s.debut)} : ${f.titre}",
+                "${cinema.salle}${s.version?.let { ", en $it" }.orEmpty()}. Bonne séance !"))
+        }
+    }
+}
+
+/** Rappels « 1 h avant » à envoyer maintenant : dans l'heure qui précède le début, jamais après. */
+fun rappelsUneHeureAvant(echeances: List<Echeance>, maintenant: Instant, deja: Set<String>): List<RappelSpectacle> =
+    echeances.filter { !maintenant.isBefore(it.debut.minus(AVANCE_RAPPEL)) && maintenant.isBefore(it.debut) }
+        .map { RappelSpectacle("${it.id}|1h|${it.debut}", it.titre, it.texte) }
+        .filter { it.cle !in deja }
+
+/** Prochain instant où un rappel « 1 h avant » sera dû, pour réveiller le téléphone à temps. */
+fun prochainRappelUneHeureAvant(echeances: List<Echeance>, maintenant: Instant): Instant? =
+    echeances.map { it.debut.minus(AVANCE_RAPPEL) }.filter { it.isAfter(maintenant) }.minOrNull()

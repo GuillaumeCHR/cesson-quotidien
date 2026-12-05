@@ -53,6 +53,7 @@ class PreferencesLocales(private val context: Context) {
     private val cleSpectaclesFavoris = stringSetPreferencesKey("spectacles_favoris")
     private val cleRappelsSpectaclesActifs = booleanPreferencesKey("rappels_spectacles_actifs")
     private val cleRappelsMatchsActifs = booleanPreferencesKey("rappels_matchs_actifs")
+    private val cleRappelsFavorisActifs = booleanPreferencesKey("rappels_favoris_actifs")
     private val cleRappelsSpectaclesEnvoyes = stringSetPreferencesKey("rappels_spectacles_envoyes")
     private val cleDeplacements = stringSetPreferencesKey("deplacements")
     private val cleMotorisation = stringPreferencesKey("motorisation")
@@ -246,24 +247,20 @@ class PreferencesLocales(private val context: Context) {
         context.preferencesCesson.edit { it[cleAlertesTrainsEnvoyees] = cles }
     }
 
-    /** Spectacles favoris (identifiants de l'agenda, « openagenda:70693599 ») : rappel la veille à 18h. */
     /**
-     * Notifications des spectacles favoris de la saison culturelle (rappel la veille, annulation) : actives par défaut.
-     * Les éteindre garde les étoiles ; les matchs de handball ont leur propre réglage.
+     * Notifications des favoris, un seul réglage depuis la 0.8.6 : spectacles (veille, annulation), matchs de handball
+     * (veille) et séances de cinéma (le jour même). Actives par défaut ; les éteindre garde les étoiles. Il reprend
+     * l'ancien réglage des spectacles, puis celui des matchs, s'ils avaient été changés.
      */
-    val rappelsSpectaclesActifs: Flow<Boolean> = context.preferencesCesson.data.map { it[cleRappelsSpectaclesActifs] ?: true }
-
-    suspend fun activerRappelsSpectacles(actif: Boolean) {
-        context.preferencesCesson.edit { it[cleRappelsSpectaclesActifs] = actif }
+    val rappelsFavorisActifs: Flow<Boolean> = context.preferencesCesson.data.map {
+        it[cleRappelsFavorisActifs] ?: it[cleRappelsSpectaclesActifs] ?: it[cleRappelsMatchsActifs] ?: true
     }
 
-    /** Notifications des matchs de handball favoris (rappel la veille) : actives par défaut ; les éteindre garde les étoiles. */
-    val rappelsMatchsActifs: Flow<Boolean> = context.preferencesCesson.data.map { it[cleRappelsMatchsActifs] ?: true }
-
-    suspend fun activerRappelsMatchs(actif: Boolean) {
-        context.preferencesCesson.edit { it[cleRappelsMatchsActifs] = actif }
+    suspend fun activerRappelsFavoris(actif: Boolean) {
+        context.preferencesCesson.edit { it[cleRappelsFavorisActifs] = actif }
     }
 
+    /** Spectacles, matchs (« handball:… ») et séances de cinéma (« cinema:… ») mis en favori. */
     val spectaclesFavoris: Flow<Set<String>> = context.preferencesCesson.data.map { it[cleSpectaclesFavoris] ?: emptySet() }
 
     suspend fun basculerSpectacleFavori(id: String) {

@@ -51,7 +51,7 @@ private val JOUR_SPECTACLE = DateTimeFormatter.ofPattern("EEE d MMM", Locale.FRE
  * Saison culturelle (Carré Sévigné, Pont des Arts) : les spectacles payants ou sur réservation, avec leur genre et
  * leur salle, et l'accès à la billetterie en ligne de la ville. Le reste des événements est dans l'Agenda.
  * Vignette de chaque spectacle (OpenAgenda, via le serveur de l'app) avec son crédit photo, plus petite en compact.
- * Étoile : spectacle favori, rappelé la veille à 18h (voir RappelsSpectacles), et signalé s'il est annulé ou reporté.
+ * Étoile : spectacle favori, rappelé la veille à 18h et 1 h avant (voir RappelsSpectacles), et signalé s'il est annulé ou reporté.
  */
 @Composable
 fun CarteSaison(
@@ -123,7 +123,7 @@ fun CarteSaison(
                         val favori = e.id in favoris
                         IconToggleButton(checked = favori, onCheckedChange = { basculerFavori(e.id) }) {
                             Icon(if (favori) Icons.Rounded.Star else Icons.Rounded.StarOutline,
-                                contentDescription = if (favori) "Retirer des favoris" else "Me le rappeler la veille",
+                                contentDescription = if (favori) "Retirer des favoris" else "Mettre en favori : rappel la veille et 1 h avant",
                                 tint = if (favori) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }

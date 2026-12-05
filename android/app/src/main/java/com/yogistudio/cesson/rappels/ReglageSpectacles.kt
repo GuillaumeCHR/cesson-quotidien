@@ -8,39 +8,23 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yogistudio.cesson.CessonApp
 import kotlinx.coroutines.launch
 
-/** Notifications des spectacles favoris de la saison culturelle : les éteindre garde les étoiles. */
+/**
+ * Notifications des favoris, en un seul réglage : spectacles et matchs (la veille à 18h et 1 h avant, annulation d'un
+ * spectacle), séances de cinéma (1 h avant). Les éteindre garde les étoiles.
+ */
 @Composable
-fun ReglageRappelsSpectacles(app: CessonApp) {
+fun ReglageRappelsFavoris(app: CessonApp) {
     val context = LocalContext.current
     val portee = rememberCoroutineScope()
-    val actif by app.preferences.rappelsSpectaclesActifs.collectAsStateWithLifecycle(true)
+    val actif by app.preferences.rappelsFavorisActifs.collectAsStateWithLifecycle(true)
     InterrupteurNotification(
-        "Me prévenir pour mes spectacles favoris",
-        "La veille à 18h, et si la Ville annule ou reporte un spectacle étoilé sur la carte Saison culturelle. " +
-            "Éteint, les étoiles restent.",
+        "Me prévenir pour mes favoris",
+        "Spectacles et matchs de handball étoilés : la veille à 18h et 1 h avant, et si la Ville annule ou reporte un " +
+            "spectacle. Séances de cinéma étoilées : 1 h avant. Éteint, les étoiles restent.",
         actif,
     ) { valeur ->
         portee.launch {
-            app.preferences.activerRappelsSpectacles(valeur)
-            RappelsSpectacles.planifier(context)
-            if (valeur) RappelsSpectacles.verifier(context)
-        }
-    }
-}
-
-/** Notifications des matchs de handball favoris à la Glaz Arena : les éteindre garde les étoiles. */
-@Composable
-fun ReglageRappelsMatchs(app: CessonApp) {
-    val context = LocalContext.current
-    val portee = rememberCoroutineScope()
-    val actif by app.preferences.rappelsMatchsActifs.collectAsStateWithLifecycle(true)
-    InterrupteurNotification(
-        "Me prévenir pour mes matchs favoris",
-        "La veille à 18h, pour un match étoilé sur la carte Handball à la Glaz Arena. Éteint, les étoiles restent.",
-        actif,
-    ) { valeur ->
-        portee.launch {
-            app.preferences.activerRappelsMatchs(valeur)
+            app.preferences.activerRappelsFavoris(valeur)
             RappelsSpectacles.planifier(context)
             if (valeur) RappelsSpectacles.verifier(context)
         }

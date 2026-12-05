@@ -365,7 +365,8 @@ private fun EtapeSorties(app: CessonApp) {
     TitreEtape("Vos sorties")
     Text("Les cartes de l'onglet Sortir : gardez celles qui vous intéressent.", style = MaterialTheme.typography.bodyLarge)
     ChoixTuiles(app, ONGLET_SORTIR)
-    Text("Touchez l'étoile d'un spectacle ou d'un match de handball pour recevoir un rappel la veille à 18h.",
+    Text("Touchez l'étoile d'un spectacle ou d'un match de handball, ou une séance de cinéma, pour la mettre en favori : " +
+        "un rappel la veille à 18h (spectacles et matchs) et 1 h avant.",
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
     SousTitre("Mes équipements")
@@ -386,7 +387,7 @@ private fun EtapeSpectacles(app: CessonApp) {
     val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle(emptySet())
     val aujourdhui = java.time.LocalDate.now(FuseauCesson)
     TitreEtape("Vos spectacles réservés")
-    Text("Cochez les spectacles de la saison culturelle pour lesquels vous avez des places : un rappel la veille à 18h, " +
+    Text("Cochez les spectacles de la saison culturelle pour lesquels vous avez des places : un rappel la veille à 18h et 1 h avant, " +
         "et une alerte si la Ville l'annule ou le reporte.", style = MaterialTheme.typography.bodyLarge)
     val spectacles = (agenda as? EtatModule.Disponible)?.fichier?.donnees
         ?.let { d -> saisonParJour(d, aujourdhui).flatMap { (jour, evts) -> evts.map { jour to it } } }.orEmpty()

@@ -123,7 +123,7 @@ private fun Etoile(m: Match, favoris: Set<String>, basculer: (String) -> Unit) {
     val favori = m.cleFavori() in favoris
     IconToggleButton(checked = favori, onCheckedChange = { basculer(m.cleFavori()) }) {
         Icon(if (favori) Icons.Rounded.Star else Icons.Rounded.StarOutline,
-            contentDescription = if (favori) "Retirer des favoris" else "Me le rappeler la veille",
+            contentDescription = if (favori) "Retirer des favoris" else "Mettre en favori : rappel la veille et 1 h avant",
             tint = if (favori) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

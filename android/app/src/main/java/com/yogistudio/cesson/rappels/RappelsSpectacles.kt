@@ -15,7 +15,14 @@ import androidx.work.WorkerParameters
 import com.yogistudio.cesson.CessonApp
 import com.yogistudio.cesson.MainActivity
 import com.yogistudio.cesson.R
+import com.yogistudio.cesson.actus.Echeance
 import com.yogistudio.cesson.actus.PREFIXE_FAVORI_MATCH
+import com.yogistudio.cesson.actus.PREFIXE_FAVORI_SEANCE
+import com.yogistudio.cesson.actus.cinema
+import com.yogistudio.cesson.actus.debutSeanceFavorite
+import com.yogistudio.cesson.actus.echeancesFavoris
+import com.yogistudio.cesson.actus.prochainRappelUneHeureAvant
+import com.yogistudio.cesson.actus.rappelsUneHeureAvant
 import com.yogistudio.cesson.actus.RappelSpectacle
 import com.yogistudio.cesson.actus.agenda
 import com.yogistudio.cesson.actus.cleFavori
@@ -31,67 +38,85 @@ import java.time.LocalTime
 import java.util.concurrent.TimeUnit
 
 /**
- * Spectacles favoris : rappel la veille à 18h, et alerte si la Ville l'annonce annulé, reporté ou déplacé. Matchs de
- * handball favoris (même liste, préfixe « handball: ») : rappel la veille à 18h. Contrôle à 9h, 13h et 18h (à quelques
- * minutes près), sur le téléphone ; les favoris ne quittent jamais le téléphone.
+ * Rappels des favoris, un seul réglage (Réglages → Notifications → Mes favoris) :
+ * - spectacles de la saison culturelle : la veille à 18h, 1 h avant, et dès que la Ville l'annonce annulé ou reporté ;
+ * - matchs de handball (préfixe « handball: ») : la veille à 18h et 1 h avant ;
+ * - séances du cinéma (préfixe « cinema: ») : 1 h avant.
+ * Contrôles à 9h, 13h et 18h, plus un réveil 1 h avant chaque favori (à quelques minutes près : WorkManager), sur le
+ * téléphone.
  */
 object RappelsSpectacles {
     private const val TRAVAIL = "rappels_spectacles"
     const val CANAL = "spectacles"
     private val CONTROLES = listOf(LocalTime.of(9, 0), LocalTime.of(13, 0), LocalTime.of(18, 0))
 
+    /**
+     * Ajoute ou retire un favori. Un rappel déjà dû au moment où l'on met l'étoile (séance dans moins d'une heure,
+     * spectacle demain après 18h) n'est pas envoyé : on vient de le choisir, inutile de le rappeler.
+     */
     suspend fun basculer(context: Context, id: String) {
         app(context).preferences.basculerSpectacleFavori(id)
+        verifier(context, silencieux = id)
         planifier(context)
-        verifier(context)
     }
 
     fun creerCanal(context: Context) {
-        val canal = NotificationChannel(CANAL, "Spectacles et matchs favoris", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "La veille d'un spectacle ou d'un match mis en favori, et si un spectacle est annulé ou reporté."
+        val canal = NotificationChannel(CANAL, "Favoris : spectacles, matchs et séances", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = "La veille et 1 h avant un spectacle ou un match mis en favori, 1 h avant une séance de cinéma, " +
+                "et si un spectacle est annulé ou reporté."
         }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(canal)
     }
 
+    private suspend fun echeances(app: CessonApp, favoris: Set<String>): List<Echeance> = echeancesFavoris(
+        favoris,
+        agenda = (app.depot.agenda().first() as? EtatModule.Disponible)?.fichier?.donnees,
+        handball = (app.depot.handball().first() as? EtatModule.Disponible)?.fichier?.donnees,
+        cinema = (app.depot.cinema().first() as? EtatModule.Disponible)?.fichier?.donnees,
+    )
+
     suspend fun planifier(context: Context, maintenant: Instant = Instant.now()) {
         val wm = WorkManager.getInstance(context)
-        val p = app(context).preferences
-        val favoris = p.spectaclesFavoris.first()
-        // On ne se réveille que pour les favoris dont les rappels sont allumés.
-        val (matchs, spectacles) = favoris.partition { it.startsWith(PREFIXE_FAVORI_MATCH) }
-        val utile = (spectacles.isNotEmpty() && p.rappelsSpectaclesActifs.first()) || (matchs.isNotEmpty() && p.rappelsMatchsActifs.first())
-        if (!utile) {
+        val app = app(context)
+        val favoris = app.preferences.spectaclesFavoris.first()
+        // On ne se réveille que s'il y a des favoris et que leurs rappels sont allumés.
+        if (favoris.isEmpty() || !app.preferences.rappelsFavorisActifs.first()) {
             wm.cancelUniqueWork(TRAVAIL)
             return
         }
         val ici = maintenant.atZone(FuseauCesson)
-        val prochain = (0L..1L).flatMap { j -> CONTROLES.map { ici.toLocalDate().plusDays(j).atTime(it).atZone(FuseauCesson) } }
-            .first { it.isAfter(ici) }
+        val controle = (0L..1L).flatMap { j -> CONTROLES.map { ici.toLocalDate().plusDays(j).atTime(it).atZone(FuseauCesson) } }
+            .first { it.isAfter(ici) }.toInstant()
+        val prochain = listOfNotNull(controle, prochainRappelUneHeureAvant(echeances(app, favoris), maintenant)).min()
         wm.enqueueUniqueWork(
             TRAVAIL, ExistingWorkPolicy.REPLACE,
             OneTimeWorkRequestBuilder<TravailRappelsSpectacles>()
-                .setInitialDelay(Duration.between(ici, prochain).toMillis(), TimeUnit.MILLISECONDS).build(),
+                .setInitialDelay(Duration.between(maintenant, prochain).toMillis().coerceAtLeast(0), TimeUnit.MILLISECONDS).build(),
         )
     }
 
-    suspend fun verifier(context: Context, maintenant: Instant = Instant.now()) {
+    /** [silencieux] : favori qu'on vient de choisir ; ses rappels déjà dus sont notés comme envoyés, sans notification. */
+    suspend fun verifier(context: Context, maintenant: Instant = Instant.now(), silencieux: String? = null) {
         val app = app(context)
         val p = app.preferences
         val favoris = p.spectaclesFavoris.first()
         if (favoris.isEmpty()) return
         val ici = maintenant.atZone(FuseauCesson)
         val deja = p.rappelsSpectaclesEnvoyes.first()
+        val actifs = p.rappelsFavorisActifs.first()
         val rappels = mutableListOf<RappelSpectacle>()
-        val (matchs, spectacles) = favoris.partition { it.startsWith(PREFIXE_FAVORI_MATCH) }
-        var gardes = favoris
+        val matchs = favoris.filter { it.startsWith(PREFIXE_FAVORI_MATCH) }.toSet()
+        val seances = favoris.filter { it.startsWith(PREFIXE_FAVORI_SEANCE) }.toSet()
+        val spectacles = favoris - matchs - seances
         // Favoris passés ou retirés de leur source : on les oublie (seulement avec une source à jour).
+        var gardes = favoris - seances.filter { debutSeanceFavorite(it)?.isBefore(maintenant) != false }.toSet()
         (app.depot.agenda().first() as? EtatModule.Disponible)?.let { etat ->
             val d = etat.fichier.donnees
             if (!etat.fraicheur.estPerimee(maintenant)) {
                 val encore = d.evenements.filter { !it.au.isBefore(ici.toLocalDate()) }.map { it.id }.toSet()
                 gardes = gardes - spectacles.filter { it !in encore }.toSet()
             }
-            if (p.rappelsSpectaclesActifs.first()) rappels += rappelsSpectacles(d, spectacles.toSet(), ici, deja)
+            if (actifs) rappels += rappelsSpectacles(d, spectacles, ici, deja)
         }
         (app.depot.handball().first() as? EtatModule.Disponible)?.let { etat ->
             val d = etat.fichier.donnees
@@ -99,13 +124,17 @@ object RappelsSpectacles {
                 val encore = d.aVenir.map { it.cleFavori() }.toSet()
                 gardes = gardes - matchs.filter { it !in encore }.toSet()
             }
-            if (p.rappelsMatchsActifs.first()) rappels += rappelsMatchs(d, matchs.toSet(), ici, deja)
+            if (actifs) rappels += rappelsMatchs(d, matchs, ici, deja)
         }
+        if (actifs) rappels += rappelsUneHeureAvant(echeances(app, favoris), maintenant, deja)
         if (gardes != favoris) p.enregistrerSpectaclesFavoris(gardes)
-        if (rappels.isEmpty() || !RappelsCollecte.notificationsAutorisees(context)) return
-        val envoyes = rappels.filter { envoyer(context, it) }.map { it.cle }
+        if (rappels.isEmpty()) return
+        val (muets, aEnvoyer) = rappels.partition { silencieux != null && it.cle.substringBefore("|") == silencieux }
+        val envoyes = if (RappelsCollecte.notificationsAutorisees(context)) aEnvoyer.filter { envoyer(context, it) }.map { it.cle }
+            else emptyList()
+        if (envoyes.isEmpty() && muets.isEmpty()) return
         val ids = p.spectaclesFavoris.first()
-        p.enregistrerRappelsSpectaclesEnvoyes((deja + envoyes).filter { it.substringBefore("|") in ids }.toSet())
+        p.enregistrerRappelsSpectaclesEnvoyes((deja + envoyes + muets.map { it.cle }).filter { it.substringBefore("|") in ids }.toSet())
     }
 
     private fun envoyer(context: Context, r: RappelSpectacle): Boolean {
