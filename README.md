@@ -37,12 +37,12 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
   cartes compactes ou détaillées ; cartes de l'accueil, de Sortir (et vos équipements) et d'Environnement (avec le rappel
   de collecte et les alertes) ; tous les onglets se réordonnent.
 
-## Nouveautés de la 0.8.5
+## Nouveautés de la 0.8.6
 
-- **Eau du robinet** (onglet Environnement) : résultats du contrôle sanitaire de l'ARS pour les deux réseaux qui
-  desservent Cesson (nord et sud). Conformité de la dernière analyse faite à Cesson, conclusion de l'ARS, bilan des
-  12 derniers mois, et nitrates, dureté, chlore, pesticides, PFAS et chlorates avec leurs limites réglementaires.
-- **À propos** allégé.
+- **Séances de cinéma en favori** : touchez l'horaire d'une séance pour recevoir un rappel 1 h avant.
+- **Rappel 1 h avant** pour tous les favoris : spectacles et matchs de handball gardent aussi le rappel de la veille à 18h.
+- **Un seul réglage « Mes favoris »** dans Réglages → Notifications, pour les spectacles, les matchs et les séances.
+- **Résumés des films** plus parlants quand le synopsis commence par un lieu ou une date.
 
 Toutes les versions : [notes de version](https://github.com/GuillaumeCHR/cesson-quotidien/releases).
 
