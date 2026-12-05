@@ -4,7 +4,7 @@ Cesson'App (« Cesson au quotidien ») : app Android libre et non officielle (Yo
 pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucune publicité, aucune donnée collectée.
 
 - **Android** : APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest)
-  (0.8.4, 5 décembre 2026).
+  (0.8.5, 5 décembre 2026).
 - **iPhone et ordinateur** : [version web](https://guillaumechr.github.io/cesson-quotidien/), installable, sans les
   notifications ni le widget.
 - Architecture : voir « Cesson au quotidien — Document d'architecture.md ».
@@ -27,7 +27,9 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
 - **Sortir** : saison culturelle du Carré Sévigné et du Pont des Arts (vignettes, « Complet », billetterie), cinéma
   Le Sévigné (séances, VO ou VF, et fiche de chaque film : affiche, réalisateur, durée, résumé), agenda, équipements.
 - **Familles** : menus de la cantine, vacances scolaires, infos du portail familles.
-- **Pratique** : signaler un problème à la ville (avec photo), déchetterie, pharmacies, urgences, défibrillateurs, accessibilité des lieux, urbanisme, démarches.
+- **Environnement** : qualité de l'air, pollens, épisodes de pollution, Vilaine, usage et qualité de l'eau du
+  robinet, collecte des déchets, déchetterie.
+- **Pratique** : signaler un problème à la ville (avec photo), pharmacies, urgences, défibrillateurs, accessibilité des lieux, urbanisme, démarches.
 - **Notifications calculées sur le téléphone**, sans serveur de notification : collecte la veille, vigilance météo,
   pollens et pollution, passage du bus, **trains habituels** (retard de 5 min ou plus, suppression) et **spectacles
   favoris** (rappel la veille).
@@ -35,16 +37,12 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
   cartes compactes ou détaillées ; cartes de l'accueil, de Sortir (et vos équipements) et d'Environnement (avec le rappel
   de collecte et les alertes) ; tous les onglets se réordonnent.
 
-## Nouveautés de la 0.8.4
+## Nouveautés de la 0.8.5
 
-- **Éphéméride** sur l'accueil : fête du jour, lever et coucher du soleil, durée du jour et écart avec la veille, phase
-  de la lune, saisons, et changement d'heure annoncé une semaine avant. Tout est calculé sur le téléphone, avec
-  Astronomy Engine (MIT), sans réseau.
-- **Travaux et rues fermées** (onglet Bouger) : chantiers de voirie des 30 prochains jours à Cesson (Rennes Métropole),
-  regroupés par chantier, avec la gêne annoncée. Carte proposée dans le guide quand on se déplace en voiture.
-- **Signaler un problème** (onglet Pratique) : photo prise dans l'app, lieu repéré par GPS, et envoi direct du
-  formulaire en ligne de la ville depuis la carte. Les coordonnées peuvent rester sur le téléphone pour la fois suivante.
-- **Vacances scolaires** : compte à rebours de la reprise pendant les vacances.
+- **Eau du robinet** (onglet Environnement) : résultats du contrôle sanitaire de l'ARS pour les deux réseaux qui
+  desservent Cesson (nord et sud). Conformité de la dernière analyse faite à Cesson, conclusion de l'ARS, bilan des
+  12 derniers mois, et nitrates, dureté, chlore, pesticides, PFAS et chlorates avec leurs limites réglementaires.
+- **À propos** allégé.
 
 Toutes les versions : [notes de version](https://github.com/GuillaumeCHR/cesson-quotidien/releases).
 
