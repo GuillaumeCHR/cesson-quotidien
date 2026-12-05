@@ -54,6 +54,7 @@ Une carte de Cesson
 Aucun compte, aucune publicité, aucune donnée collectée
 • L'app télécharge des fichiers de données publiques, les mêmes pour tous, sans identifiant ni statistique.
 • Votre position ne sert qu'à trier les lieux par distance et reste sur le téléphone.
+• Un signalement part directement du téléphone vers le site de la ville, quand vous l'envoyez : rien ne passe par nous.
 • Logiciel libre (GNU GPL v3).
 
 Une idée, une erreur ? Le menu « Vos idées » ouvre un message pré-rempli.

@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.map
  */
 private val Context.preferencesCesson by preferencesDataStore(name = "preferences")
 
+data class CoordonneesSignalement(val prenom: String, val nom: String, val courriel: String, val telephone: String)
+
 data class ConfigAccueil(val ordre: List<String>, val masquees: Set<String>)
 
 const val ACCUEIL = "accueil"
@@ -54,6 +56,10 @@ class PreferencesLocales(private val context: Context) {
     private val cleRappelsSpectaclesEnvoyes = stringSetPreferencesKey("rappels_spectacles_envoyes")
     private val cleDeplacements = stringSetPreferencesKey("deplacements")
     private val cleMotorisation = stringPreferencesKey("motorisation")
+    private val cleSignalementPrenom = stringPreferencesKey("signalement_prenom")
+    private val cleSignalementNom = stringPreferencesKey("signalement_nom")
+    private val cleSignalementCourriel = stringPreferencesKey("signalement_courriel")
+    private val cleSignalementTelephone = stringPreferencesKey("signalement_telephone")
 
     // L'accueil garde ses clés d'origine ; chaque onglet a les siennes (« onglet_bouger_ordre »…).
     private fun cleOrdre(onglet: String) = stringPreferencesKey(if (onglet == ACCUEIL) "accueil_ordre" else "onglet_${onglet}_ordre")
@@ -286,6 +292,29 @@ class PreferencesLocales(private val context: Context) {
 
     suspend fun enregistrerMotorisation(m: String) {
         context.preferencesCesson.edit { it[cleMotorisation] = m }
+    }
+
+    /**
+     * Coordonnées du signalant, retenues seulement si la personne le demande : elles pré-remplissent le formulaire de
+     * la ville et ne partent que vers lui, à l'envoi d'un signalement.
+     */
+    val coordonneesSignalement: Flow<CoordonneesSignalement?> = context.preferencesCesson.data.map { p ->
+        val courriel = p[cleSignalementCourriel] ?: return@map null
+        CoordonneesSignalement(p[cleSignalementPrenom].orEmpty(), p[cleSignalementNom].orEmpty(), courriel,
+            p[cleSignalementTelephone].orEmpty())
+    }
+
+    /** Retient les coordonnées, ou les efface avec null. */
+    suspend fun enregistrerCoordonneesSignalement(c: CoordonneesSignalement?) {
+        context.preferencesCesson.edit {
+            if (c == null) {
+                it.remove(cleSignalementPrenom); it.remove(cleSignalementNom)
+                it.remove(cleSignalementCourriel); it.remove(cleSignalementTelephone)
+            } else {
+                it[cleSignalementPrenom] = c.prenom; it[cleSignalementNom] = c.nom
+                it[cleSignalementCourriel] = c.courriel; it[cleSignalementTelephone] = c.telephone
+            }
+        }
     }
 
     suspend fun enregistrerRappelsSpectaclesEnvoyes(cles: Set<String>) {

@@ -19,8 +19,8 @@ import java.util.Locale
 
 /**
  * Photo d'un signalement. Depuis Android 10, elle est enregistrée dans les photos du téléphone (dossier
- * « Pictures/CessonApp ») : le formulaire de la ville la retrouve dans son sélecteur de fichiers. Avant, elle reste
- * dans le cache de l'app et passe par le partage. Rien n'est envoyé par l'app elle-même.
+ * « Pictures/CessonApp ») : on la retrouve pour le guichet de la Métropole. Avant, elle reste dans le cache de l'app
+ * et passe par le partage. Elle ne part vers la ville qu'avec un signalement envoyé depuis la carte.
  */
 object PhotoSignalement {
     private const val DOSSIER = "CessonApp"
@@ -65,6 +65,10 @@ object PhotoSignalement {
             context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
         }
     }.getOrNull()
+
+    /** Contenu JPEG de la photo, pour l'envoi à la ville ; null si elle est illisible. */
+    fun lire(context: Context, uri: Uri): ByteArray? =
+        runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
 
     /** Partage de la photo (courriel, messagerie, application « Ici Rennes »…), avec le lieu en texte s'il est connu. */
     fun partager(context: Context, uri: Uri, lieu: String?) {

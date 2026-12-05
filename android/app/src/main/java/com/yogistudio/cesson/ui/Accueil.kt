@@ -249,10 +249,12 @@ private val PHARMACIE_GARDE = Tuile("pharmacie_garde", "Pharmacies", Icons.Round
     val etat by remember(app) { app.depot.pharmacies() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CartePharmacieGarde(etat)
 }
-private val SIGNALEMENT = Tuile("signalement", "Signaler un problème", Icons.Rounded.ReportProblem) {
+private val SIGNALEMENT = Tuile("signalement", "Signaler un problème", Icons.Rounded.ReportProblem) { app ->
     val position by Position.actuelle.collectAsStateWithLifecycle()
     val demande = rememberDemandePosition()
-    CarteSignalement(position, demande.enCours, demande.demander)
+    val coordonnees by app.preferences.coordonneesSignalement.collectAsStateWithLifecycle(null)
+    CarteSignalement(position, demande.enCours, demande.demander, app.envoiSignalement, coordonnees,
+        retenirCoordonnees = app.preferences::enregistrerCoordonneesSignalement)
 }
 private val URGENCES = Tuile("urgences", "Urgences", Icons.Rounded.LocalHospital) { CarteUrgences() }
 private val ACCESSIBILITE = Tuile("accessibilite", "Accessibilité des lieux", Icons.Rounded.Accessible) { app ->
