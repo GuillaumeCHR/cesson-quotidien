@@ -1,0 +1,192 @@
+{
+  "$defs": {
+    "Association": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "nom": {
+          "title": "Nom",
+          "type": "string"
+        },
+        "activites": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Activites",
+          "type": "array"
+        },
+        "publics": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Publics",
+          "type": "array"
+        },
+        "presentation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Presentation"
+        },
+        "site": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Site"
+        },
+        "logo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Logo"
+        },
+        "mis_a_jour": {
+          "title": "Mis A Jour",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "nom",
+        "activites",
+        "publics",
+        "mis_a_jour"
+      ],
+      "title": "Association",
+      "type": "object"
+    },
+    "DonneesAssociations": {
+      "additionalProperties": false,
+      "properties": {
+        "associations": {
+          "items": {
+            "$ref": "#/$defs/Association"
+          },
+          "title": "Associations",
+          "type": "array"
+        },
+        "publics": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Publics",
+          "type": "array"
+        },
+        "annuaire": {
+          "title": "Annuaire",
+          "type": "string"
+        }
+      },
+      "required": [
+        "associations",
+        "publics",
+        "annuaire"
+      ],
+      "title": "DonneesAssociations",
+      "type": "object"
+    },
+    "Etat": {
+      "enum": [
+        "ok",
+        "perime",
+        "erreur"
+      ],
+      "title": "Etat",
+      "type": "string"
+    },
+    "Meta": {
+      "additionalProperties": false,
+      "description": "Accompagne chaque fichier publié : source, licence et fraîcheur.",
+      "properties": {
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "url_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url Source"
+        },
+        "recupere_le": {
+          "format": "date-time",
+          "title": "Recupere Le",
+          "type": "string"
+        },
+        "valide_jusqu_a": {
+          "format": "date-time",
+          "title": "Valide Jusqu A",
+          "type": "string"
+        },
+        "etat": {
+          "$ref": "#/$defs/Etat",
+          "default": "ok"
+        }
+      },
+      "required": [
+        "source",
+        "licence",
+        "recupere_le",
+        "valide_jusqu_a"
+      ],
+      "title": "Meta",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "module": {
+      "title": "Module",
+      "type": "string"
+    },
+    "version_schema": {
+      "default": 1,
+      "title": "Version Schema",
+      "type": "integer"
+    },
+    "meta": {
+      "$ref": "#/$defs/Meta"
+    },
+    "donnees": {
+      "$ref": "#/$defs/DonneesAssociations"
+    }
+  },
+  "required": [
+    "module",
+    "meta",
+    "donnees"
+  ],
+  "title": "FichierModule[DonneesAssociations]",
+  "type": "object"
+}

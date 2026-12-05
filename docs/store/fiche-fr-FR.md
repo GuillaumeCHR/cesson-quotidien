@@ -32,6 +32,7 @@ Bouger
 
 Sortir
 • Saison culturelle du Carré Sévigné et du Pont des Arts, agenda de la ville, handball à la Glaz Arena, cinéma Le Sévigné et fiches des films.
+• Annuaire des associations.
 • Horaires de la piscine, de la médiathèque, du golf et de la Base Sports Nature.
 
 Familles
@@ -49,13 +50,13 @@ Une carte de Cesson
 • Équipements, défibrillateurs, stations-service, bornes, parc relais et lieux accessibles, filtrables.
 
 À votre façon
-• Cartes affichées, ordre, vue compacte ou détaillée.
+• Cartes, ordre, vue compacte ou détaillée.
 • Textes agrandissables, contrastes renforcés, libellés pour TalkBack.
 
 Aucun compte, aucune publicité, aucune donnée collectée
 • L'app télécharge des données publiques, les mêmes pour tous, sans identifiant.
-• Votre position ne sert qu'à trier les lieux par distance et reste sur le téléphone.
-• Un signalement part directement du téléphone vers le site de la ville, quand vous l'envoyez : rien ne passe par nous.
+• Votre position sert à trier les lieux par distance et reste sur le téléphone.
+• Un signalement part du téléphone directement vers la ville : rien ne passe par nous.
 • Logiciel libre (GNU GPL v3).
 
 Une idée, une erreur ? Écrivez-nous depuis le menu « Vos idées ».
@@ -80,6 +81,7 @@ Sources (détail et date de chaque donnée dans l'app) :
 • Collecte, actualités, équipements, démarches : Ville de Cesson-Sévigné – https://www.ville-cesson-sevigne.fr
 • Cantine, familles : https://portail-familles.ville-cesson-sevigne.fr
 • Agenda, saison culturelle : https://openagenda.com
+• Associations : https://cesson-sevigne.mademande.fr
 • Handball : club CRMHB – https://www.cesson-handball.com
 • Cinéma : https://www.cinesevigne.fr ; films : https://www.themoviedb.org
 • Carte, pharmacies : https://www.openstreetmap.org

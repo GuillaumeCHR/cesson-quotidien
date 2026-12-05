@@ -89,6 +89,9 @@ import android.Manifest
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
+import com.yogistudio.cesson.actus.associations
+import com.yogistudio.cesson.actus.CarteAssociations
+import androidx.compose.material.icons.rounded.Groups
 import com.yogistudio.cesson.pratique.elections
 import com.yogistudio.cesson.pratique.CarteElections
 import androidx.compose.material.icons.rounded.HowToVote
@@ -253,7 +256,11 @@ private val HANDBALL = Tuile("handball", "Handball à la Glaz Arena", Icons.Roun
     CarteHandball(etat, favoris = favoris,
         basculerFavori = { id -> portee.launch { com.yogistudio.cesson.rappels.RappelsSpectacles.basculer(context, id) } })
 }
-val ONGLET_SORTIR = OngletTuiles("sortir", "l'onglet Sortir", listOf(SAISON, AGENDA, HANDBALL, CINEMA, EQUIPEMENTS_LOISIRS))
+private val ASSOCIATIONS = Tuile("associations", "Associations", Icons.Rounded.Groups) { app ->
+    val etat by remember(app) { app.depot.associations() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    CarteAssociations(etat, logo = { app.depot.image(it) })
+}
+val ONGLET_SORTIR = OngletTuiles("sortir", "l'onglet Sortir", listOf(SAISON, AGENDA, HANDBALL, CINEMA, EQUIPEMENTS_LOISIRS, ASSOCIATIONS))
 private val USAGES_EAU = Tuile("usages_eau", "Usage de l'eau", Icons.Rounded.WaterDrop) { app ->
     val etat by remember(app) { app.depot.usagesEau() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteUsagesEau(etat)

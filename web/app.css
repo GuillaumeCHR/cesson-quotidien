@@ -60,6 +60,9 @@ ul.vacances-suivantes { border-top: 1px solid var(--trait); margin-top: 10px; }
 .film details { margin-top: 4px; }
 .logo-tmdb { display: block; height: 14px; width: auto; margin-top: 12px; }
 .vignette { width: 56px; height: 56px; flex: none; object-fit: cover; border-radius: 6px; background: var(--neutre); }
+.vignette.logo { width: 44px; height: 44px; object-fit: contain; background: #fff; }
+.texte-long { white-space: pre-line; }
+.association > summary > .ligne { display: inline-flex; vertical-align: top; width: calc(100% - 1.4em); }
 .film .resume { margin-top: 2px; }
 .film details p { margin: 6px 0; }
 .chiffre { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }

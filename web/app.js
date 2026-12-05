@@ -1359,6 +1359,49 @@ function detailsAcces(e) {
   return d;
 }
 
+/**
+ * Associations (comme l'app) : une entrée par association, ses activités et ses publics, sa présentation et son site
+ * en dépliant. Ni contact, ni téléphone, ni courriel : pour les joindre, leur site ou l'annuaire de la Ville.
+ */
+const libellePublic = (p) => /jeunes|5 ans/i.test(p) ? "Moins de 5 ans" : /enfant|ado/i.test(p) ? "Enfants et ados" : p;
+
+async function carteAssociations() {
+  const f = await module("associations");
+  if (!f) return absent("Associations", "Annuaire pas encore reçu.");
+  const tous = f.donnees.associations;
+  const champ = el("input", { type: "search", placeholder: "Danse, judo, musique…", "aria-label": "Chercher une association" });
+  let pub = "", tout = false;
+  const resultats = el("div", { "aria-live": "polite" });
+  const afficher = () => {
+    const mots = sansAccents(champ.value).split(/[\s,'’-]+/).filter(Boolean);
+    const cle = (a) => sansAccents([a.nom, ...a.activites].join(" "));
+    const liste = tous.filter((a) => (!pub || a.publics.includes(pub)) &&
+      mots.every((m) => (cle(a) + " " + sansAccents(a.presentation || "")).includes(m)))
+      .sort((a, b) => (mots.every((m) => cle(a).includes(m)) ? 0 : 1) - (mots.every((m) => cle(b).includes(m)) ? 0 : 1));
+    const vus = tout || mots.length ? liste : liste.slice(0, 6);
+    resultats.replaceChildren(
+      liste.length === 0 ? el("p", { classe: "vide" }, mots.length ? "Aucune association trouvée." : "Aucune association pour ce public.")
+        : el("ul", { classe: "liste" }, vus.map((a) => el("li", {},
+          el("details", { classe: "association" }, el("summary", {}, el("div", { classe: "ligne" },
+            a.logo && /^logos-associations\/[\w-]+\.png$/.test(a.logo)
+              ? el("img", { classe: "vignette logo", src: DONNEES + a.logo, alt: "", loading: "lazy", width: 44, height: 44 }) : null,
+            el("div", { classe: "etire" }, el("strong", {}, a.nom),
+              el("div", { classe: "doux petit" }, majuscule(a.activites.join(", "))),
+              el("div", { classe: "pastilles" }, a.publics.map((p) => pastille(libellePublic(p), "neutre")))))),
+          a.presentation ? el("p", { classe: "texte-long" }, a.presentation) : el("p", { classe: "doux petit" }, "Pas de présentation dans l'annuaire."),
+          a.site && lien(a.site, "Site de l'association", "bouton"))))),
+      !mots.length && liste.length > 6 ? el("button", { type: "button", classe: "bouton", onclick: () => { tout = !tout; afficher(); } },
+        tout ? "Afficher moins" : `Toutes les associations (${liste.length})`) : "");
+  };
+  champ.addEventListener("input", () => { tout = false; afficher(); });
+  const filtres = puces([["", "Tous"], ...f.donnees.publics.map((p) => [p, libellePublic(p)])], "",
+    (k) => { pub = k; tout = false; afficher(); return document.createTextNode(""); });
+  afficher();
+  return carte("Associations", el("div", {}, champ, filtres, resultats,
+    el("p", { classe: "doux petit" }, "Pour joindre une association : son site, ou ses coordonnées dans l'annuaire de la Ville."),
+    lien(f.donnees.annuaire, "Annuaire de la Ville", "bouton")), f, { classe: "large" });
+}
+
 async function carteAccessibilite() {
   const f = await module("accessibilite");
   if (!f) return absent("Accessibilité des lieux");
@@ -1454,7 +1497,7 @@ const ONGLETS = {
   // Mêmes cartes, dans le même ordre, que les onglets de l'app (android/app/…/ui/Accueil.kt).
   aujourdhui: { titre: "Aujourd'hui", cartes: [carteMeteo, carteEphemeride, carteMonTrajet, () => carteTrains(false), () => carteCirculation(false), carteAir, () => carteActus()] },
   bouger: { titre: "Bouger", cartes: [carteDeparts, carteParcRelais, carteTrains, carteMonTrajet, carteCirculation, carteTravaux, carteCarburants, carteBornes] },
-  sortir: { titre: "Sortir", cartes: [carteSaison, carteAgenda, carteHandball, carteCinema, () => carteEquipements()] },
+  sortir: { titre: "Sortir", cartes: [carteSaison, carteAgenda, carteHandball, carteCinema, () => carteEquipements(), carteAssociations] },
   familles: { titre: "Familles", cartes: [carteMenus, carteVacances, carteInfosFamilles, cartePortailFamilles] },
   environnement: { titre: "Environnement", cartes: [carteAir, cartePollens, carteEpisodes, carteVilaine, carteEau, carteEauPotable, carteCollecte, carteDechetterie] },
   pratique: { titre: "Pratique", cartes: [carteDemarches, carteElections, carteSignalement, cartePharmacies, carteUrgences, carteDefibrillateurs, carteAccessibilite] },

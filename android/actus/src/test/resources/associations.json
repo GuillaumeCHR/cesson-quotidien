@@ -1,0 +1,1074 @@
+{
+  "module": "associations",
+  "version_schema": 1,
+  "meta": {
+    "source": "Annuaire des associations de la Ville de Cesson-Sévigné (mademande.fr)",
+    "licence": "Informations publiées par la Ville",
+    "url_source": "https://cesson-sevigne.mademande.fr/annuaire-associations/ui/#/cessonsevigne/associations?villesHidden=true&quartiersHidden=true",
+    "recupere_le": "2026-12-05T21:58:16.896557Z",
+    "valide_jusqu_a": "2026-12-19T21:58:16.896557Z",
+    "etat": "ok"
+  },
+  "donnees": {
+    "associations": [
+      {
+        "id": "sBsZZJSeE",
+        "nom": "ACADEMIE DE BILLARD DE RENNES CESSON",
+        "activites": [
+          "billard"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Billard Français, Snooker",
+        "mis_a_jour": "2026-09-30"
+      },
+      {
+        "id": "agTfb7EEQ",
+        "nom": "ACTION EMPLOI CESSON",
+        "activites": [
+          "Emploi"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Association bénévole au service des demandeurs\nd'emploi. PAE. Point Accueil Emploi. Recherche d'emploi. CV.LM. Lettre de Motivation. Formations aux techniques de recherche d'emploi. Coaching individuel. Ateliers collectifs. Simulations d'entretien.",
+        "site": "https://www.actionemploicesson.fr",
+        "logo": "logos-associations/agTfb7EEQ-20251027T093247950Z.png",
+        "mis_a_jour": "2023-11-20"
+      },
+      {
+        "id": "d1zHbkjh-",
+        "nom": "AMICALE DES ANCIENS AGENTS DU CCETT",
+        "activites": [
+          "sciences et techniques"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Télévision\nTélécommunications\nInternet\nImages\nSons\nNumérique",
+        "site": "http://a3c7.fr",
+        "logo": "logos-associations/d1zHbkjh--20261023T164701205Z.png",
+        "mis_a_jour": "2024-11-19"
+      },
+      {
+        "id": "UI4GC66Fh",
+        "nom": "AMICALE DES RETRAITES",
+        "activites": [
+          "activités de loisirs pour séniors"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Sorties, jeux de cartes, chorale",
+        "mis_a_jour": "2025-04-24"
+      },
+      {
+        "id": "0mEEEi10r",
+        "nom": "AMICALE DES ÉCOLES PUBLIQUES DE BOURGCHEVREUIL",
+        "activites": [
+          "associations de parents d'élèves"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "logo": "logos-associations/0mEEEi10r-20261104T102900980Z.png",
+        "mis_a_jour": "2026-11-04"
+      },
+      {
+        "id": "kFL-cqqOw",
+        "nom": "ARTISTIQUE CESSON ESCRIME - 35",
+        "activites": [
+          "escrime"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Escrime Artistique Spectacle Combat Scénique Chorégraphie",
+        "logo": "logos-associations/kFL-cqqOw-20261109T142310299Z.png",
+        "mis_a_jour": "2025-03-21"
+      },
+      {
+        "id": "6hN0EH8mF",
+        "nom": "ASS DES AMIS DU MUSEE DES TRANSMISSIONS",
+        "activites": [
+          "Musée histoire militaire des télécommunications du numérique et cyber"
+        ],
+        "publics": [
+          "Adultes",
+          "Enfants - Adolescents",
+          "Jeunes enfants (- 5 ans)"
+        ],
+        "presentation": "Musée des Transmissions, Musée militaire, Musée des Télécommunication numérique et cyber, Musée militaire Cesson Sévigné, Musée militaire Rennes, Musée des Transmissions Cesson Sévigné, Musée des Transmissions Rennes",
+        "site": "https://www.terre.defense.gouv.fr/musee-transmissions",
+        "logo": "logos-associations/6hN0EH8mF-20261118T121627849Z.png",
+        "mis_a_jour": "2024-02-08"
+      },
+      {
+        "id": "eogTu2-aH",
+        "nom": "ASS GYM VOLONTAIRE CESSON-SEVIGNE",
+        "activites": [
+          "gymnastique volontaire"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Gym volontaire Gym douce Renforcement musculaire Pilates Bodyzen Marche nordique Oxygène",
+        "site": "http://www.gym-cesson35.fr",
+        "mis_a_jour": "2024-03-06"
+      },
+      {
+        "id": "Pip5TV7a2",
+        "nom": "ASS LOISIRS CULTURE LE SEVIGNE",
+        "activites": [
+          "cinéma"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Film, cinéma, réalisateur, projection, court-métrage",
+        "site": "https://www.cinesevigne.fr/",
+        "logo": "logos-associations/Pip5TV7a2-20241115T101646284Z.png",
+        "mis_a_jour": "2023-10-23"
+      },
+      {
+        "id": "SsWS8_8Sg",
+        "nom": "ASS RECHERCHES HISTORIQUES TELECOM",
+        "activites": [
+          "sciences et techniques"
+        ],
+        "publics": [
+          "Adultes",
+          "Enfants - Adolescents"
+        ],
+        "presentation": "Communications, télécommunications, téléphone, radio, télévision, transmission, numérique, histoire",
+        "site": "https://www.armorhistel.org",
+        "logo": "logos-associations/SsWS8_8Sg-20261114T185449573Z.png",
+        "mis_a_jour": "2023-11-29"
+      },
+      {
+        "id": "ULTYEWc_m",
+        "nom": "ASSOCIATION ARTS MARTIAUX CESSONNAIS",
+        "activites": [
+          "karaté"
+        ],
+        "publics": [
+          "Adultes",
+          "Enfants - Adolescents"
+        ],
+        "presentation": "boxe baton pieds poing kali silat kung fu self defense mains lutte sol grappling armes",
+        "logo": "logos-associations/ULTYEWc_m-20251114T155029790Z.png",
+        "mis_a_jour": "2024-12-13"
+      },
+      {
+        "id": "K09nfO5NO",
+        "nom": "ASSOCIATION AU SERVBICE DES TRANSPORTS POUR PERSONNES HANDICAPEES",
+        "activites": [
+          "aide humanitaire, international",
+          "services pour personnes handicapées"
+        ],
+        "publics": [
+          "Adultes",
+          "Enfants - Adolescents"
+        ],
+        "mis_a_jour": "2024-08-29"
+      },
+      {
+        "id": "Ja6EotfFt",
+        "nom": "ASSOCIATION CESSON LOISIRS",
+        "activites": [
+          "loisirs"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Notre association propose à ses adhérents une trentaine d'activités : manuelles, intellectuelles, ludiques ou physiques, leur donnant l'opportunité de se rencontrer et de s'épanouir ensemble dans un climat de détente et d'amitié. Elle est ouverte à toutes les personnes majeures, cessonnaises et non cessonnaises, retraitées ou en activité.",
+        "site": "https://cessonloisirs35.fr",
+        "logo": "logos-associations/Ja6EotfFt-20261112T124651624Z.png",
+        "mis_a_jour": "2023-11-28"
+      },
+      {
+        "id": "G2HOb_XPA",
+        "nom": "ASSOCIATION CESSON VIVRE EN HARMONIE",
+        "activites": [
+          "défense et amélioration du cadre de vie"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "logo": "logos-associations/G2HOb_XPA-20251121T072949143Z.png",
+        "mis_a_jour": "2023-12-11"
+      },
+      {
+        "id": "7HsVdnLMs",
+        "nom": "ASSOCIATION CESSONNAISE DE SOPHROLOGIE",
+        "activites": [
+          "Sophrologie"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "site": "https://assocessonsophrologie.fr",
+        "logo": "logos-associations/7HsVdnLMs-20261023T145342949Z.png",
+        "mis_a_jour": "2024-08-30"
+      },
+      {
+        "id": "4fQH6F8fq",
+        "nom": "ASSOCIATION DES MAQUETTISTES AMATEURS DE CESSON (AMAC 35)",
+        "activites": [
+          "Maquettisme"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Maquette, historique, fantasy, diorama, figurine, sculpture, peinture, exposition",
+        "site": "https://amac-35.fr/",
+        "mis_a_jour": "2024-01-02"
+      },
+      {
+        "id": "cTAgYGn3A",
+        "nom": "ASSOCIATION EUPHONIE",
+        "activites": [
+          "musique"
+        ],
+        "publics": [
+          "Enfants - Adolescents"
+        ],
+        "presentation": "interventions musicales participatives en milieu hospitalier",
+        "logo": "logos-associations/cTAgYGn3A-20261014T135251941Z.png",
+        "mis_a_jour": "2023-10-26"
+      },
+      {
+        "id": "X0iQhn5Uw",
+        "nom": "ASSOCIATION FITNESS A CESSON",
+        "activites": [
+          "fitness"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Sport, Gymnastique, fitness, LIA, renforcement musculaire, cardio, Pilates",
+        "site": "https://fitnessacesson.e-monsite.com",
+        "logo": "logos-associations/X0iQhn5Uw-20260701T114829191Z.png",
+        "mis_a_jour": "2026-07-02"
+      },
+      {
+        "id": "HuV0oav2l",
+        "nom": "ASSOCIATION FUFUS DE L'OUEST",
+        "activites": [
+          "protection des animaux"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "protection des furets",
+        "site": "https://portail.fufusdelouest.com/",
+        "logo": "logos-associations/HuV0oav2l-20261113T111355880Z.png",
+        "mis_a_jour": "2026-11-13"
+      },
+      {
+        "id": "AVS5K8qlT",
+        "nom": "ASSOCIATION SPORTIVE LA HUBLAIS",
+        "activites": [
+          "cyclisme",
+          "escalade",
+          "handball",
+          "volleyball"
+        ],
+        "publics": [
+          "Enfants - Adolescents"
+        ],
+        "presentation": "VTT",
+        "site": "https://college-saint-louis.apprentis-auteuil.org/",
+        "mis_a_jour": "2024-10-22"
+      },
+      {
+        "id": "4Hh9TzHtZ",
+        "nom": "ATHLETIC CLUB CESSONNAIS",
+        "activites": [
+          "athlétisme"
+        ],
+        "publics": [
+          "Adultes",
+          "Enfants - Adolescents"
+        ],
+        "presentation": "Athlétisme, hors stade, cross, laser run, sauts, lancers, piste",
+        "site": "https://www.accesson.fr",
+        "logo": "logos-associations/4Hh9TzHtZ-20261116T181331893Z.png",
+        "mis_a_jour": "2023-12-11"
+      },
+      {
+        "id": "Wn5BFKbPJ",
+        "nom": "CERCLE CELTIQUE DE CESSON SEVIGNE",
+        "activites": [
+          "danse bretonne"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "logo": "logos-associations/Wn5BFKbPJ-20261110T085145856Z.png",
+        "mis_a_jour": "2026-11-13"
+      },
+      {
+        "id": "SRPupfH4V",
+        "nom": "CESSON 35 AIDE HUMANITAIRE",
+        "activites": [
+          "aide humanitaire, international"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "logo": "logos-associations/SRPupfH4V-20261117T103256496Z.png",
+        "mis_a_jour": "2025-07-08"
+      },
+      {
+        "id": "w4F7keZx5",
+        "nom": "CESSON DANSE",
+        "activites": [
+          "danses de salon"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Cours de danse pour adultes dispensés par un professeur diplômé Maître de danse\n– Cours de Rock’n’roll (3 niveaux de cours)\n– Cours de danses de salon: Tango, Valse Viennoise, Valse lente, cha- cha-cha, Paso Doble, Quickstep, Rumba, Samba...( 3 niveaux de cours)\n– Cours de Bachata (Tous niveaux)\n1 semaine d’essai sans engagement\nLes cours sont le mercredi et jeudi soir (grande salle sur parquet espace sportif Bourgchevreuil)\nPublic concerné Adultes – Niveaux débutants, intermédiaires, avancés\n– Adhésion à l’association : 15 € – Tarif des cours : à partir de 150€ pour 1 activité par personne sur 32 semaines de cours",
+        "site": "https://cessondanse.sportsregions.fr/",
+        "logo": "logos-associations/w4F7keZx5-20251105T140455396Z.png",
+        "mis_a_jour": "2024-11-22"
+      },
+      {
+        "id": "ISiZxlGKA",
+        "nom": "CESSON FORCE ET MUSCULATION",
+        "activites": [
+          "haltérophilie"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "musculation , renforcement musculaire , force athletique.",
+        "mis_a_jour": "2024-11-11"
+      },
+      {
+        "id": "EExuZrQJ1",
+        "nom": "CESSON GRAND LARGE",
+        "activites": [
+          "voile"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Le but de l'association est de promouvoir la pratique de la voile en organisant des sorties et croisières en mer en Manche (de St Malo à Perros Guirec, Iles Anglos Normandes, … Sud Angleterre ) tout au long de l'année à bord d'un BAVARIA MATCH 35.",
+        "site": "https://www.cessongrandlarge.org/",
+        "mis_a_jour": "2023-12-06"
+      },
+      {
+        "id": "8NJbUuvxw",
+        "nom": "CESSON MEMOIRE ET PATRIMOINE",
+        "activites": [
+          "valorisation et sauvegarde du patrimoine"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Mémoire et Patrimoine",
+        "logo": "logos-associations/8NJbUuvxw-20261116T152032572Z.png",
+        "mis_a_jour": "2024-02-01"
+      },
+      {
+        "id": "uhmk0bmpM",
+        "nom": "CESSON REFLEXIONS INFORMATIONS PERSPECTIVES (C.R.I.P.)",
+        "activites": [
+          "politique"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Cesson Réflexions informations perspectives.\nTout domaine concernant la vie citoyenne.\nEtudes et propositions concernant les dossiers de la commune.\nOrganisation de cafés citoyens, de tables rondes, de visites diverses (communes, institutions publiques...)",
+        "mis_a_jour": "2023-12-01"
+      },
+      {
+        "id": "zXNX3n0sy",
+        "nom": "CESSON RETRAITE ACTIVE",
+        "activites": [
+          "activités de loisirs pour séniors"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "atelier mémoire, badminton, chants de marins, cyclo, danse bretonne, danse country, danse du monde, voyage, échec, gymnastique, jeux sur table, marche, randonnée, marche nordique, longe cote, natation, pétanque, pickleball, golf, tennis, tennis de table",
+        "site": "http://www.retraite-active35.fr",
+        "logo": "logos-associations/zXNX3n0sy-20261005T090018422Z.png",
+        "mis_a_jour": "2024-11-22"
+      },
+      {
+        "id": "OBQwSxAy_",
+        "nom": "CESSON SEVIGNE CANOE KAYAK LES POISSONS VOLANTS",
+        "activites": [
+          "canoé-kayak"
+        ],
+        "publics": [
+          "Adultes",
+          "Enfants - Adolescents"
+        ],
+        "site": "https://asckpv.wordpress.com/",
+        "mis_a_jour": "2023-11-09"
+      },
+      {
+        "id": "w3bWnXi5L",
+        "nom": "CESSON VACANCES NATURE",
+        "activites": [
+          "loisirs"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Randonnées pédestres\nBalades vélo\nVisites culturelles\nRencontres lecture\nSéjour neige",
+        "site": "https://cesson-vacances-nature.asso.fr",
+        "logo": "logos-associations/w3bWnXi5L-20261110T154056561Z.png",
+        "mis_a_jour": "2025-11-06"
+      },
+      {
+        "id": "aPFxIGzkl",
+        "nom": "CESSON-JARDINS",
+        "activites": [
+          "autres activités"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "jardin partagé potager nature environnement nourriture",
+        "site": "https://sites.google.com/view/cesson-jardins",
+        "mis_a_jour": "2026-02-08"
+      },
+      {
+        "id": "qvqhwbawO",
+        "nom": "CESSON-SEVIGNE CYCLOTOURISME",
+        "activites": [
+          "cyclotourisme"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Association affiliée à la Fédération Française de Cyclotourisme.\n\nElle a pour vocation de promouvoir la pratique du vélo de route en tirant parti de notre environnement, la nature, le patrimoine, etc.. pas de classement, ni de compétition",
+        "site": "https://cesson-sevigne-cyclo.fr",
+        "logo": "logos-associations/qvqhwbawO-20261102T113814068Z.png",
+        "mis_a_jour": "2023-11-08"
+      },
+      {
+        "id": "AvFJl5QKS",
+        "nom": "CESSON-SEVIGNE TENNIS CLUB",
+        "activites": [
+          "tennis"
+        ],
+        "publics": [
+          "Adultes",
+          "Enfants - Adolescents"
+        ],
+        "presentation": "tennis\ntennis en fauteuil\nparatennis",
+        "site": "https://www.cessonsevignetennisclub.com/",
+        "logo": "logos-associations/AvFJl5QKS-20261119T151032135Z.png",
+        "mis_a_jour": "2023-11-21"
+      },
+      {
+        "id": "vCGTY7XHX",
+        "nom": "CHOEUR D'OR - CHOEUR D'ORANGE RENNES",
+        "activites": [
+          "chorale"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Chorale Chant",
+        "logo": "logos-associations/vCGTY7XHX-20261109T102939299Z.png",
+        "mis_a_jour": "2026-11-09"
+      },
+      {
+        "id": "Sz2dtGSBW",
+        "nom": "CHOEUR SÉVIGNÉ",
+        "activites": [
+          "chorale"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Chant Choral",
+        "site": "https://choeursevigne.weebly.com/",
+        "mis_a_jour": "2026-04-08"
+      },
+      {
+        "id": "Wj5jQ0yUq",
+        "nom": "CLUB CANIN DE RENNES CESSON",
+        "activites": [
+          "Agriculture"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "éducation canine, sports canins",
+        "site": "https://www.club-canin-rennes-cesson.com/",
+        "logo": "logos-associations/Wj5jQ0yUq-20261109T165314278Z.png",
+        "mis_a_jour": "2026-11-09"
+      },
+      {
+        "id": "r991DJHvE",
+        "nom": "COEUR ET SANTÉ CESSON",
+        "activites": [
+          "fitness"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "sport santé",
+        "mis_a_jour": "2023-12-14"
+      },
+      {
+        "id": "l4Do4zCZt",
+        "nom": "COMITÉ DE JUMELAGE CESSON-SÉVIGNÉ / WALTROP",
+        "activites": [
+          "Jumelage"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Jumelage, Comité, Comité de jumelage, Allemagne, Europe, International, Waltrop, Cesson, Cesson-Sévigné, Marché de Noël, familles d'accueil, langue, cours de langue, culture, culture allemande",
+        "site": "https://comjum-cesson-waltrop.fr",
+        "mis_a_jour": "2026-04-21"
+      },
+      {
+        "id": "uaJ-wKIoq",
+        "nom": "COMITÉ DES FÊTES ET D'ANIMATION DE CESSON-SÉVIGNÉ",
+        "activites": [
+          "autres activités"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Braderie d'octobre et classes",
+        "logo": "logos-associations/uaJ-wKIoq-20260212T131348403Z.png",
+        "mis_a_jour": "2025-05-15"
+      },
+      {
+        "id": "5Zfmk1s4h",
+        "nom": "COUNTRY ROAD CESSON SÉVIGNÉ",
+        "activites": [
+          "danse country"
+        ],
+        "publics": [
+          "Adultes",
+          "Enfants - Adolescents"
+        ],
+        "presentation": "Danse Country line",
+        "site": "http://www.countryroad.fr/",
+        "logo": "logos-associations/5Zfmk1s4h-20251025T080224602Z.png",
+        "mis_a_jour": "2023-11-01"
+      },
+      {
+        "id": "KZhX_3E30",
+        "nom": "COURONNE EST RENNNAISE ASSIST MATERNELLE",
+        "activites": [
+          "aide (enfants, personnes âgées...)"
+        ],
+        "publics": [
+          "Jeunes enfants (- 5 ans)"
+        ],
+        "mis_a_jour": "2024-12-06"
+      },
+      {
+        "id": "dwzRNHAvV",
+        "nom": "CREATIVE GARDEN",
+        "activites": [
+          "arts numériques, jeux vidéo…"
+        ],
+        "publics": [
+          "Enfants - Adolescents"
+        ],
+        "presentation": "Stage et Ateliers d'initiation à la création 3D",
+        "site": "https://creativeseeds.fr/",
+        "logo": "logos-associations/dwzRNHAvV-20251113T094939407Z.png",
+        "mis_a_jour": "2023-12-12"
+      },
+      {
+        "id": "Iryc4t_RP",
+        "nom": "DIVERTIMENTO",
+        "activites": [
+          "chorale"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Chorale Concert Pont-des-arts Divertimento",
+        "site": "https://www.chorale-divertimento.fr",
+        "logo": "logos-associations/Iryc4t_RP-20261110T103751858Z.png",
+        "mis_a_jour": "2026-11-10"
+      },
+      {
+        "id": "Mhm9Ka6nB",
+        "nom": "EN PISTE",
+        "activites": [
+          "cirque"
+        ],
+        "publics": [
+          "Adultes",
+          "Enfants - Adolescents",
+          "Jeunes enfants (- 5 ans)"
+        ],
+        "presentation": "cirque art du cirque agrès acrobatie aérien voltige tissu trapèze équilibre jonglerie hula hoop artiste circassien circassienne acrobate jongleur jongleuse clown funambule portique chapiteau",
+        "site": "http://www.en-piste.org",
+        "logo": "logos-associations/Mhm9Ka6nB-20261111T170633056Z.png",
+        "mis_a_jour": "2025-04-21"
+      },
+      {
+        "id": "03zr3wWCG",
+        "nom": "ENSEMBLE PARTAGEONS LE NUMERIQUE",
+        "activites": [
+          "numérique"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "numérique smartphone Internet navigateur messagerie windows apple android iphone ipad tablette ordinateur",
+        "site": "https://www.epn-cesson-sevigne.fr/",
+        "logo": "logos-associations/03zr3wWCG-20251210T094053950Z.png",
+        "mis_a_jour": "2025-02-26"
+      },
+      {
+        "id": "TBnTWd_hr",
+        "nom": "FCPE COLLÈGE BOURGCHEVREUIL",
+        "activites": [
+          "associations de parents d'élèves"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "FCPE - Association de parents d'élèves du collège Bourgchevreuil - Conférence",
+        "site": "https://35.fcpe.asso.fr/",
+        "logo": "logos-associations/TBnTWd_hr-20261019T182937665Z.png",
+        "mis_a_jour": "2023-11-29"
+      },
+      {
+        "id": "BV2BYxe6i",
+        "nom": "FCPE CONSEIL LOCAL LYCÉE SÉVIGNÉ",
+        "activites": [
+          "associations de parents d'élèves"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "site": "https://35.fcpe.asso.fr/",
+        "logo": "logos-associations/BV2BYxe6i-20251027T205424493Z.png",
+        "mis_a_jour": "2024-12-04"
+      },
+      {
+        "id": "-EmY8dEfn",
+        "nom": "GROUPEMENT DES PARENTS D'ELEVES DES ETABLISSEMENTS SCOLAIRES PUBLICS DE CESSON-SEVIGNE",
+        "activites": [
+          "autres activités"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Association parents d'élèves GPE",
+        "site": "https://gpecessonsevigne.mystrikingly.com",
+        "mis_a_jour": "2024-03-04"
+      },
+      {
+        "id": "e0mNcklW9",
+        "nom": "HALIOTIS",
+        "activites": [
+          "plongée sous-marine"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "plongee sous-marine, apnee, handiplongee",
+        "site": "https://www.haliotis.org/",
+        "mis_a_jour": "2026-11-01"
+      },
+      {
+        "id": "Uqk1I4yGK",
+        "nom": "INITIATION ET PRATIQUE DE LA PÊCHE EN MER DE LOISIR-ORGANISATION D'ÉVÈNEMENTS ET SORTIES DE PÊCHE EN MER",
+        "activites": [
+          "pêche en mer"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "pêche,mer",
+        "logo": "logos-associations/Uqk1I4yGK-20251114T102649164Z.png",
+        "mis_a_jour": "2025-01-27"
+      },
+      {
+        "id": "BJLHMCntZ",
+        "nom": "KARATE CLUB DE CESSON",
+        "activites": [
+          "karaté"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "mis_a_jour": "2025-10-15"
+      },
+      {
+        "id": "4KYNsss50",
+        "nom": "KIFEKOI",
+        "activites": [
+          "théâtre"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "théâtres",
+        "logo": "logos-associations/4KYNsss50-20261110T132355567Z.png",
+        "mis_a_jour": "2025-06-18"
+      },
+      {
+        "id": "oTcrQ7zb4",
+        "nom": "L'ATELIER DU 7 BIS",
+        "activites": [
+          "Littérature"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Littérature\nClubs de lecture\nPrix littéraire",
+        "mis_a_jour": "2023-11-22"
+      },
+      {
+        "id": "dun1UGqZ2",
+        "nom": "L'IRREDUCTIBLE KOP",
+        "activites": [
+          "clubs de supporters"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Supporters CRMHB",
+        "mis_a_jour": "2024-11-22"
+      },
+      {
+        "id": "sbGjZnhzw",
+        "nom": "LABOCCESSON",
+        "activites": [
+          "robotique"
+        ],
+        "publics": [
+          "Enfants - Adolescents"
+        ],
+        "presentation": "Section robotique et projets technologiques. Participation à la coupe de France de Robotique junior.",
+        "site": "https://www.labocesson.fr",
+        "logo": "logos-associations/sbGjZnhzw-20261111T100816384Z.png",
+        "mis_a_jour": "2024-11-27"
+      },
+      {
+        "id": "tz2X1ga2_",
+        "nom": "LES AMIS DE L'ORGUE DE CESSON",
+        "activites": [
+          "musique"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Concert orgue",
+        "logo": "logos-associations/tz2X1ga2_-20261115T221554444Z.png",
+        "mis_a_jour": "2023-11-13"
+      },
+      {
+        "id": "N8zaLYPio",
+        "nom": "LES ARCHERS DE SÉVIGNÉ",
+        "activites": [
+          "tir à l'arc"
+        ],
+        "publics": [
+          "Adultes",
+          "Enfants - Adolescents"
+        ],
+        "presentation": "Tir à l'arc, para-tir, accessible, précision, concentration, équilibre, loisir, compétition, équipe ,fair-play, tolérance, respect, partage, confiance en soi",
+        "site": "https://www.archers-de-sevigne.com/",
+        "logo": "logos-associations/N8zaLYPio-20261112T170722910Z.png",
+        "mis_a_jour": "2024-11-05"
+      },
+      {
+        "id": "OHzB6fI0M",
+        "nom": "LES ARISTOFANS THEATRE",
+        "activites": [
+          "théâtre"
+        ],
+        "publics": [
+          "Enfants - Adolescents"
+        ],
+        "presentation": "Ateliers Théâtre",
+        "logo": "logos-associations/OHzB6fI0M-20261015T133035427Z.png",
+        "mis_a_jour": "2024-02-06"
+      },
+      {
+        "id": "dWBpGP8oI",
+        "nom": "LES BOUFFES DE L OUEST",
+        "activites": [
+          "théâtre"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "site": "https://lesbouffesdelouest.jimdofree.com",
+        "logo": "logos-associations/dWBpGP8oI-20260612T114659493Z.png",
+        "mis_a_jour": "2026-06-12"
+      },
+      {
+        "id": "InLXFNPoQ",
+        "nom": "LES MOTS DE L'OUEST",
+        "activites": [
+          "Littérature"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Prix littéraire",
+        "site": "https://lesmotsdelouest.wordpress.com/",
+        "mis_a_jour": "2024-11-11"
+      },
+      {
+        "id": "9GkKqxZr4",
+        "nom": "MIEUX VIVRE AVEC LA FIBROMYALGIE",
+        "activites": [
+          "solidarité"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Fibromyalgie\nSanté\nDouleurs chroniques\nFatigue chronique\nRencontre\nAtelier\nBien-être",
+        "site": "https://fibromyalgie05.webnode.fr/",
+        "logo": "logos-associations/9GkKqxZr4-20251126T104907525Z.png",
+        "mis_a_jour": "2024-09-09"
+      },
+      {
+        "id": "GWK6okAwh",
+        "nom": "OLYMPIQUE CLUB CESSONNAIS BADMINTON",
+        "activites": [
+          "badminton"
+        ],
+        "publics": [
+          "Adultes",
+          "Enfants - Adolescents"
+        ],
+        "site": "http://www.occ-badminton.org/",
+        "mis_a_jour": "2026-11-15"
+      },
+      {
+        "id": "zNm5NkClu",
+        "nom": "OLYMPIQUE CLUB CESSONNAIS BASKET BALL",
+        "activites": [
+          "basketball"
+        ],
+        "publics": [
+          "Adultes",
+          "Enfants - Adolescents",
+          "Jeunes enfants (- 5 ans)"
+        ],
+        "presentation": "MicroBasket\nDecouverte\nEnfants",
+        "site": "https://cesson-sevigne-basket.fr/",
+        "logo": "logos-associations/zNm5NkClu-20261118T173032776Z.png",
+        "mis_a_jour": "2026-11-11"
+      },
+      {
+        "id": "RpeeEARt3",
+        "nom": "OLYMPIQUE CLUB CESSONNAIS ESCALADE",
+        "activites": [
+          "escalade"
+        ],
+        "publics": [
+          "Adultes",
+          "Enfants - Adolescents"
+        ],
+        "presentation": "ESCALADE\nENFANTS ADOLESCENTS ADULTES\nALPINISME\nMUR D'ESCALADE\nSITE NATUREL\nMONTAGNE\nRANDONNEE",
+        "site": "https://www.occescalade.fr",
+        "logo": "logos-associations/RpeeEARt3-20261015T145815435Z.png",
+        "mis_a_jour": "2024-03-13"
+      },
+      {
+        "id": "3GLHTsd1f",
+        "nom": "OLYMPIQUE CLUB CESSONNAIS FOOTBALL",
+        "activites": [
+          "football"
+        ],
+        "publics": [
+          "Enfants - Adolescents"
+        ],
+        "presentation": "Football",
+        "site": "https://www.occessonfootball.com/",
+        "logo": "logos-associations/3GLHTsd1f-20261123T155849361Z.png",
+        "mis_a_jour": "2026-10-22"
+      },
+      {
+        "id": "2aCr-Kcxl",
+        "nom": "OLYMPIQUE CLUB CESSONNAIS JUDO",
+        "activites": [
+          "judo"
+        ],
+        "publics": [
+          "Adultes",
+          "Enfants - Adolescents",
+          "Jeunes enfants (- 5 ans)"
+        ],
+        "presentation": "Judo, sport olympique, Japon, Art martial,",
+        "site": "https://occ-judo.org/",
+        "logo": "logos-associations/2aCr-Kcxl-20261204T090930350Z.png",
+        "mis_a_jour": "2023-12-06"
+      },
+      {
+        "id": "ihWknGTUr",
+        "nom": "OLYMPIQUE CLUB CESSONNAIS RANDO",
+        "activites": [
+          "randonnée"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "mis_a_jour": "2026-11-10"
+      },
+      {
+        "id": "hpH18NrBK",
+        "nom": "OLYMPIQUE CLUB CESSONNAIS TAICHI CHUAN",
+        "activites": [
+          "tai chi chuan"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "mis_a_jour": "2024-10-09"
+      },
+      {
+        "id": "tPBe_z5LG",
+        "nom": "OLYMPIQUE CLUB CESSONNAIS TENNIS TABLE",
+        "activites": [
+          "tennis de table"
+        ],
+        "publics": [
+          "Adultes",
+          "Enfants - Adolescents"
+        ],
+        "site": "http://occessontt.fr",
+        "logo": "logos-associations/tPBe_z5LG-20260830T204900224Z.png",
+        "mis_a_jour": "2024-10-17"
+      },
+      {
+        "id": "NcSmF2avv",
+        "nom": "OLYMPIQUE CLUB CESSONNAIS VOLLEY BALL",
+        "activites": [
+          "volleyball"
+        ],
+        "publics": [
+          "Enfants - Adolescents"
+        ],
+        "site": "http://oc-cesson-volley.com/",
+        "logo": "logos-associations/NcSmF2avv-20241129T131520445Z.png",
+        "mis_a_jour": "2024-11-28"
+      },
+      {
+        "id": "Bsaq4i7LV",
+        "nom": "OLYMPIQUE CLUB CESSONNAIS YOGA",
+        "activites": [
+          "yoga"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Yoga",
+        "site": "https://www.occyogacesson.fr",
+        "mis_a_jour": "2024-11-23"
+      },
+      {
+        "id": "Cz8CbOXCp",
+        "nom": "OLYMPIQUE CLUB CYCLISTE CESSONNAIS",
+        "activites": [
+          "cyclisme"
+        ],
+        "publics": [
+          "Enfants - Adolescents"
+        ],
+        "presentation": "Ecole de cyclisme\nCyclisme",
+        "site": "https://www.facebook.com/OlympiqueClubCyclisteCessonnais",
+        "mis_a_jour": "2025-02-15"
+      },
+      {
+        "id": "8U51YZGGw",
+        "nom": "PRISE DE CONSCIENCE PAR LE MOUVEMENT (AU CENTRE DU MOUVEMENT)",
+        "activites": [
+          "bien-être"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Feldenkrais",
+        "mis_a_jour": "2025-11-03"
+      },
+      {
+        "id": "7J7bPmh-a",
+        "nom": "PROTECTION CIVILE D'ILLE-ET-VILAINE",
+        "activites": [
+          "secourisme"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Protection Civile, formation, premiers secours, PSC, GQS, PSE1, PSE2, PAE, BNSSA, DSA, Poste de secours, DPS, assistance, soutien aux populations, sauvetage, PCS, cadets, SNU, VSC, bénévolat, secourisme, EPI, maraudes",
+        "site": "https://ille-et-vilaine.protection-civile.org/",
+        "mis_a_jour": "2025-02-09"
+      },
+      {
+        "id": "YUuJ3M2Tw",
+        "nom": "ROTARY CLUB RENNES - SEVIGNE - TRISKEL",
+        "activites": [
+          "aide humanitaire, international"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "servir d'abord\nLes membres du Rotary sont convaincus que nous devons tous passer à l’action pour résoudre les problèmes les plus pressants dans le monde. Nos plus de 46 000 clubs travaillent ensemble pour :\n\nconstruire la paix\ncombattre les maladies\napporter l’eau potable, l’assainissement et l’hygiène\nsoigner les mères et leurs enfants\nsoutenir l’éducation\ndévelopper les économies locales\nprotéger l'environnement\nNous nous mettons au service des autres, et nous faisons la promotion de l’intégrité, de la compréhension mutuelle, de la bonne volonté et de la paix au travers de notre réseau de professionnels et de leaders.",
+        "logo": "logos-associations/YUuJ3M2Tw-20261106T143652484Z.png",
+        "mis_a_jour": "2025-01-17"
+      },
+      {
+        "id": "AQ28c4XiH",
+        "nom": "SCOUTS ET GUIDES DE FRANCE",
+        "activites": [
+          "autres activités"
+        ],
+        "publics": [
+          "Enfants - Adolescents"
+        ],
+        "presentation": "Activités récréatives et de loisirs",
+        "mis_a_jour": "2026-10-23"
+      },
+      {
+        "id": "aqR8JAlCa",
+        "nom": "SECOURISTES FRANCAIS CROIX BLANCHE DE CESSON-SEVIGNE",
+        "activites": [
+          "secourisme"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "site": "https://www.croixblanche.org",
+        "logo": "logos-associations/aqR8JAlCa-20261104T141359168Z.png",
+        "mis_a_jour": "2024-02-05"
+      },
+      {
+        "id": "hwpU_41-E",
+        "nom": "ZUMB ' ATTITUDE",
+        "activites": [
+          "zumba"
+        ],
+        "publics": [
+          "Adultes"
+        ],
+        "presentation": "Zumba",
+        "mis_a_jour": "2026-01-07"
+      }
+    ],
+    "publics": [
+      "Adultes",
+      "Enfants - Adolescents",
+      "Jeunes enfants (- 5 ans)"
+    ],
+    "annuaire": "https://cesson-sevigne.mademande.fr/annuaire-associations/ui/#/cessonsevigne/associations?villesHidden=true&quartiersHidden=true"
+  }
+}

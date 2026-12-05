@@ -23,11 +23,11 @@ import androidx.compose.ui.unit.dp
  * demandée à TMDB ni à OpenAgenda. Un aplat le temps qu'elle arrive, ou si elle ne vient pas.
  */
 @Composable
-fun ImageServeur(chemin: String, largeur: Dp, hauteur: Dp, charger: suspend (String) -> ByteArray?) {
+fun ImageServeur(chemin: String, largeur: Dp, hauteur: Dp, charger: suspend (String) -> ByteArray?, entiere: Boolean = false) {
     val image by produceState<ImageBitmap?>(null, chemin) {
         value = charger(chemin)?.let { o -> runCatching { BitmapFactory.decodeByteArray(o, 0, o.size)?.asImageBitmap() }.getOrNull() }
     }
     Box(Modifier.size(largeur, hauteur).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-        image?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(largeur, hauteur)) }
+        image?.let { Image(it, contentDescription = null, contentScale = if (entiere) ContentScale.Fit else ContentScale.Crop, modifier = Modifier.size(largeur, hauteur)) }
     }
 }
