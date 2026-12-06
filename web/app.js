@@ -788,13 +788,13 @@ async function carteAgenda() {
 
 async function carteMediatheque() {
   const f = await module("mediatheque");
-  if (!f) return absent("Médiathèque");
+  if (!f) return absent("Animations de la médiathèque");
   const fin = (x) => x.fin ? new Date(x.fin) : new Date(new Date(x.debut).getTime() + 3600000);
   const anim = f.donnees.animations
     .map((a) => ({ ...a, seances: a.seances.filter((x) => fin(x) > Date.now()) }))
     .filter((a) => a.seances.length).sort((a, b) => a.seances[0].debut.localeCompare(b.seances[0].debut)).slice(0, 8);
   const quand = (x) => `${majuscule(FMT_JOUR_COURT.format(new Date(x.debut)))} · ${heure(x.debut)}${x.fin ? "-" + heure(x.fin) : ""}`;
-  return carte("Médiathèque", el("div", {},
+  return carte("Animations de la médiathèque", el("div", {},
     el("p", {}, "Ateliers, lectures et rendez-vous de la médiathèque du Pont des Arts, sur inscription."),
     !anim.length && el("p", { classe: "vide" }, "Pas d'animation annoncée pour l'instant."),
     el("ul", { classe: "liste" }, anim.map((a) => el("li", { classe: "ligne film" },

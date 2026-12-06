@@ -51,7 +51,7 @@ fun CarteMediatheque(
     val uri = LocalUriHandler.current
     fun ouvrir(lien: String) { runCatching { uri.openUri(lien) } }
     val animations = (etat as? EtatModule.Disponible)?.fichier?.donnees?.let { prochainesAnimations(it, maintenant) }.orEmpty()
-    CarteDonnee("Médiathèque", Icons.Rounded.LocalLibrary, modifier, (etat as? EtatModule.Disponible)?.fraicheur, maintenant) {
+    CarteDonnee("Animations de la médiathèque", Icons.Rounded.LocalLibrary, modifier, (etat as? EtatModule.Disponible)?.fraicheur, maintenant) {
         val compact = LocalCompact.current
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!compact) Text("Ateliers, lectures et rendez-vous de la médiathèque du Pont des Arts, sur inscription : " +

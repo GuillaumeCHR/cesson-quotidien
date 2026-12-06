@@ -41,7 +41,7 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
 
 ## Nouveautés de la 0.8.12
 
-- **Médiathèque** (Sortir) : les ateliers, lectures et rendez-vous de la médiathèque du Pont des Arts, avec leur photo
+- **Animations de la médiathèque** (Sortir) : les ateliers, lectures et rendez-vous de la médiathèque du Pont des Arts, avec leur photo
   et un bouton Réserver vers la page d'inscription. L'agenda n'affiche plus ces rendez-vous en double.
 - **Sorties scolaires** (Écoles) : les spectacles, expositions et ateliers que le Pont des Arts propose aux classes,
   d'après les guides des médiations 2026-2027, avec un filtre par niveau et les guides en PDF.

@@ -261,7 +261,7 @@ private val HANDBALL = Tuile("handball", "Handball à la Glaz Arena", Icons.Roun
     CarteHandball(etat, favoris = favoris,
         basculerFavori = { id -> portee.launch { com.yogistudio.cesson.rappels.RappelsSpectacles.basculer(context, id) } })
 }
-private val MEDIATHEQUE = Tuile("mediatheque", "Médiathèque", Icons.Rounded.LocalLibrary) { app ->
+private val MEDIATHEQUE = Tuile("mediatheque", "Animations de la médiathèque", Icons.Rounded.LocalLibrary) { app ->
     val etat by remember(app) { app.depot.mediatheque() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteMediatheque(etat, image = { app.depot.image(it) })
 }
