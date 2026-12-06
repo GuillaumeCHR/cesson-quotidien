@@ -163,7 +163,7 @@ private fun EtapeDeplacements(app: CessonApp) {
         app.preferences.enregistrerDeplacements(if (mode in modes) modes - mode else modes + mode)
     }
     TitreEtape("Vos déplacements")
-    Text("Comment vous déplacez-vous ? Plusieurs choix possibles : l'accueil et l'onglet Bouger s'adaptent.",
+    Text("Comment vous déplacez-vous ? Plusieurs choix possibles : l'accueil et l'onglet Se déplacer s'adaptent.",
         style = MaterialTheme.typography.bodyLarge)
 
     ChoixDeplacement("En voiture", "Circulation, travaux et rues fermées, prix des carburants ou bornes de recharge, parc relais.",

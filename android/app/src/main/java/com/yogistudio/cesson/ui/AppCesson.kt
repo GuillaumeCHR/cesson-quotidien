@@ -88,7 +88,7 @@ private data class Onglet(
 
 private val ONGLETS = listOf(
     Onglet(RouteAujourdhui, RouteAujourdhui::class, "Aujourd'hui", Icons.Rounded.Today, ONGLET_ACCUEIL),
-    Onglet(RouteBouger, RouteBouger::class, "Bouger", Icons.Rounded.DirectionsBus, ONGLET_BOUGER),
+    Onglet(RouteBouger, RouteBouger::class, "Se déplacer", Icons.Rounded.DirectionsBus, ONGLET_BOUGER),
     Onglet(RouteSortir, RouteSortir::class, "Sortir", Icons.Rounded.Celebration, ONGLET_SORTIR),
     Onglet(RouteFamilles, RouteFamilles::class, "Écoles", Icons.Rounded.School, ONGLET_FAMILLES),
     Onglet(RouteEnvironnement, RouteEnvironnement::class, "Environnement", Icons.Rounded.Eco, ONGLET_ENVIRONNEMENT, court = "Env."),
@@ -157,10 +157,13 @@ fun AppCesson(app: CessonApp) {
         bottomBar = {
             if (onglet != null) BoxWithConstraints {
                 // Une seule taille de libellé pour les six onglets : la plus grande (12 sp au plus) qui fait tenir
-                // le plus long (« Aujourd'hui ») sur une ligne, selon la largeur de l'écran et la taille du texte.
+                // le plus long (« Se déplacer », « Aujourd'hui ») sur une ligne, selon la largeur de l'écran et la taille
+                // du texte. La NavigationBar laisse 8 dp entre deux onglets : on les retire, plus 2 dp de marge.
                 val style = MaterialTheme.typography.labelMedium
                 val mesure = rememberTextMeasurer()
-                val place = with(LocalDensity.current) { (maxWidth / ONGLETS.size - 4.dp).roundToPx() }
+                val place = with(LocalDensity.current) {
+                    ((maxWidth - 8.dp * (ONGLETS.size - 1)) / ONGLETS.size - 2.dp).roundToPx()
+                }
                 val taille = remember(place, style) {
                     generateSequence(12f) { it - 0.5f }.takeWhile { it >= 8f }.firstOrNull { t ->
                         ONGLETS.all { o -> mesure.measure(o.court, style.copy(fontSize = t.sp), maxLines = 1).size.width <= place }

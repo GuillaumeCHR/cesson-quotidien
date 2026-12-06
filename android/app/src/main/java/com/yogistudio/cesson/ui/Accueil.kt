@@ -227,7 +227,7 @@ private val ACTUS_VILLE = Tuile("actus_ville", "Actualités de la ville", Icons.
 // et la vigilance crues y restent par leurs bandeaux ; leurs cartes sont dans l'onglet Environnement.
 val ONGLET_ACCUEIL = OngletTuiles(ACCUEIL, "l'accueil",
     listOf(METEO, EPHEMERIDE, MON_ARRET, TRAINS, CIRCULATION, AIR, ACTUS_VILLE))
-val ONGLET_BOUGER = OngletTuiles("bouger", "l'onglet Bouger", listOf(VIASILVA, PARC_RELAIS, TRAINS, MON_ARRET, CIRCULATION, TRAVAUX, CARBURANTS, BORNES))
+val ONGLET_BOUGER = OngletTuiles("bouger", "l'onglet Se déplacer", listOf(VIASILVA, PARC_RELAIS, TRAINS, MON_ARRET, CIRCULATION, TRAVAUX, CARBURANTS, BORNES))
 private val AGENDA = Tuile("agenda", "Agenda", Icons.Rounded.Event) { app ->
     val etat by remember(app) { app.depot.agenda() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteAgenda(etat)

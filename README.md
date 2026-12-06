@@ -11,7 +11,7 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
 
 <p>
 <img src="docs/captures/1-aujourdhui.png" width="13%" alt="Aujourd'hui">
-<img src="docs/captures/2-bouger.png" width="13%" alt="Bouger">
+<img src="docs/captures/2-bouger.png" width="13%" alt="Se déplacer">
 <img src="docs/captures/3-sortir.png" width="13%" alt="Sortir : cinéma">
 <img src="docs/captures/4-saison.png" width="13%" alt="Sortir : saison culturelle">
 <img src="docs/captures/5-familles.png" width="13%" alt="Écoles">
@@ -23,7 +23,7 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
 
 - **Aujourd'hui** : météo et vigilance Météo-France, Vilaine et Vigicrues, prochains métros et bus, trains à la halte,
   circulation, éphéméride, collecte des déchets, équipements ouverts ou fermés, qualité de l'air et pollens, actualités de la ville.
-- **Bouger** : pôle ViaSilva, parc relais en temps réel, mon arrêt de bus, trains, circulation, travaux et rues fermées, carburants, bornes.
+- **Se déplacer** : pôle ViaSilva, parc relais en temps réel, mon arrêt de bus, trains, circulation, travaux et rues fermées, carburants, bornes.
 - **Sortir** : saison culturelle du Carré Sévigné et du Pont des Arts (vignettes, « Complet », billetterie), cinéma
   Le Sévigné (séances, VO ou VF, et fiche de chaque film : affiche, réalisateur, durée, résumé), agenda, équipements.
 - **Écoles** : menus de la cantine, vacances scolaires, infos du portail familles.
@@ -33,7 +33,7 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
 - **Notifications calculées sur le téléphone**, sans serveur de notification : collecte la veille, vigilance météo,
   pollens et pollution, passage du bus, **trains habituels** (retard de 5 min ou plus, suppression) et **spectacles
   favoris** (rappel la veille).
-- **Guide de démarrage** : vos déplacements (voiture, bus et métro, train) règlent l'accueil et l'onglet Bouger ;
+- **Guide de démarrage** : vos déplacements (voiture, bus et métro, train) règlent l'accueil et l'onglet Se déplacer ;
   cartes compactes ou détaillées ; cartes de l'accueil, de Sortir (et vos équipements) et d'Environnement (avec le rappel
   de collecte et les alertes) ; tous les onglets se réordonnent.
 

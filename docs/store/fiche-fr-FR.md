@@ -24,7 +24,7 @@ Aujourd'hui à Cesson
 • Qualité de l'air, pollens et épisodes de pollution, avec des alertes réglables.
 • Actualités de la ville.
 
-Bouger
+Se déplacer
 • Métro b et bus en temps réel, votre arrêt habituel et une alerte avant le passage.
 • Trains à Halte-Cesson, circulation sur la rocade est et dans Cesson.
 • Places libres au parc relais ViaSilva.
