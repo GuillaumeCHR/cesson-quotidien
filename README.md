@@ -25,8 +25,10 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
   circulation, éphéméride, collecte des déchets, équipements ouverts ou fermés, qualité de l'air et pollens, actualités de la ville.
 - **Se déplacer** : pôle ViaSilva, parc relais en temps réel, mon arrêt de bus, trains, circulation, travaux et rues fermées, carburants, bornes.
 - **Sortir** : saison culturelle du Carré Sévigné et du Pont des Arts (vignettes, « Complet », billetterie), cinéma
-  Le Sévigné (séances, VO ou VF, et fiche de chaque film : affiche, réalisateur, durée, résumé), agenda, équipements.
-- **Écoles** : menus de la cantine, vacances scolaires, infos du portail familles.
+  Le Sévigné (séances, VO ou VF, et fiche de chaque film : affiche, réalisateur, durée, résumé), agenda, animations de
+  la médiathèque (inscription sur Billetweb), équipements.
+- **Écoles** : menus de la cantine, vacances scolaires, infos du portail familles, sorties scolaires du Pont des Arts
+  (spectacles, expositions et ateliers proposés aux classes, de la maternelle au lycée).
 - **Environnement** : qualité de l'air, pollens, épisodes de pollution, Vilaine, usage et qualité de l'eau du
   robinet, collecte des déchets, déchetterie.
 - **Pratique** : signaler un problème à la ville (avec photo), pharmacies, urgences, défibrillateurs, accessibilité des lieux, urbanisme, démarches.
@@ -37,10 +39,12 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
   cartes compactes ou détaillées ; cartes de l'accueil, de Sortir (et vos équipements) et d'Environnement (avec le rappel
   de collecte et les alertes) ; tous les onglets se réordonnent.
 
-## Nouveautés de la 0.8.11
+## Nouveautés de la 0.8.12
 
-- **Saison culturelle** : le titre de chaque spectacle s'affiche en entier, la date et le genre au-dessus.
-- **Pratique** : nouvelle icône dans le menu.
+- **Médiathèque** (Sortir) : les ateliers, lectures et rendez-vous de la médiathèque du Pont des Arts, avec leur photo
+  et un bouton Réserver vers la page d'inscription. L'agenda n'affiche plus ces rendez-vous en double.
+- **Sorties scolaires** (Écoles) : les spectacles, expositions et ateliers que le Pont des Arts propose aux classes,
+  d'après les guides des médiations 2026-2027, avec un filtre par niveau et les guides en PDF.
 
 Toutes les versions : [notes de version](https://github.com/GuillaumeCHR/cesson-quotidien/releases).
 
