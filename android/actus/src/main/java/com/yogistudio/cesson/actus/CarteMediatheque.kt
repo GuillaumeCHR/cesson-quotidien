@@ -1,0 +1,98 @@
+package com.yogistudio.cesson.actus
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.LocalLibrary
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.yogistudio.cesson.core.donnees.EtatModule
+import com.yogistudio.cesson.core.ui.CarteDonnee
+import com.yogistudio.cesson.core.ui.LocalCompact
+import com.yogistudio.cesson.core.ui.Pastille
+import com.yogistudio.cesson.core.ui.TexteBientot
+import com.yogistudio.cesson.core.ui.Ton
+import com.yogistudio.cesson.core.ui.rememberMaintenant
+
+private const val ANIMATIONS_COMPACT = 3
+private const val ANIMATIONS_DETAILLE = 8
+private val TAILLE_VIGNETTE = 64.dp
+private val TAILLE_VIGNETTE_COMPACTE = 48.dp
+
+/**
+ * Animations de la médiathèque du Pont des Arts (ateliers, lectures, heures du conte), publiées sur Billetweb : la
+ * vignette, la prochaine séance, le titre et, en détaillé, la présentation et les séances suivantes. Le bouton
+ * Réserver ouvre sa page Billetweb.
+ */
+@Composable
+fun CarteMediatheque(
+    etat: EtatModule<DonneesMediatheque>,
+    modifier: Modifier = Modifier,
+    image: suspend (String) -> ByteArray? = { null },
+) {
+    val maintenant = rememberMaintenant()
+    val uri = LocalUriHandler.current
+    fun ouvrir(lien: String) { runCatching { uri.openUri(lien) } }
+    val animations = (etat as? EtatModule.Disponible)?.fichier?.donnees?.let { prochainesAnimations(it, maintenant) }.orEmpty()
+    CarteDonnee("Médiathèque", Icons.Rounded.LocalLibrary, modifier, (etat as? EtatModule.Disponible)?.fraicheur, maintenant) {
+        val compact = LocalCompact.current
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!compact) Text("Ateliers, lectures et rendez-vous de la médiathèque du Pont des Arts, sur inscription : " +
+                "Réserver ouvre la page de l'animation sur Billetweb.", style = MaterialTheme.typography.bodyMedium)
+            if (animations.isEmpty()) TexteBientot("Pas d'animation annoncée pour l'instant.")
+            animations.take(if (compact) ANIMATIONS_COMPACT else ANIMATIONS_DETAILLE).forEach { a ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    a.vignette?.let {
+                        val taille = if (compact) TAILLE_VIGNETTE_COMPACTE else TAILLE_VIGNETTE
+                        ImageServeur(it, taille, taille, image)
+                        Spacer(Modifier.width(12.dp))
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(libelleSeance(a.seances.first()), style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary)
+                        Text(a.titre, style = MaterialTheme.typography.titleSmall,
+                            maxLines = if (compact) 2 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+                        if (!compact) {
+                            a.description?.let {
+                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 3, overflow = TextOverflow.Ellipsis)
+                            }
+                            autresSeances(a)?.let {
+                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (a.motsCles.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                a.motsCles.take(2).forEach { Pastille(it.replaceFirstChar { c -> c.uppercase() }, Ton.INFO) }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    FilledTonalButton(onClick = { ouvrir(a.lien) }, contentPadding = PaddingValues(horizontal = 12.dp)) {
+                        Text("Réserver")
+                    }
+                }
+            }
+            TextButton(onClick = { ouvrir(URL_ANIMATIONS_MEDIATHEQUE) }) {
+                Text("Toutes les animations")
+                Spacer(Modifier.width(6.dp))
+                Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+            }
+        }
+    }
+}

@@ -8,8 +8,8 @@ PATH=/usr/bin:/bin
 # Quotidien, 6h05 : hauteur de la Vilaine (carte informative ; les alertes viendront de Vigicrues)
 5 6 * * *     cd $CESSON && .venv/bin/python -m cesson collecter vilaine --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
 
-# Quotidien, 0h05 : horaires des équipements (14 jours) et prochaines collectes de déchets (8 semaines), depuis saisie/
-5 0 * * *     cd $CESSON && .venv/bin/python -m cesson collecter equipements collecte --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
+# Quotidien, 0h05 : horaires des équipements (14 jours), prochaines collectes de déchets (8 semaines) et médiations scolaires, depuis saisie/
+5 0 * * *     cd $CESSON && .venv/bin/python -m cesson collecter equipements collecte mediations --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
 
 # Quotidien, 2h40 : lignes STAR qui desservent Cesson. Après la publication du GTFS STAR (vers 23h30) et
 # surtout après la remise à zéro du quota commun de data.explore.star.fr (0h00 UTC, soit 1h ou 2h à Paris) :
@@ -83,6 +83,9 @@ PATH=/usr/bin:/bin
 15 3 * * 1    cd $CESSON && .venv/bin/python -m cesson collecter defibrillateurs bornes --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
 # Hebdomadaire, lundi 3h20 : accessibilité des lieux recevant du public (acceslibre, clé dans /srv/cesson/secrets/acceslibre.env)
 20 3 * * 1    cd $CESSON && .venv/bin/python -m cesson collecter accessibilite --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
+# Une fois par jour (7h20) : animations de la médiathèque du Pont des Arts (Billetweb, quelques pages)
+20 7 * * * cd $CESSON && .venv/bin/python -m cesson collecter mediatheque --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
+
 # Hebdomadaire, lundi 3h25 : annuaire des associations (Ville de Cesson-Sévigné, sans les coordonnées des contacts)
 25 3 * * 1    cd $CESSON && .venv/bin/python -m cesson collecter associations --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
 40 6,12,18 * * * cd $CESSON && .venv/bin/python -m cesson collecter familles --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1

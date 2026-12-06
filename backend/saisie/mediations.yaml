@@ -1,0 +1,472 @@
+# Médiations scolaires du Pont des Arts : ce que la Ville propose aux classes, de la maternelle au lycée.
+#
+# Source : les quatre « Guides des médiations » 2026-2027 de la Ville (PDF Canva, liés depuis la page
+# « Les médiations »). Recopiés à la main : les PDF n'ont pas de structure lisible (le récapitulatif est une image)
+# et ne paraissent qu'une fois par an, en juillet.
+#
+# Chaque date a été vérifiée contre son jour de semaine (« jeudi 4 février » = 2027-02-04, un jeudi) et contre la
+# saison culturelle de l'agenda. Écartés : les parcours « Oxmo Puccino » et « Backlash », restés du guide 2025-2026
+# (dates de 2025, spectacles absents de la saison). Quand le guide se contredit ou date mal, « a_confirmer » le dit.
+#
+# Nouveaux guides chaque été : remplacer « guides », « rendez_vous », « annee » et « verifie_le ».
+#
+# Champs d'un rendez-vous :
+#   id, titre, type (Spectacle, Exposition, Atelier, Parcours croisé, Accueil mutualisé, Semaine thématique),
+#   entite (Spectacle vivant, Médiathèque, Galerie Pictura, École des arts), niveaux (maternelle, elementaire,
+#   college, lycee), classes (en clair), du / au (période ; au = du pour un jour), seances (jours précis, facultatif),
+#   horaires, precision (quand la date est vague : « mi-novembre »), sans_date (aucune date dans le guide), lieu,
+#   par (compagnie, artiste), genre, tarif, note, a_confirmer (texte).
+
+mediations:
+  annee: 2026-2027
+  verifie_le: 2026-12-06
+  page: https://www.ville-cesson-sevigne.fr/les-mediations/
+  inscriptions: >-
+    Les classes s'inscrivent auprès du Pont des Arts, de fin juin à mi-septembre (fiche de vœux pour les
+    spectacles), puis tout au long de l'année pour les visites de la Galerie Pictura et de la médiathèque.
+  guides:
+    - niveau: maternelle
+      lien: https://www.ville-cesson-sevigne.fr/wp-content/uploads/2026/07/Guide-des-mediations-maternelle-26-27.pdf
+    - niveau: elementaire
+      lien: https://www.ville-cesson-sevigne.fr/wp-content/uploads/2026/07/Guide-des-mediations-elementaires-26-27.pdf
+    - niveau: college
+      lien: https://www.ville-cesson-sevigne.fr/wp-content/uploads/2026/07/Guide-des-mediations-college-26-27.pdf
+    - niveau: lycee
+      lien: https://www.ville-cesson-sevigne.fr/wp-content/uploads/2026/07/Guide-des-mediations-lycee-26-27.pdf
+
+  rendez_vous:
+    # --- Galerie Pictura : quatre expositions, thème de l'année « le pep's » ; visites mardi à vendredi ---
+    - id: expo-elsa-tomkowiak
+      titre: Elsa Tomkowiak, Embrasement
+      type: Exposition
+      entite: Galerie Pictura
+      niveaux: [maternelle, elementaire, college, lycee]
+      classes: Tous niveaux
+      du: 2026-09-09
+      au: 2026-10-16
+      lieu: Galerie Pictura
+      tarif: Gratuit
+    - id: accueil-elsa-tomkowiak
+      titre: Elsa Tomkowiak et Colorama
+      type: Accueil mutualisé
+      entite: Galerie Pictura
+      niveaux: [maternelle]
+      classes: Maternelle (8 créneaux)
+      du: 2026-09-24
+      au: 2026-10-15
+      seances: [2026-09-24, 2026-10-01, 2026-10-08, 2026-10-15]
+      lieu: Galerie Pictura et médiathèque
+      tarif: Gratuit
+      note: Visite de l'exposition et lectures à la médiathèque, la classe partagée en deux groupes (1 h).
+    - id: expo-clementine-carsberg
+      titre: Clémentine Carsberg
+      type: Exposition
+      entite: Galerie Pictura
+      niveaux: [maternelle, elementaire, college, lycee]
+      classes: Tous niveaux
+      du: 2026-11-04
+      au: 2026-12-17
+      lieu: Galerie Pictura
+      tarif: Gratuit
+    - id: accueil-clementine-carsberg
+      titre: Clémentine Carsberg, visite et lectures
+      type: Accueil mutualisé
+      entite: Galerie Pictura
+      niveaux: [maternelle]
+      classes: Maternelle (8 créneaux)
+      du: 2026-11-12
+      au: 2026-12-03
+      seances: [2026-11-12, 2026-11-19, 2026-11-26, 2026-12-03]
+      horaires: 9h15 ou 10h30
+      lieu: Galerie Pictura et médiathèque
+      tarif: Gratuit
+    - id: expo-julie-c-fortier
+      titre: Julie C. Fortier
+      type: Exposition
+      entite: Galerie Pictura
+      niveaux: [maternelle, elementaire, college, lycee]
+      classes: Tous niveaux
+      du: 2027-01-06
+      au: 2027-02-13
+      lieu: Galerie Pictura
+      tarif: Gratuit
+      a_confirmer: Dates du récapitulatif du guide (« du janvier au février » dans le corps du texte).
+    - id: accueil-julie-c-fortier
+      titre: Julie C. Fortier et le Prix mômes
+      type: Accueil mutualisé
+      entite: Galerie Pictura
+      niveaux: [maternelle]
+      classes: Maternelle (10 créneaux)
+      du: 2027-01-14
+      au: 2027-02-11
+      seances: [2027-01-14, 2027-01-21, 2027-01-28, 2027-02-04, 2027-02-11]
+      horaires: 9h15 ou 10h30
+      lieu: Galerie Pictura et médiathèque
+      tarif: Gratuit
+      note: Visite de l'exposition et lecture des albums du Prix mômes.
+    - id: expo-thibault-laget-ro
+      titre: Thibault Laget-Ro
+      type: Exposition
+      entite: Galerie Pictura
+      niveaux: [maternelle, elementaire, college, lycee]
+      classes: Tous niveaux
+      du: 2027-03-10
+      au: 2027-04-15
+      lieu: Galerie Pictura
+      tarif: Gratuit
+    - id: accueil-thibault-laget-ro
+      titre: Thibault Laget-Ro et les albums d'Élo
+      type: Accueil mutualisé
+      entite: Galerie Pictura
+      niveaux: [maternelle]
+      classes: Maternelle (6 créneaux)
+      du: 2027-04-01
+      au: 2027-04-15
+      seances: [2027-04-01, 2027-04-08, 2027-04-15]
+      horaires: 9h15 ou 10h30
+      lieu: Galerie Pictura et médiathèque
+      tarif: Gratuit
+
+    # --- Spectacle vivant : séances scolaires (6 € par élève) et soirées de la saison ouvertes aux classes ---
+    - id: viva
+      titre: VIVA !
+      type: Spectacle
+      genre: Théâtre d'objets
+      par: La Loquace Compagnie
+      entite: Spectacle vivant
+      niveaux: [lycee]
+      classes: À partir de la 2de
+      du: 2026-10-08
+      au: 2026-10-08
+      horaires: 14h
+      lieu: Auditorium du Pont des Arts
+    - id: angelique-kidjo
+      titre: Angélique Kidjo
+      type: Spectacle
+      genre: Concert, avec Jazz à l'Ouest
+      entite: Spectacle vivant
+      niveaux: [college, lycee]
+      classes: Une classe, à partir de la 6e
+      du: 2026-11-05
+      au: 2026-11-05
+      horaires: 20h
+      lieu: Carré Sévigné
+    - id: atelier-velo-acrobatique
+      titre: Vélo acrobatique
+      type: Atelier
+      par: Mathieu Despoisses, Cie L'Avant-Courrier
+      entite: Spectacle vivant
+      niveaux: [college]
+      classes: 4e ou 3e (2 classes)
+      du: 2026-11-09
+      au: 2026-11-20
+      precision: Mi-novembre
+      lieu: À définir
+      tarif: 3 € par élève
+    - id: ka-in
+      titre: KA-IN
+      type: Spectacle
+      genre: Cirque dansé
+      par: Groupe acrobatique de Tanger, mise en scène Raphaëlle Boitel
+      entite: Spectacle vivant
+      niveaux: [college, lycee]
+      classes: Une classe, à partir de la 6e
+      du: 2026-11-26
+      au: 2026-11-26
+      horaires: 20h
+      lieu: Carré Sévigné
+    - id: apres-midi-d-un-foehn
+      titre: L'Après-midi d'un foehn version 1
+      type: Spectacle
+      genre: Manipulation de matières, danse
+      par: Cie Non Nova, Phia Ménard
+      entite: Spectacle vivant
+      niveaux: [elementaire]
+      classes: CP, CE1, CE2
+      du: 2026-12-03
+      au: 2026-12-04
+      seances: [2026-12-03, 2026-12-04]
+      horaires: 9h, 10h30 et 14h
+      lieu: Auditorium du Pont des Arts
+      tarif: 6 € par élève
+    - id: abolition-des-privileges
+      titre: L'Abolition des privilèges
+      type: Spectacle
+      genre: Théâtre
+      par: Compagnie Le Royal Velours
+      entite: Spectacle vivant
+      niveaux: [lycee]
+      classes: À partir de la 2de
+      du: 2026-12-08
+      au: 2026-12-08
+      horaires: 14h
+      lieu: Carré Sévigné
+    - id: atelier-abolition-des-privileges
+      titre: Atelier théâtre autour de L'Abolition des privilèges
+      type: Atelier
+      entite: Spectacle vivant
+      niveaux: [lycee]
+      classes: 2de, 1re, terminale (2 classes)
+      du: 2026-12-09
+      au: 2026-12-09
+      horaires: Le matin (2 h)
+      lieu: Au lycée
+      tarif: 3 € par élève
+      note: Prise de parole en public, avec un comédien du spectacle, le lendemain de la représentation.
+    - id: parcours-foehn
+      titre: Créer son personnage après L'Après-midi d'un foehn
+      type: Parcours croisé
+      entite: Médiathèque
+      niveaux: [elementaire]
+      classes: CE1 (4 classes)
+      du: 2026-12-10
+      au: 2026-12-17
+      seances: [2026-12-10, 2026-12-17]
+      horaires: 1 h 30
+      lieu: Médiathèque
+      tarif: Gratuit
+      note: Après le spectacle des 3 et 4 décembre, un atelier avec des matériaux de recyclage.
+    - id: maldonne
+      titre: Maldonne
+      type: Spectacle
+      genre: Danse
+      par: Compagnie Leïla Ka
+      entite: Spectacle vivant
+      niveaux: [college, lycee]
+      classes: Une classe, à partir de la 3e
+      du: 2026-12-16
+      au: 2026-12-16
+      horaires: 20h
+      lieu: Carré Sévigné
+    - id: article-353
+      titre: Article 353 du code pénal
+      type: Spectacle
+      genre: Théâtre
+      par: Mise en scène Emmanuel Noblet, d'après Tanguy Viel
+      entite: Spectacle vivant
+      niveaux: [college, lycee]
+      classes: Une classe, à partir de la 3e
+      du: 2027-01-22
+      au: 2027-01-22
+      horaires: 20h
+      lieu: Carré Sévigné
+    - id: basarkus
+      titre: La Fabuleuse Histoire de Basarkus
+      type: Spectacle
+      genre: Cirque, danse
+      par: Cie Lamento
+      entite: Spectacle vivant
+      niveaux: [maternelle, elementaire]
+      classes: De la PS au CM2
+      du: 2027-02-04
+      au: 2027-02-04
+      horaires: 10h et 14h30
+      lieu: Auditorium du Pont des Arts
+      tarif: 6 € par élève
+      note: Du CE2 au CM2, une visite de la Galerie Pictura le même jour.
+    - id: d-autres-familles
+      titre: D'autres familles que la mienne
+      type: Spectacle
+      genre: Théâtre
+      par: Compagnie Hippolyte a mal au cœur
+      entite: Spectacle vivant
+      niveaux: [college, lycee]
+      classes: Deux classes, à partir de la 3e
+      du: 2027-02-18
+      au: 2027-02-18
+      horaires: 20h
+      lieu: Carré Sévigné
+    - id: atelier-sous-la-neige
+      titre: Atelier danse avant Sous la neige
+      type: Atelier
+      entite: Spectacle vivant
+      niveaux: [maternelle]
+      classes: MS, GS
+      du: 2027-03-08
+      au: 2027-03-11
+      seances: [2027-03-08, 2027-03-10, 2027-03-11]
+      horaires: Lundi, mercredi ou jeudi après-midi
+      lieu: À l'école
+      tarif: Gratuit
+      note: Une chorégraphie collective à partir de cartes imagées, pour préparer la venue au spectacle.
+    - id: sous-la-neige
+      titre: Sous la neige
+      type: Spectacle
+      genre: Danse
+      par: Cie Les Bestioles
+      entite: Spectacle vivant
+      niveaux: [maternelle]
+      classes: Crèches, RPE, PS, MS, GS
+      du: 2027-03-11
+      au: 2027-03-12
+      seances: [2027-03-11, 2027-03-12]
+      horaires: 9h et 10h30
+      lieu: Auditorium du Pont des Arts
+      tarif: 6 € par élève
+    - id: made-in-france
+      titre: Made in France
+      type: Spectacle
+      genre: Théâtre
+      par: Samuel Valensi et Paul-Éloi Forget
+      entite: Spectacle vivant
+      niveaux: [college, lycee]
+      classes: Deux classes, à partir de la 3e
+      du: 2027-03-18
+      au: 2027-03-18
+      horaires: 20h
+      lieu: Carré Sévigné
+    - id: chevaleresses
+      titre: Chevaleresses
+      type: Spectacle
+      genre: Théâtre
+      par: Cie Francine & Joséphine, Nolwenn Le Doth
+      entite: Spectacle vivant
+      niveaux: [lycee]
+      classes: Une classe, à partir de la 2de
+      du: 2027-03-23
+      au: 2027-03-23
+      horaires: 20h
+      lieu: Carré Sévigné
+    - id: piers-faccini
+      titre: Piers Faccini
+      type: Spectacle
+      genre: Concert
+      entite: Spectacle vivant
+      niveaux: [college, lycee]
+      classes: Une classe, à partir de la 6e
+      du: 2027-04-01
+      au: 2027-04-01
+      horaires: 20h
+      lieu: Carré Sévigné
+    - id: il-ne-m-est-jamais-rien-arrive
+      titre: Il ne m'est jamais rien arrivé
+      type: Spectacle
+      genre: Théâtre
+      par: Vincent Dedienne
+      entite: Spectacle vivant
+      niveaux: [lycee]
+      classes: Une classe de terminale
+      du: 2027-05-19
+      au: 2027-05-19
+      horaires: 20h
+      lieu: Carré Sévigné
+    - id: parcours-la-lampe
+      titre: Écrire des contes avant La Lampe
+      type: Parcours croisé
+      entite: Médiathèque
+      niveaux: [college]
+      classes: 6e
+      du: 2027-05-17
+      au: 2027-05-28
+      precision: Semaine 20 ou 21
+      horaires: 1 h 45
+      lieu: Médiathèque
+      tarif: Gratuit
+      note: Les versions de la lampe d'Aladdin, puis un atelier d'écriture de contes.
+    - id: la-lampe
+      titre: La Lampe
+      type: Spectacle
+      genre: Théâtre musical
+      par: Collectif Ubique
+      entite: Spectacle vivant
+      niveaux: [college]
+      classes: 6e et 5e
+      du: 2027-06-01
+      au: 2027-06-01
+      horaires: 14h, suivi d'un bord de scène
+      lieu: Carré Sévigné
+    - id: atelier-bajour
+      titre: Atelier théâtre avec la compagnie Bajour
+      type: Atelier
+      entite: Spectacle vivant
+      niveaux: [lycee]
+      classes: Une classe, avec un groupe de seniors
+      du: 2027-01-04
+      au: 2027-06-30
+      precision: Premier semestre 2027
+      lieu: À définir
+      tarif: 3 € par élève
+      note: Écrire et jouer de courts récits inspirés de contes connus des deux générations.
+
+    # --- Médiathèque : expositions, rencontres ; inscriptions en septembre sur Billetweb ---
+    - id: expo-abecedaire
+      titre: L'Abécédaire dans le livre d'artiste
+      type: Exposition
+      entite: Médiathèque
+      niveaux: [elementaire]
+      classes: CM1, CM2 (10 créneaux)
+      du: 2026-11-07
+      au: 2026-12-19
+      seances: [2026-11-13, 2026-11-20, 2026-11-27, 2026-12-04, 2026-12-11]
+      lieu: Médiathèque
+      tarif: Gratuit
+      note: Deux séances, la découverte de l'exposition puis la création d'un livre unique.
+    - id: atelier-anne-montel
+      titre: Dans l'atelier d'Anne Montel
+      type: Exposition
+      entite: Médiathèque
+      niveaux: [elementaire, college]
+      classes: CM2, 6e
+      du: 2027-01-12
+      au: 2027-02-13
+      lieu: Médiathèque
+      tarif: Gratuit
+      note: Les étapes de création d'une bande dessinée, et une rencontre avec l'autrice.
+    - id: univers-d-elo
+      titre: Dans l'univers d'Élo
+      type: Exposition
+      entite: Médiathèque
+      niveaux: [maternelle]
+      classes: PS, MS, GS ; rencontre avec Lætitia Le Saux pour les GS
+      du: 2027-03-10
+      au: 2027-04-04
+      lieu: Médiathèque
+      tarif: Gratuit
+      a_confirmer: >-
+        Le guide annonce la visite le vendredi 20 mars et la rencontre le vendredi 3 avril, des samedis en 2027.
+    - id: semaine-presse
+      titre: Semaine de la presse et des médias
+      type: Semaine thématique
+      entite: Médiathèque
+      niveaux: [college, lycee]
+      classes: Collège et lycée
+      du: 2027-03-22
+      au: 2027-03-27
+      lieu: Médiathèque
+      tarif: Gratuit
+    - id: jacominus-gainsborough
+      titre: Les Riches Heures de Jacominus Gainsborough
+      type: Exposition
+      par: Rébecca Dautremer
+      entite: Médiathèque
+      niveaux: [elementaire]
+      classes: CE (14 créneaux)
+      sans_date: true
+      du: 2026-09-01
+      au: 2027-07-03
+      lieu: Médiathèque
+      tarif: Gratuit
+      note: Gouaches et dessins originaux du livre, dont sept très grands formats.
+
+    # --- École des arts ---
+    - id: ateliers-arts-plastiques
+      titre: Ateliers d'arts plastiques des portes ouvertes
+      type: Atelier
+      entite: École des arts
+      niveaux: [maternelle, elementaire, college, lycee]
+      classes: Sur inscription
+      du: 2027-05-18
+      au: 2027-05-22
+      lieu: École des arts
+      a_confirmer: Le 18 mai 2027 est un mardi et le 22 un samedi ; les dates viennent peut-être du guide précédent.
+    - id: semaine-des-arts
+      titre: Semaine des arts
+      type: Atelier
+      entite: École des arts
+      niveaux: [elementaire]
+      classes: CP, CE1 (une journée par école)
+      du: 2027-06-28
+      au: 2027-07-02
+      precision: Dernière semaine de l'année scolaire
+      lieu: École des arts
+      note: Musique, danse et arts plastiques avec les professeurs, et une restitution en fin de journée.

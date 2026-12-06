@@ -48,7 +48,7 @@ private const val JOURS_REPLIES = 4
  * groupés par jour. Un appui ouvre l'événement chez son éditeur (billetterie, inscription).
  */
 @Composable
-fun CarteAgenda(etat: EtatModule<DonneesAgenda>, modifier: Modifier = Modifier) {
+fun CarteAgenda(etat: EtatModule<DonneesAgenda>, modifier: Modifier = Modifier, animations: List<Animation> = emptyList()) {
     val maintenant = rememberMaintenant()
     val aujourdhui = maintenant.atZone(FuseauCesson).toLocalDate()
     var theme by rememberSaveable { mutableStateOf<String?>(null) }
@@ -60,7 +60,7 @@ fun CarteAgenda(etat: EtatModule<DonneesAgenda>, modifier: Modifier = Modifier) 
         is EtatModule.Disponible -> {
             val d = etat.fichier.donnees
             val filtres = FILTRES_AGENDA.filter { (id, _) -> id == null || d.evenements.any { !it.saison && it.famille == id } }
-            val jours = agendaParJour(d, theme, aujourdhui)
+            val jours = agendaParJour(d, theme, aujourdhui, animations)
             CarteDonnee("Agenda", Icons.Rounded.Event, modifier, etat.fraicheur, maintenant) {
                 // Compact : les 4 prochains événements, une ligne chacun (jour, titre) ; ni filtres, ni lieux, ni conditions.
                 val compact = LocalCompact.current

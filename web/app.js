@@ -758,16 +758,56 @@ async function carteSaison() {
         e.vignette && e.credit_photo && el("div", { classe: "doux petit" }, `Photo ${e.credit_photo}`)))))), f);
 }
 
+const cleTitre = (t) => t.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+// Un événement de l'agenda qui reprend une animation Billetweb : à la médiathèque, un jour de séance, l'un des titres
+// commençant par l'autre (« Atelier d'écriture » pour « Atelier d'écriture créative »).
+function estAnimationMediatheque(e, animations) {
+  if (e.famille !== "mediatheque" && !/médiathèque/i.test(e.lieu ?? "")) return false;
+  const titre = cleTitre(e.titre);
+  return !!titre && animations.some((a) => {
+    const autre = cleTitre(a.titre);
+    return (autre.startsWith(titre) || titre.startsWith(autre))
+      && a.seances.some((x) => { const j = jourCesson(x.debut); return j >= e.du && j <= e.au; });
+  });
+}
+
 async function carteAgenda() {
   const f = await module("agenda");
   if (!f) return absent("Agenda");
-  // Les matchs du club de handball ont leur carte.
-  const ev = f.donnees.evenements.filter((e) => !e.saison && !/^Cesson Rennes Métropole Handball/i.test(e.titre) && e.au >= isoJour()).slice(0, 10);
+  // Les matchs du club de handball et les animations de la médiathèque (Billetweb) ont leur carte.
+  const animations = (await module("mediatheque"))?.donnees.animations ?? [];
+  const ev = f.donnees.evenements.filter((e) => !e.saison && !/^Cesson Rennes Métropole Handball/i.test(e.titre)
+    && !estAnimationMediatheque(e, animations) && e.au >= isoJour()).slice(0, 10);
   return carte("Agenda", el("ul", { classe: "liste" }, ev.map((e) => el("li", {},
     el("div", { classe: "doux petit" }, e.du === e.au ? majuscule(FMT_JOUR_COURT.format(jourCalendaire(e.du)))
       : `Du ${FMT_JOUR_COURT.format(jourCalendaire(e.du))} au ${FMT_JOUR_COURT.format(jourCalendaire(e.au))}`),
     el("strong", {}, lien(e.lien, e.titre)),
     el("div", { classe: "doux petit" }, [e.horaires, e.lieu].filter(Boolean).join(" · "))))), f);
+}
+
+async function carteMediatheque() {
+  const f = await module("mediatheque");
+  if (!f) return absent("Médiathèque");
+  const fin = (x) => x.fin ? new Date(x.fin) : new Date(new Date(x.debut).getTime() + 3600000);
+  const anim = f.donnees.animations
+    .map((a) => ({ ...a, seances: a.seances.filter((x) => fin(x) > Date.now()) }))
+    .filter((a) => a.seances.length).sort((a, b) => a.seances[0].debut.localeCompare(b.seances[0].debut)).slice(0, 8);
+  const quand = (x) => `${majuscule(FMT_JOUR_COURT.format(new Date(x.debut)))} · ${heure(x.debut)}${x.fin ? "-" + heure(x.fin) : ""}`;
+  return carte("Médiathèque", el("div", {},
+    el("p", {}, "Ateliers, lectures et rendez-vous de la médiathèque du Pont des Arts, sur inscription."),
+    !anim.length && el("p", { classe: "vide" }, "Pas d'animation annoncée pour l'instant."),
+    el("ul", { classe: "liste" }, anim.map((a) => el("li", { classe: "ligne film" },
+      a.vignette && /^animations\/\d+\.jpg$/.test(a.vignette)
+        ? el("img", { classe: "vignette", src: DONNEES + a.vignette, alt: "", loading: "lazy", width: 56, height: 56 }) : null,
+      el("div", { classe: "etire" },
+        el("div", { classe: "doux" }, quand(a.seances[0])),
+        el("strong", {}, a.titre),
+        a.description && el("div", { classe: "doux petit" }, a.description),
+        a.seances.length > 1 && el("div", { classe: "doux petit" },
+          "Aussi le " + a.seances.slice(1, 4).map((x) => FMT_JOUR_COURT.format(new Date(x.debut))).join(", le "))),
+      /^https:\/\/www\.billetweb\.fr\//.test(a.lien) && lien(a.lien, "Réserver", "bouton plein")))),
+    lien("https://www.billetweb.fr/pro/nos-rdvs", "Toutes les animations", "bouton")), f);
 }
 
 async function carteHandball() {
@@ -993,6 +1033,63 @@ function cartePortailFamilles() {
     el("p", {}, "Inscriptions à la cantine, au périscolaire et à l'accueil de loisirs, réservations et factures : tout se fait sur le portail de la ville, avec votre compte."),
     lien("https://portail-familles.ville-cesson-sevigne.fr/", "Ouvrir le portail familles", "bouton plein"),
     el("ul", { classe: "liste" }, LIENS.map(([nom, url]) => el("li", {}, lien(url, nom))))));
+}
+
+// Sorties scolaires : médiations du Pont des Arts recopiées des guides de l'année (backend/saisie/mediations.yaml).
+const NIVEAUX_SCOLAIRES = [["maternelle", "Maternelle"], ["elementaire", "Élémentaire"], ["college", "Collège"], ["lycee", "Lycée"]];
+
+// Toujours rapporté à l'ouverture, la liste étant triée par date d'ouverture.
+const courtMediation = (iso) => FMT_JOUR_MOIS.format(jourCalendaire(iso));
+function quandMediation(r) {
+  if (r.sans_date) return "Dates à préciser";
+  if (r.precision) return r.precision;
+  if (r.du === r.au) return majuscule(FMT_JOUR_COURT.format(jourCalendaire(r.du)));
+  if (r.du.slice(0, 7) === r.au.slice(0, 7)) return `Du ${Number(r.du.slice(8))} au ${courtMediation(r.au)}`;
+  return `Du ${courtMediation(r.du)} au ${courtMediation(r.au)}`;
+}
+
+// Séances encore à venir d'un rendez-vous sur plusieurs jours : « Séances les 10 et 17 déc. ».
+function seancesMediation(r, auj) {
+  const l = r.du === r.au ? [] : (r.seances ?? []).filter((x) => x >= auj);
+  if (!l.length) return null;
+  if (l.length === 1) return `Séance le ${FMT_JOUR_COURT.format(jourCalendaire(l[0]))}`;
+  const t = l.map((x, i) => i < l.length - 1 && l[i + 1].slice(0, 7) === x.slice(0, 7) ? String(Number(x.slice(8))) : courtMediation(x));
+  return `Séances les ${t.slice(0, -1).join(", ")} et ${t.at(-1)}`;
+}
+
+async function carteMediations() {
+  const f = await module("mediations");
+  if (!f) return absent("Sorties scolaires");
+  const d = f.donnees;
+  const auj = isoJour();
+  const liste = el("ul", { classe: "liste" });
+  const afficher = (niveau) => {
+    const rdv = d.rendez_vous.filter((r) => r.au >= auj && (!niveau || r.niveaux.includes(niveau)));
+    liste.replaceChildren(...(rdv.length ? rdv.map((r) => el("li", {},
+      el("div", { classe: "doux" }, quandMediation(r)),
+      el("strong", {}, r.titre),
+      [r.genre, r.par].some(Boolean) && el("div", { classe: "petit" }, [r.genre, r.par].filter(Boolean).join(" · ")),
+      seancesMediation(r, auj) && el("div", { classe: "petit" }, seancesMediation(r, auj)),
+      el("div", { classe: "pastilles" }, pastille(r.type, "info"), r.a_confirmer && pastille("À confirmer", "neutre"),
+        el("span", { classe: "petit" }, r.classes)),
+      [r.lieu, r.horaires, r.tarif].some(Boolean) && el("div", { classe: "doux petit" }, [r.lieu, r.horaires, r.tarif].filter(Boolean).join(" · ")),
+      r.note && el("div", { classe: "doux petit" }, r.note),
+      r.a_confirmer && el("div", { classe: "doux petit" }, el("em", {}, r.a_confirmer))))
+      : [el("li", { classe: "vide" }, "Plus de rendez-vous annoncé cette année.")]));
+    for (const b of puces.children) b.setAttribute("aria-pressed", String((b.dataset.cle || null) === niveau));
+  };
+  const puces = el("div", { classe: "puces", role: "group" },
+    [["", "Tous"], ...NIVEAUX_SCOLAIRES].map(([cle, nom]) =>
+      el("button", { type: "button", "data-cle": cle, onclick: () => afficher(cle || null) }, nom)));
+  afficher(null);
+  const nom = Object.fromEntries(NIVEAUX_SCOLAIRES);
+  return carte("Sorties scolaires", el("div", {},
+    el("p", {}, "Spectacles, expositions et ateliers que le Pont des Arts propose aux classes, de la maternelle au lycée."),
+    puces, liste,
+    el("p", { classe: "doux petit" }, d.inscriptions),
+    el("p", { classe: "doux petit" }, el("em", {}, `D'après les guides des médiations ${d.annee} : le programme peut évoluer en cours d'année.`)),
+    el("p", {}, el("strong", {}, `Les guides ${d.annee} : `),
+      d.guides.flatMap((g, i) => [i ? " · " : "", /^https:\/\/www\.ville-cesson-sevigne\.fr\//.test(g.lien) ? lien(g.lien, nom[g.niveau] ?? g.niveau) : null]))), f);
 }
 
 // --- Pratique -------------------------------------------------------------------------------------
@@ -1477,7 +1574,7 @@ async function carteSources() {
     el("img", { classe: "logo-tmdb", src: "icones/tmdb.svg", alt: "Logo de The Movie Database (TMDB)", width: 96, height: 12 }),
     el("p", { classe: "doux petit" }, "Fiches des films : The Movie Database (TMDB), liens Wikipédia et Allociné par Wikidata (CC0). " +
       "This product uses the TMDB API but is not endorsed or certified by TMDB. Vignettes des spectacles : OpenAgenda " +
-      "(Ville de Cesson-Sévigné), avec le crédit de chaque photo.")), null, { classe: "large" });
+      "(Ville de Cesson-Sévigné), avec le crédit de chaque photo. Animations de la médiathèque : Médiathèque du Pont des Arts, via Billetweb. Sorties scolaires : guides des médiations du Pont des Arts (Ville de Cesson-Sévigné), recopiés à la main.")), null, { classe: "large" });
 }
 
 function carteAPropos() {
@@ -1497,8 +1594,8 @@ const ONGLETS = {
   // Mêmes cartes, dans le même ordre, que les onglets de l'app (android/app/…/ui/Accueil.kt).
   aujourdhui: { titre: "Aujourd'hui", cartes: [carteMeteo, carteEphemeride, carteMonTrajet, () => carteTrains(false), () => carteCirculation(false), carteAir, () => carteActus()] },
   bouger: { titre: "Se déplacer", cartes: [carteDeparts, carteParcRelais, carteTrains, carteMonTrajet, carteCirculation, carteTravaux, carteCarburants, carteBornes] },
-  sortir: { titre: "Sortir", cartes: [carteSaison, carteAgenda, carteHandball, carteCinema, () => carteEquipements(), carteAssociations] },
-  familles: { titre: "Écoles", cartes: [carteMenus, carteVacances, carteInfosFamilles, cartePortailFamilles] },
+  sortir: { titre: "Sortir", cartes: [carteSaison, carteAgenda, carteMediatheque, carteHandball, carteCinema, () => carteEquipements(), carteAssociations] },
+  familles: { titre: "Écoles", cartes: [carteMenus, carteVacances, carteInfosFamilles, cartePortailFamilles, carteMediations] },
   environnement: { titre: "Environnement", cartes: [carteAir, cartePollens, carteEpisodes, carteVilaine, carteEau, carteEauPotable, carteCollecte, carteDechetterie] },
   pratique: { titre: "Pratique", cartes: [carteDemarches, carteElections, carteSignalement, cartePharmacies, carteUrgences, carteDefibrillateurs, carteAccessibilite] },
   apropos: { titre: "À propos", cartes: [carteAPropos, carteSources] },

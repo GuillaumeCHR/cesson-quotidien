@@ -43,11 +43,15 @@ val FILTRES_AGENDA = listOf(null to "Tout", "associations" to "Associations", "c
     "sport" to "Sport et Glaz Arena", "mediatheque" to "Médiathèque")
 
 /**
- * Événements de l'agenda encore en cours ou à venir, filtrés par famille, groupés par jour. Sans la saison culturelle ni
- * les matchs du club de handball, qui ont leur carte.
+ * Événements de l'agenda encore en cours ou à venir, filtrés par famille, groupés par jour. Sans la saison culturelle, ni
+ * les matchs du club de handball, ni les animations de la médiathèque publiées sur Billetweb : elles ont leur carte.
  */
-fun agendaParJour(d: DonneesAgenda, famille: String?, aujourdhui: LocalDate): List<Pair<LocalDate, List<Evenement>>> =
-    grouper(d.evenements.filter { !it.saison && !estMatchDuClub(it) && (famille == null || it.famille == famille) }, aujourdhui)
+fun agendaParJour(
+    d: DonneesAgenda, famille: String?, aujourdhui: LocalDate, animations: List<Animation> = emptyList(),
+): List<Pair<LocalDate, List<Evenement>>> =
+    grouper(d.evenements.filter {
+        !it.saison && !estMatchDuClub(it) && !estAnimationMediatheque(it, animations) && (famille == null || it.famille == famille)
+    }, aujourdhui)
 
 /** Spectacles de la saison culturelle à venir, groupés par jour. */
 fun saisonParJour(d: DonneesAgenda, aujourdhui: LocalDate): List<Pair<LocalDate, List<Evenement>>> =

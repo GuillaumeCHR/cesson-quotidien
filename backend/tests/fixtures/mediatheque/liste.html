@@ -1,0 +1,700 @@
+﻿ <!DOCTYPE html>
+<!--[if IE 7 ]>    <html class="ie7 oldie"> <![endif]-->
+<!--[if IE 8 ]>    <html class="ie8 oldie"> <![endif]-->
+<!--[if IE 9 ]>    <html class="ie9"> <![endif]-->
+<!--[if (gt IE 9)|!(IE)]><!--> <html lang="en"  data-sid="e6f35ad1cc944519930f7f6ba39fe8be"> <!--<![endif]-->
+<head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1"/>
+    <meta charset="utf-8"/>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+	<meta name="description" content="">
+	<meta name="language" content="en-en" />
+	<title>Nos prochaines animations</title>
+
+	<link rel="stylesheet" href="/css/bo/jquery-ui.css" type="text/css" media="screen" />
+	<link rel="stylesheet" href="/css/bo/jquery.ui.theme.css" type="text/css" media="screen" />
+	<link rel="stylesheet" href="/ext/fontawesome/css/all.min.css">
+	<link rel="stylesheet" href="/ext/colpick/colpick.css">
+	<link rel="stylesheet" type="text/css" href="/css/shop.css?v=1187">
+	<link rel="stylesheet/less" type="text/css" href="/css/shop.less.css?v=1187">
+	<link rel="stylesheet" href="/ext/poshytip-1.2/src/tip-twitter/tip-twitter.css" type="text/css" />
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;900&display=swap" rel="stylesheet">
+
+
+	<script type="52324c9badead82a11d28ab8-text/javascript" language="javascript" src="/js/jquery-1.10.2.js"></script>
+	<script type="52324c9badead82a11d28ab8-text/javascript" language="javascript" src="/js/jquery-ui-1.10.4.custom.min.js"></script>
+	<script src="/ext/less.js-master/dist/less.js" type="52324c9badead82a11d28ab8-text/javascript"></script>
+
+
+
+	<script type="52324c9badead82a11d28ab8-text/javascript" language="javascript" src="/ext/poshytip-1.2/src/jquery.poshytip.js"></script>
+
+	<script language="javascript" src="/js/shop.js?v=1187" type="52324c9badead82a11d28ab8-text/javascript"></script>
+	<script type="52324c9badead82a11d28ab8-text/javascript">
+
+	String.prototype.sansAccent = function(){
+	    var accent = [
+	        /[\300-\306]/g, /[\340-\346]/g, // A, a
+	        /[\310-\313]/g, /[\350-\353]/g, // E, e
+	        /[\314-\317]/g, /[\354-\357]/g, // I, i
+	        /[\322-\330]/g, /[\362-\370]/g, // O, o
+	        /[\331-\334]/g, /[\371-\374]/g, // U, u
+	        /[\321]/g, /[\361]/g, // N, n
+	        /[\307]/g, /[\347]/g, // C, c
+	    ];
+	    var noaccent = ['A','a','E','e','I','i','O','o','U','u','N','n','C','c'];
+
+	    var str = this;
+	    for(var i = 0; i < accent.length; i++){
+	        str = str.replace(accent[i], noaccent[i]);
+	    }
+
+	    return str;
+	}
+
+	function getCustomParam(){
+		var string="";
+		$(".custom_dropdown.selected").each(function( index ) {
+			if($(this).data('key').length>0)
+				string+=encodeURIComponent($(this).data('key'))+":"+encodeURIComponent($(this).data('value'))+",";
+		})
+
+		return string;
+	}
+
+	function imgError(image) {
+	    image.onerror = "";
+	    image.src = "/images/shop/tickets.jpg";
+	    image.width= "200";
+	    return true;
+	}
+
+	function filter(search_val){
+
+		 var found_items = [];
+		 $(".multi_event_list").hide();
+		 $("#no_results").hide();
+		 $(".filterable").show();
+
+		 if(search_val.length>0)
+			  $("#search_clear").show();
+		  else
+			  $("#search_clear").hide();
+
+		 if(search_val.length>1){
+
+			$(".filterable").hide();
+			var words= search_val.sansAccent().replace('+',' ').split(' ');
+			for (var j = 0; j < words.length; j++) {
+
+				if(words.length>1 && words[j].length<3){
+					continue;
+				}
+
+				$(".filterable").each(function( index ) {
+					var that = $(this);
+					that.find(".searchable").each(function( index ) {
+				 		if($(this).text().sansAccent().toUpperCase().indexOf(words[j].toUpperCase()) !== -1){
+				 			that.show();
+						 }
+					 });
+				})
+			 }
+
+			if($(".searchable:visible").length==0){
+				 $("#no_results").show();
+			}
+
+		 }
+		 else{
+			 $(".multi_event_list").show();
+		 }
+	}
+
+	$(function(){
+
+		$("#search").keyup(function() {
+			var search_val=$("#search").val();
+			filter(search_val);
+		});
+
+		$('.multi_event_desc_show').on('click', function(event) {
+			event.stopPropagation();
+			var that = $(this);
+			var bloc = that.parents('.multi_event_container').first();
+			var height = bloc.find('.multi_event_button').first().height();
+			// affiche la description (+ bouton masquer) et bascule l'intro
+			var revealDesc = function(){
+				that.hide();
+				bloc.find('.multi_event_intro').toggle();
+				bloc.find('.multi_event_desc_hide').show();
+				var desc = bloc.find('.multi_event_desc');
+				if($(window).width()<640){
+					// mobile : la description sort de la colonne texte et se déplie en accordéon sous l'image, sur toute la largeur de la carte
+					bloc.find('.multi_event_info').after(desc);
+					desc.hide().slideDown(300);
+				} else {
+					desc.hide().fadeIn(300);
+				}
+			};
+			if(!bloc.hasClass('offer')){
+				$.get( "/tools.php?description="+$(this).data('event'), function(data){
+					bloc.find('.multi_event_button').css('height',height);
+					bloc.find('.multi_event_desc').html(data);
+					revealDesc();
+				});
+			}
+			else{
+				revealDesc();
+			}
+		 });
+
+
+		$('.multi_event_desc_control_compact').on('click', function(event) {
+			event.stopPropagation();
+			var that = $(this);
+
+			if(!$(this).parents('.multi_event_container').first().hasClass('offer')){
+				$.get( "/tools.php?description="+$(this).data('event'), function(data){
+					that.parents('.multi_event_container').first().find('.multi_event_intro').toggle();
+					that.parents('.multi_event_container').first().find(".multi_event_desc").html(data);
+					that.parents('.multi_event_container').first().find(".multi_event_desc").fadeToggle(300);
+				});
+			}
+			else{
+				$(this).parents('.multi_event_container').first().find('.multi_event_desc').fadeToggle(300);
+			}
+		 });
+
+		$('.multi_event_desc_hide').on('click', function(event) {
+			event.stopPropagation();
+			$(this).hide();
+			$(this).parent().find('.multi_event_intro').show();
+			$(this).parent().find('.multi_event_desc_show').show();
+			// la description a pu être déplacée hors de la colonne texte (mobile) : on la cherche dans toute la carte
+			var desc = $(this).parents('.multi_event_container').first().find('.multi_event_desc');
+			if(desc.parent().hasClass('multi_event_container'))
+				desc.slideUp(250);
+			else
+				desc.fadeOut(200);
+		 });
+
+
+
+		$("#filter_date_datepicker_show").on('click', function(event) {
+			$(this).hide();
+			$(this).next().show();
+			$(".datepicker").first().datepicker('show');
+		 });
+
+		$(".filter_date_datepicker input").on('change', function(event) {
+			naviguateTo(replaceUrlParam(window.location.href,"date",$(this).val()));
+		});
+
+		$(".filter_date").on('click', function(event) {
+			naviguateTo(replaceUrlParam(window.location.href,"date",$(this).data('date')));
+		});
+
+		$(".reset_filter").on('click', function(event) {
+			href = window.location.href;
+			href=replaceUrlParam(href,"events","");
+			href=replaceUrlParam(href,"name","");
+			href=replaceUrlParam(href,"tag","");
+			href=replaceUrlParam(href,"filters","");
+			href=replaceUrlParam(href,"event_id","");
+			naviguateTo(href);
+		});
+
+
+		$(".filter_events").on('click', function(event) {
+			naviguateTo(replaceUrlParam(window.location.href,"events",""));
+		 });
+
+		$(".filter_name").on('click', function(event) {
+			naviguateTo(replaceUrlParam(window.location.href,"name",""));
+		 });
+
+		$("#switch_to_calendar").on('click', function(event) {
+			naviguateTo(replaceUrlParam(window.location.href,"view","calendar"));
+		 });
+
+		$("#switch_to_list").on('click', function(event) {
+			naviguateTo(replaceUrlParam(window.location.href,"view","list"));
+		 });
+
+		$(".custom_dropdown .item").on('click', function(event) {
+			$(this).parents('.custom_dropdown').data('value',encodeURIComponent($(this).data('value'))).addClass('selected');
+			naviguateTo(replaceUrlParam(window.location.href,"filters",getCustomParam()));
+		});
+
+
+
+		$(".custom_dropdown").on('click', function(event) {
+			var this_visible=false;
+			if($(this).find('.menu:visible').length>0){
+				this_visible=true;
+			}
+			$(".custom_dropdown .menu").hide();
+			if($(this).find('.clear:visible').length>0){
+				$(this).data('key','');
+				naviguateTo(replaceUrlParam(window.location.href,"filters",getCustomParam()));
+			}
+			else{
+				if(!this_visible)
+					$(this).find('.menu').toggle();
+			}
+		 });
+
+		if(getURLParameter('date')!=false){
+			var date = getURLParameter('date');
+			$('.filter_date').removeClass('selected');
+			$('.filter_date[data-date="'+date+'"]').addClass('selected');
+			if($('.filter_date[data-date="'+date+'"]').length==0){
+				$("#filter_date_datepicker_show").hide();
+				$(".filter_date_datepicker").show();
+				$(".filter_date_datepicker input").val(date);
+			}
+		}
+
+		if(getURLParameter('name')!=false){
+			var name = getURLParameter('name');
+			$('.filter_name').show();
+			$('.filter_name').nextAll().hide();
+		}
+
+		if(getURLParameter('events')!=false){
+			var name = getURLParameter('events');
+			$('.filter_events').show();
+			$('.filter_events').nextAll().hide();
+		}
+
+		if(getURLParameter('demo')!=false){
+			$("#switch_to_calendar").show();
+			$("#filter_date_datepicker_show").hide();
+		}
+
+
+
+
+
+		// Clic sur l'icône info : on retourne la tuile pour afficher la description au dos.
+		// (Plus de modal/colorbox : tout se passe dans la tuile, donc aucun souci de
+		//  positionnement / scroll / iframe.)
+		$('.multi_event_tile_description_show').click(function(e) {
+			e.preventDefault();
+			e.stopPropagation();
+			var icon = $(this);
+			var tile = icon.closest('.multi_event_tile');
+			var desc = tile.find('.multi_event_tile_back_desc');
+			if(desc.data('loaded')){ // déjà chargé : on retourne tout de suite
+				tile.addClass('flipped');
+				return;
+			}
+			// On attend la description AVANT de retourner, sinon on voit le dos vide se
+			// retourner puis le texte apparaître (effet de clipping). L'icône tourne pendant
+			// le chargement pour accuser réception du clic.
+			icon.addClass('fa-spin');
+			$.get( "/tools.php?description="+icon.data('event'), function( data ) {
+				desc.html(data).data('loaded', true);
+				icon.removeClass('fa-spin');
+				var content = tile.find('.multi_event_tile_back_content').hide();
+				tile.addClass('flipped');
+				// slideDown synchronisé sur la 2e moitié du flip (le dos fait face vers 0.3s).
+				// scrollTop forcé à 0 à chaque frame : sinon le conteneur (overflow auto) dont le
+				// contenu dépasse se retrouve scrollé en bas pendant l'animation.
+				setTimeout(function(){
+					content.slideDown({
+						duration: 350,
+						step: function(){ this.scrollTop = 0; },
+						complete: function(){ this.scrollTop = 0; }
+					});
+				}, 300);
+			});
+		});
+
+		// Handlers délégués sur .multi_event_tile (enfant du <a.naviguate>) et NON sur le conteneur
+		// extérieur : ainsi le stopPropagation intercepte le clic avant qu'il n'atteigne le lien,
+		// sinon le handler "naviguate" du <a> se déclenche d'abord et on navigue en croyant fermer.
+
+		// Croix au dos : on remet la tuile face avant.
+		$('.multi_event_tile').on('click', '.multi_event_tile_back_close', function(e) {
+			e.preventDefault();
+			e.stopPropagation();
+			$(this).closest('.multi_event_tile').removeClass('flipped');
+		});
+
+		// Clic sur le dos : neutralise la navigation de la tuile (le scroll reste possible).
+		// Exception : le CTA "Choisir" — on le laisse remonter au <a> de la tuile pour
+		// réutiliser sa navigation (regular naviguate ou popup) sans la dupliquer.
+		$('.multi_event_tile').on('click', '.multi_event_tile_back', function(e) {
+			if($(e.target).closest('.multi_event_tile_back_cta').length)
+				return;
+			e.preventDefault();
+			e.stopPropagation();
+		});
+
+		//autozoom tiles : rétrécit les tuiles (largeur fixe 200px) via zoom pour en faire
+		//tenir au moins 2 par ligne, quelle que soit la largeur du shop. Recalculé au resize.
+		function autozoomTiles(){
+			var $tiles = $(".multi_event_container_tile");
+			if($tiles.length==0)
+				return;
+			$tiles.css('zoom',1); // reset avant mesure pour relire les largeurs réelles
+			var gap = 20;
+			var tileW = $tiles.first().width();
+			var $list = $("#multi_event_list");
+			var shopW = ($list.length ? $list.width() : $("#shop").width()); // largeur intérieure du conteneur (padding exclu)
+			if(tileW<=0 || shopW<=0)
+				return;
+			var perRow = Math.max(2, Math.floor((shopW+gap)/(tileW+gap))); // nb de tuiles à faire tenir, min 2
+			var buffer = 2; // marge anti-arrondi : sans elle on remplit pile 100% et un arrondi sub-pixel fait retomber la dernière tuile à la ligne
+			var zoom = (shopW-(perRow-1)*gap-buffer)/(perRow*tileW); // zoom pour que perRow tuiles + gaps remplissent la largeur
+			$tiles.css('zoom', Math.min(1, zoom)); // on ne rétrécit que si nécessaire, jamais d'agrandissement
+		}
+		autozoomTiles();
+		$(window).on('resize', autozoomTiles);
+
+			// Fondu des bords de l'image (contain) vers le flou. La coupure du contain tombe
+			// à une position variable selon le ratio de l'image : on la calcule et on pose un
+			// dégradé de masque sur mesure (en %, donc indépendant du zoom et de la résolution).
+			function featherTileImage(img){
+				var nw = img.naturalWidth, nh = img.naturalHeight;
+				if(!nw || !nh) return;
+				var rect = img.getBoundingClientRect();
+				if(!rect.width || !rect.height) return;
+				var boxRatio = rect.width/rect.height, imgRatio = nw/nh;
+				var f = 30; // % de fondu
+				var mask = '';
+				if(imgRatio > boxRatio){ // bandes flou en haut/bas
+					var top = (1 - boxRatio/imgRatio)/2*100;
+					var bottom = 100-top;
+					f = Math.max(0, Math.min(f, (bottom-top)/2-1));
+					mask = 'linear-gradient(to bottom, transparent '+top+'%, #000 '+(top+f)+'%, #000 '+(bottom-f)+'%, transparent '+bottom+'%)';
+				} else if(imgRatio < boxRatio){ // bandes flou à gauche/droite
+					var left = (1 - imgRatio/boxRatio)/2*100;
+					var right = 100-left;
+					f = Math.max(0, Math.min(f, (right-left)/2-1));
+					mask = 'linear-gradient(to right, transparent '+left+'%, #000 '+(left+f)+'%, #000 '+(right-f)+'%, transparent '+right+'%)';
+				}
+				img.style.webkitMaskImage = mask;
+				img.style.maskImage = mask;
+			}
+			function revealTile(img){
+				featherTileImage(img);
+				$(img).closest('.multi_event_container_tile').addClass('tile_ready'); // fondu une fois prête
+			}
+			$('.multi_event_tile_img').each(function(){
+				var img = this;
+				if(img.complete && img.naturalWidth)
+					revealTile(img);
+				else
+					$(img).on('load', function(){ revealTile(img); }).on('error', function(){ revealTile(img); });
+			});
+			// filet de sécurité : on révèle tout après 2.5s même si une image traîne ou échoue
+			setTimeout(function(){ $('.multi_event_container_tile').addClass('tile_ready'); }, 2500);
+
+		if(getURLParameter('from_event')!=false && $("#multi_event_container_"+getURLParameter('from_event')).length>0){
+			setTimeout(function () {
+				scrollTo($("#multi_event_container_"+getURLParameter('from_event')).position().top);
+			}, 500);
+		}
+
+		$(".multi_event_date").each(function( index ) {
+			if(($(window).width()<640 && $(this).html().length>50))
+				$(this).html($(this).html().replace(' au ',' <br>au '));
+		});
+
+
+
+		// prepend de la collection d'un coup : garde l'ordre du tri (un prepend un par un l'inverse)
+		if($(".pinned").length>0){
+			$("#multi_event_list").prepend($(".pinned"));
+		}
+	});
+
+	</script>
+
+
+
+</head>
+<body class="multi_body   " data-color="635BFF">
+
+<div id="page_loader" style="display:none;"><span class="ring_loader big"></span></div>
+
+
+
+<style>
+
+
+	.organizer_page .agenda_promote{
+		display:none;
+	}
+
+	.multi_body.tile_view{
+		text-align:center;
+	}
+
+	.tile_view #shop{
+		min-height:500px;
+	}
+
+	.tip-twitter{
+		background:#FFF;
+		color:#000;
+		border:solid 1px #AAA;
+		overflow:hidden;
+	    overflow-y: auto;
+	}
+
+	.tip-twitter img{
+		max-width:100%;
+	}
+
+	.tip-twitter .tip-arrow-bottom{
+		display:none;
+	}
+
+	.tip-twitter .tip-inner {
+	    font: 16px/16px 'Lucida Grande',sans-serif;
+	    line-height: 18px;
+	}
+
+	#shop{
+		display:flex;
+		flex-direction: column;
+		gap:20px;
+	}
+
+	#shop{
+		display:flex;
+		flex-direction: column;
+		gap:20px;
+	}
+
+	.multi_body #multi_event_list{
+		display:flex;
+		flex-direction: column;
+		gap:20px;
+	}
+
+	.multi_body.tile_view #multi_event_list{
+		display:flex;
+		flex-direction: row;
+		gap:20px;
+		flex-wrap: wrap;
+		justify-content: center;
+		padding: 15px;
+		box-sizing: border-box;
+	}
+
+	@media (max-width: 640px) {
+		.tip-twitter{
+			width: 100% !important;
+		    max-width: 100% !important;
+		    left: 0px !important;
+		    box-sizing: border-box;
+		}
+	}
+
+</style>
+
+
+<section id="shop" event="41156"  class="user_page no_margin">
+
+<div id="fallback">
+	Display fullscreen
+</div>
+
+<div class="filter_container">
+	<div class="">
+
+
+		<div class="filter_item" style="border:none;"><span class="fa fa-search" style="font-size:15px;"> </span> <input id="search" placeholder="Search" style="border: none; border-bottom: solid 1px; padding: 4px 8px; margin: -4px 0 -5px 0; width: 87px; outline: none; font-size: 16px; border-radius: 0px; vertical-align: middle;">	</div>
+
+
+		<span class="filter_date filter_item selected" data-date="" style="display:none;">All dates <span class="clear" style="display:none;"><span class="far fa-times"></span></span> </span>
+		<span id="filter_date_datepicker_show" class="filter_item" style="display:none;"> A specific day <span class="clear" style="display:none;"><span class="far fa-times"></span></span></span>
+		<span style="display:none;" class="filter_date_datepicker"><input type="text" class="datepicker"></span>
+		<span id="switch_to_calendar" style="" class="filter_item"><span class="far fa-calendar-alt"></span> Calendar</span>
+
+
+
+	</div>
+</div>
+
+
+
+<div id="multi_event_list">
+
+ <div id="multi_event_container_1448321" class="gap_check multi_event_container filterable multi_event_list     location   inline_date" >
+   <div class="multi_event_info">
+ 		 <div class="multi_event_picture">
+ 		 	<img src="/files/event/150/1448321.jpg?v=1776760577">
+ 		 </div>
+ 		 <div class="multi_event_info_text ">
+ 		 	 <div>
+		    	 <div class="multi_event_name searchable">
+		    	 	<span class="multi_event_name_span">Atelier d&#039;écriture créative</span>
+		    	 	<span data-event="1448321" class="multi_event_desc_control_compact" style=""><a><span class="far fa-info-circle" ></span><span>More info</span></a></span>
+		    	 </div>
+	    	 </div>
+	    	 <div class="multi_event_date" style="">
+	    	 	<span class="text"><span class="multi_event_time">Tue 12/08</span></span>
+	    	 </div>
+	    	 <div class="multi_event_place" style="">
+	    	 	<span class="text searchable">Médiathèque, Rue de l&#039;Hôtel de ville, Cesson-Sévigné, France</span>
+	    	 </div>
+	    	 <div data-event="1448321" class="multi_event_desc_show multi_event_desc_control" style=""><a>More information</a></div>
+	    	 <div class="multi_event_desc_hide multi_event_desc_control" style="display:none;"><a>Hide description</a></div>
+	    	 <div class="multi_event_desc searchable" style="display:none;"></div>
+			 <div class="multi_event_tags searchable" style="display:none;"></div>
+    	 </div>
+   </div>
+   <div class="multi_event_button">
+
+
+   		<a class="naviguate custom_color_block " href="https://www.billetweb.fr/atelier-decriture211?multi=41156&margin=no_margin&color=635BFF&parent=nos-rdvs">Book</a>
+
+    </div>
+</div>
+ <div id="multi_event_container_1510515" class="gap_check multi_event_container filterable multi_event_list  border   location   inline_date" >
+   <div class="multi_event_info">
+ 		 <div class="multi_event_picture">
+ 		 	<img src="/files/event/150/1510515.jpg?v=1796202463">
+ 		 </div>
+ 		 <div class="multi_event_info_text ">
+ 		 	 <div>
+		    	 <div class="multi_event_name searchable">
+		    	 	<span class="multi_event_name_span">Atelier numérique : arnaques en ligne, les repérer, s&#039;en protéger</span>
+		    	 	<span data-event="1510515" class="multi_event_desc_control_compact" style=""><a><span class="far fa-info-circle" ></span><span>More info</span></a></span>
+		    	 </div>
+	    	 </div>
+	    	 <div class="multi_event_date" style="">
+	    	 	<span class="text"><span class="multi_event_time">Thu 12/17</span></span>
+	    	 </div>
+	    	 <div class="multi_event_place" style="">
+	    	 	<span class="text searchable">Médiathèque, Rue de l&#039;Hôtel de ville, Cesson-Sévigné, France</span>
+	    	 </div>
+	    	 <div data-event="1510515" class="multi_event_desc_show multi_event_desc_control" style=""><a>More information</a></div>
+	    	 <div class="multi_event_desc_hide multi_event_desc_control" style="display:none;"><a>Hide description</a></div>
+	    	 <div class="multi_event_desc searchable" style="display:none;"></div>
+			 <div class="multi_event_tags searchable" style="display:none;">numérique</div>
+    	 </div>
+   </div>
+   <div class="multi_event_button">
+
+
+   		<a class="naviguate custom_color_block " href="https://www.billetweb.fr/atelier-numerique6?multi=41156&margin=no_margin&color=635BFF&parent=nos-rdvs">Book</a>
+
+    </div>
+</div>
+ <div id="multi_event_container_1448370" class="gap_check multi_event_container filterable multi_event_list  border   location   inline_date" >
+   <div class="multi_event_info">
+ 		 <div class="multi_event_picture">
+ 		 	<img src="/files/event/150/1448370.jpg?v=1769510109">
+ 		 </div>
+ 		 <div class="multi_event_info_text ">
+ 		 	 <div>
+		    	 <div class="multi_event_name searchable">
+		    	 	<span class="multi_event_name_span">Vacances animées</span>
+		    	 	<span data-event="1448370" class="multi_event_desc_control_compact" style=""><a><span class="far fa-info-circle" ></span><span>More info</span></a></span>
+		    	 </div>
+	    	 </div>
+	    	 <div class="multi_event_date" style="">
+	    	 	<span class="text"><span class="multi_event_time">Sat 12/19</span></span>
+	    	 </div>
+	    	 <div class="multi_event_place" style="">
+	    	 	<span class="text searchable">Médiathèque, Rue de l&#039;Hôtel de ville, Cesson-Sévigné, France</span>
+	    	 </div>
+	    	 <div data-event="1448370" class="multi_event_desc_show multi_event_desc_control" style=""><a>More information</a></div>
+	    	 <div class="multi_event_desc_hide multi_event_desc_control" style="display:none;"><a>Hide description</a></div>
+	    	 <div class="multi_event_desc searchable" style="display:none;"></div>
+			 <div class="multi_event_tags searchable" style="display:none;">lecture,atelier artistique,médiathèque,bibliothèque</div>
+    	 </div>
+   </div>
+   <div class="multi_event_button">
+
+
+   		<a class="naviguate custom_color_block " href="https://www.billetweb.fr/vacances-animees?multi=41156&margin=no_margin&color=635BFF&parent=nos-rdvs">Book</a>
+
+    </div>
+</div>
+ <div id="multi_event_container_1501229" class="gap_check multi_event_container filterable multi_event_list  border   location   inline_date" >
+   <div class="multi_event_info">
+ 		 <div class="multi_event_picture">
+ 		 	<img src="/files/event/150/1501229.jpg?v=1796120717">
+ 		 </div>
+ 		 <div class="multi_event_info_text ">
+ 		 	 <div>
+		    	 <div class="multi_event_name searchable">
+		    	 	<span class="multi_event_name_span">Atelier créatif de Noël</span>
+		    	 	<span data-event="1501229" class="multi_event_desc_control_compact" style=""><a><span class="far fa-info-circle" ></span><span>More info</span></a></span>
+		    	 </div>
+	    	 </div>
+	    	 <div class="multi_event_date" style="">
+	    	 	<span class="text"><span class="multi_event_time">Wed 12/23</span></span>
+	    	 </div>
+	    	 <div class="multi_event_place" style="">
+	    	 	<span class="text searchable">Médiathèque, Rue de l&#039;Hôtel de ville, Cesson-Sévigné, France</span>
+	    	 </div>
+	    	 <div data-event="1501229" class="multi_event_desc_show multi_event_desc_control" style=""><a>More information</a></div>
+	    	 <div class="multi_event_desc_hide multi_event_desc_control" style="display:none;"><a>Hide description</a></div>
+	    	 <div class="multi_event_desc searchable" style="display:none;"></div>
+			 <div class="multi_event_tags searchable" style="display:none;"></div>
+    	 </div>
+   </div>
+   <div class="multi_event_button">
+
+
+   		<a class="naviguate custom_color_block " href="https://www.billetweb.fr/atelier-creatif54?multi=41156&margin=no_margin&color=635BFF&parent=nos-rdvs">Book</a>
+
+    </div>
+</div>
+ <div id="multi_event_container_1448459" class="gap_check multi_event_container filterable multi_event_list  border   location   inline_date" >
+   <div class="multi_event_info">
+ 		 <div class="multi_event_picture">
+ 		 	<img src="/files/event/150/1448459.jpg?v=1765371462">
+ 		 </div>
+ 		 <div class="multi_event_info_text ">
+ 		 	 <div>
+		    	 <div class="multi_event_name searchable">
+		    	 	<span class="multi_event_name_span">Graines d&#039;histoires</span>
+		    	 	<span data-event="1448459" class="multi_event_desc_control_compact" style=""><a><span class="far fa-info-circle" ></span><span>More info</span></a></span>
+		    	 </div>
+	    	 </div>
+	    	 <div class="multi_event_date" style="">
+	    	 	<span class="text"><span class="multi_event_time">Wed 12/23</span></span>
+	    	 </div>
+	    	 <div class="multi_event_place" style="">
+	    	 	<span class="text searchable">Médiathèque, Rue de l&#039;Hôtel de ville, Cesson-Sévigné, France</span>
+	    	 </div>
+	    	 <div data-event="1448459" class="multi_event_desc_show multi_event_desc_control" style=""><a>More information</a></div>
+	    	 <div class="multi_event_desc_hide multi_event_desc_control" style="display:none;"><a>Hide description</a></div>
+	    	 <div class="multi_event_desc searchable" style="display:none;"></div>
+			 <div class="multi_event_tags searchable" style="display:none;">lecture,médiathèque,bibliothèque</div>
+    	 </div>
+   </div>
+   <div class="multi_event_button">
+
+
+   		<a class="naviguate custom_color_block " href="https://www.billetweb.fr/graines-dhistoires3?multi=41156&margin=no_margin&color=635BFF&parent=nos-rdvs">Book</a>
+
+    </div>
+</div>
+
+
+
+
+
+</div>
+
+<div id="no_results" class="multi_event_container" style="display:none;">
+   <div class="multi_event_info multi_event_info_empty">
+  		 No result
+   </div>
+</div>
+
+
+
+<script src="/cdn-cgi/scripts/7d0fa10a/cloudflare-static/rocket-loader.min.js" data-cf-settings="52324c9badead82a11d28ab8-|49" defer></script>

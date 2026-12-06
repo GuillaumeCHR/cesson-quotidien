@@ -16,8 +16,11 @@ import com.yogistudio.cesson.transport.CarteParcRelais
 import androidx.compose.material.icons.rounded.LocalParking
 import com.yogistudio.cesson.actus.CarteSaison
 import com.yogistudio.cesson.actus.CarteHandball
+import com.yogistudio.cesson.actus.CarteMediatheque
+import com.yogistudio.cesson.actus.mediatheque
 import com.yogistudio.cesson.actus.handball
 import androidx.compose.material.icons.rounded.SportsHandball
+import androidx.compose.material.icons.rounded.LocalLibrary
 import com.yogistudio.cesson.pratique.CartePharmacieGarde
 import com.yogistudio.cesson.pratique.pharmacies
 import com.yogistudio.cesson.pratique.CarteUrgences
@@ -31,6 +34,8 @@ import androidx.compose.material.icons.rounded.LocalHospital
 import androidx.compose.material.icons.rounded.TheaterComedy
 import com.yogistudio.cesson.familles.CarteVacances
 import com.yogistudio.cesson.familles.CartePortailFamilles
+import com.yogistudio.cesson.familles.CarteMediations
+import com.yogistudio.cesson.familles.mediations
 import com.yogistudio.cesson.familles.vacancesScolaires
 import com.yogistudio.cesson.familles.familles
 import com.yogistudio.cesson.familles.CarteMenus
@@ -97,7 +102,6 @@ import com.yogistudio.cesson.pratique.CarteElections
 import androidx.compose.material.icons.rounded.HowToVote
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Air
-import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.LocalGasStation
@@ -230,7 +234,8 @@ val ONGLET_ACCUEIL = OngletTuiles(ACCUEIL, "l'accueil",
 val ONGLET_BOUGER = OngletTuiles("bouger", "l'onglet Se déplacer", listOf(VIASILVA, PARC_RELAIS, TRAINS, MON_ARRET, CIRCULATION, TRAVAUX, CARBURANTS, BORNES))
 private val AGENDA = Tuile("agenda", "Agenda", Icons.Rounded.Event) { app ->
     val etat by remember(app) { app.depot.agenda() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    CarteAgenda(etat)
+    val mediatheque by remember(app) { app.depot.mediatheque() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    CarteAgenda(etat, animations = (mediatheque as? EtatModule.Disponible)?.fichier?.donnees?.animations.orEmpty())
 }
 private val CINEMA = Tuile("cinema", "Cinéma Le Sévigné", Icons.Rounded.Movie) { app ->
     val etat by remember(app) { app.depot.cinema() }.collectAsStateWithLifecycle(EtatModule.Absent)
@@ -256,11 +261,15 @@ private val HANDBALL = Tuile("handball", "Handball à la Glaz Arena", Icons.Roun
     CarteHandball(etat, favoris = favoris,
         basculerFavori = { id -> portee.launch { com.yogistudio.cesson.rappels.RappelsSpectacles.basculer(context, id) } })
 }
+private val MEDIATHEQUE = Tuile("mediatheque", "Médiathèque", Icons.Rounded.LocalLibrary) { app ->
+    val etat by remember(app) { app.depot.mediatheque() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    CarteMediatheque(etat, image = { app.depot.image(it) })
+}
 private val ASSOCIATIONS = Tuile("associations", "Associations", Icons.Rounded.Groups) { app ->
     val etat by remember(app) { app.depot.associations() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteAssociations(etat, logo = { app.depot.image(it) })
 }
-val ONGLET_SORTIR = OngletTuiles("sortir", "l'onglet Sortir", listOf(SAISON, AGENDA, HANDBALL, CINEMA, EQUIPEMENTS_LOISIRS, ASSOCIATIONS))
+val ONGLET_SORTIR = OngletTuiles("sortir", "l'onglet Sortir", listOf(SAISON, AGENDA, MEDIATHEQUE, HANDBALL, CINEMA, EQUIPEMENTS_LOISIRS, ASSOCIATIONS))
 private val USAGES_EAU = Tuile("usages_eau", "Usage de l'eau", Icons.Rounded.WaterDrop) { app ->
     val etat by remember(app) { app.depot.usagesEau() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteUsagesEau(etat)
@@ -301,6 +310,10 @@ private val VACANCES = Tuile("vacances", "Vacances scolaires", Icons.Rounded.Bea
     val etat by remember(app) { app.depot.vacancesScolaires() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteVacances(etat)
 }
+private val MEDIATIONS = Tuile("mediations", "Sorties scolaires", Icons.Rounded.LocalLibrary) { app ->
+    val etat by remember(app) { app.depot.mediations() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    CarteMediations(etat)
+}
 private val PORTAIL_FAMILLES = Tuile("portail_familles", "Portail familles", Icons.Rounded.FamilyRestroom) { CartePortailFamilles() }
 private val MENUS = Tuile("menus", "Menus de la cantine", Icons.Rounded.Restaurant) { app ->
     val etat by remember(app) { app.depot.familles() }.collectAsStateWithLifecycle(EtatModule.Absent)
@@ -311,7 +324,7 @@ private val ACTUS_FAMILLES = Tuile("actus_familles", "Infos familles", Icons.Rou
     val etat by remember(app) { app.depot.familles() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteActusFamilles(etat)
 }
-val ONGLET_FAMILLES = OngletTuiles("familles", "l'onglet Écoles", listOf(MENUS, VACANCES, ACTUS_FAMILLES, PORTAIL_FAMILLES))
+val ONGLET_FAMILLES = OngletTuiles("familles", "l'onglet Écoles", listOf(MENUS, VACANCES, ACTUS_FAMILLES, PORTAIL_FAMILLES, MEDIATIONS))
 
 val ONGLETS_PERSONNALISABLES = listOf(ONGLET_ACCUEIL, ONGLET_BOUGER, ONGLET_SORTIR, ONGLET_FAMILLES, ONGLET_ENVIRONNEMENT, ONGLET_PRATIQUE)
 
@@ -474,16 +487,6 @@ fun MonArret(app: CessonApp) {
     )
 }
 
-/** Liste « bientôt dans cet onglet », en bas des onglets dont les modules arrivent plus tard. */
-@Composable
-fun CarteAVenir(icone: ImageVector, lignes: List<String>) {
-    CarteDonnee("Bientôt dans cet onglet", icone) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            lignes.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
-        }
-    }
-}
-
 // --- Écrans des onglets ----------------------------------------------------------------------
 
 @Composable
@@ -518,9 +521,7 @@ fun EcranBouger(app: CessonApp, onPersonnaliser: () -> Unit) =
 
 @Composable
 fun EcranSortir(app: CessonApp, onPersonnaliser: () -> Unit) =
-    EcranTuiles(app, ONGLET_SORTIR, onPersonnaliser, pied = {
-        CarteAVenir(Icons.Rounded.Celebration, listOf("Programme de la médiathèque"))
-    })
+    EcranTuiles(app, ONGLET_SORTIR, onPersonnaliser)
 
 @Composable
 fun EcranEnvironnement(app: CessonApp, onPersonnaliser: () -> Unit) =

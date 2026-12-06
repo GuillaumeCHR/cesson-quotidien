@@ -1,0 +1,309 @@
+{
+  "$defs": {
+    "DonneesMediations": {
+      "additionalProperties": false,
+      "properties": {
+        "annee": {
+          "title": "Annee",
+          "type": "string"
+        },
+        "page": {
+          "title": "Page",
+          "type": "string"
+        },
+        "inscriptions": {
+          "title": "Inscriptions",
+          "type": "string"
+        },
+        "guides": {
+          "items": {
+            "$ref": "#/$defs/Guide"
+          },
+          "title": "Guides",
+          "type": "array"
+        },
+        "rendez_vous": {
+          "items": {
+            "$ref": "#/$defs/RendezVous"
+          },
+          "title": "Rendez Vous",
+          "type": "array"
+        }
+      },
+      "required": [
+        "annee",
+        "page",
+        "inscriptions",
+        "guides",
+        "rendez_vous"
+      ],
+      "title": "DonneesMediations",
+      "type": "object"
+    },
+    "Etat": {
+      "enum": [
+        "ok",
+        "perime",
+        "erreur"
+      ],
+      "title": "Etat",
+      "type": "string"
+    },
+    "Guide": {
+      "additionalProperties": false,
+      "properties": {
+        "niveau": {
+          "title": "Niveau",
+          "type": "string"
+        },
+        "lien": {
+          "title": "Lien",
+          "type": "string"
+        }
+      },
+      "required": [
+        "niveau",
+        "lien"
+      ],
+      "title": "Guide",
+      "type": "object"
+    },
+    "Meta": {
+      "additionalProperties": false,
+      "description": "Accompagne chaque fichier publié : source, licence et fraîcheur.",
+      "properties": {
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "url_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url Source"
+        },
+        "recupere_le": {
+          "format": "date-time",
+          "title": "Recupere Le",
+          "type": "string"
+        },
+        "valide_jusqu_a": {
+          "format": "date-time",
+          "title": "Valide Jusqu A",
+          "type": "string"
+        },
+        "etat": {
+          "$ref": "#/$defs/Etat",
+          "default": "ok"
+        }
+      },
+      "required": [
+        "source",
+        "licence",
+        "recupere_le",
+        "valide_jusqu_a"
+      ],
+      "title": "Meta",
+      "type": "object"
+    },
+    "RendezVous": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "titre": {
+          "title": "Titre",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "genre": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Genre"
+        },
+        "par": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Par"
+        },
+        "entite": {
+          "title": "Entite",
+          "type": "string"
+        },
+        "niveaux": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Niveaux",
+          "type": "array"
+        },
+        "classes": {
+          "title": "Classes",
+          "type": "string"
+        },
+        "du": {
+          "format": "date",
+          "title": "Du",
+          "type": "string"
+        },
+        "au": {
+          "format": "date",
+          "title": "Au",
+          "type": "string"
+        },
+        "seances": {
+          "default": [],
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "title": "Seances",
+          "type": "array"
+        },
+        "horaires": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Horaires"
+        },
+        "precision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Precision"
+        },
+        "sans_date": {
+          "default": false,
+          "title": "Sans Date",
+          "type": "boolean"
+        },
+        "lieu": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lieu"
+        },
+        "tarif": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tarif"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "a_confirmer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "A Confirmer"
+        }
+      },
+      "required": [
+        "id",
+        "titre",
+        "type",
+        "entite",
+        "niveaux",
+        "classes",
+        "du",
+        "au"
+      ],
+      "title": "RendezVous",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "module": {
+      "title": "Module",
+      "type": "string"
+    },
+    "version_schema": {
+      "default": 1,
+      "title": "Version Schema",
+      "type": "integer"
+    },
+    "meta": {
+      "$ref": "#/$defs/Meta"
+    },
+    "donnees": {
+      "$ref": "#/$defs/DonneesMediations"
+    }
+  },
+  "required": [
+    "module",
+    "meta",
+    "donnees"
+  ],
+  "title": "FichierModule[DonneesMediations]",
+  "type": "object"
+}
