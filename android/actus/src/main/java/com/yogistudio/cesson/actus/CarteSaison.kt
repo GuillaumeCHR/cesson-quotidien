@@ -86,35 +86,27 @@ fun CarteSaison(
                         Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Voir le spectacle") { ouvrir(e.lien) }
                             .padding(vertical = 4.dp),
                     ) {
-                        Text(JOUR_SPECTACLE.format(jour).replaceFirstChar { it.uppercase() },
-                            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.width(84.dp).padding(top = 2.dp))
                         e.vignette?.let {
                             val taille = if (compact) TAILLE_VIGNETTE_COMPACTE else TAILLE_VIGNETTE
                             ImageServeur(it, taille, taille, image)
                             Spacer(Modifier.width(12.dp))
                         }
-                        Column(Modifier.weight(1f)) {
-                            if (compact) {
-                                // Compact : une ligne, le titre puis le genre à sa droite.
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(titreSpectacle(e.titre), style = MaterialTheme.typography.titleSmall, maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                                    e.statut?.let { Spacer(Modifier.width(8.dp)); Pastille(it, tonStatut(it)) }
-                                        ?: e.categorie?.let { Spacer(Modifier.width(8.dp)); Pastille(it, Ton.INFO) }
-                                }
-                            } else {
-                                Text(titreSpectacle(e.titre), style = MaterialTheme.typography.titleSmall)
-                                if (e.categorie != null || e.statut != null) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    e.statut?.let { Pastille(it, tonStatut(it)) }
-                                    e.categorie?.let { Pastille(it, Ton.INFO) }
-                                }
+                        // La date et le genre au-dessus, le titre en dessous sur toute la largeur : il reste lisible
+                        // en entier (deux lignes au plus en compact) au lieu d'être coupé après quelques lettres.
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(JOUR_SPECTACLE.format(jour).replaceFirstChar { it.uppercase() },
+                                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                e.statut?.let { Pastille(it, tonStatut(it)) }
+                                e.categorie?.let { Pastille(it, Ton.INFO) }
                             }
+                            Text(titreSpectacle(e.titre), style = MaterialTheme.typography.titleSmall,
+                                maxLines = if (compact) 2 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
                             if (!compact) listOfNotNull(e.horaires, e.lieu).takeIf { it.isNotEmpty() }?.let {
                                 Text(it.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            // Le crédit accompagne toujours la photo, en compact aussi (la vignette fait deux lignes de haut).
+                            // Le crédit accompagne toujours la photo, en compact aussi.
                             if (e.vignette != null) e.creditPhoto?.let {
                                 Text("Photo $it", style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
