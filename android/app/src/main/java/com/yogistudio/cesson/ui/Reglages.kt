@@ -46,12 +46,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -109,6 +112,24 @@ fun EcranReglages(app: CessonApp) {
                         }
                     }
                 }
+            }
+        }
+        val intro by app.preferences.introDemarrage.collectAsStateWithLifecycle(true)
+        CarteDonnee("Démarrage", Icons.Rounded.PlayCircle) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+                    .toggleable(value = intro, role = Role.Switch) { voulu ->
+                        portee.launch { app.preferences.enregistrerIntroDemarrage(voulu) }
+                    }
+                    .padding(vertical = 6.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Animation d'ouverture", style = MaterialTheme.typography.bodyLarge)
+                    Text("Désactivée, l'app s'ouvre directement sur l'accueil",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = intro, onCheckedChange = null)
             }
         }
         val detaille by app.preferences.cartesDetaillees.collectAsStateWithLifecycle(false)

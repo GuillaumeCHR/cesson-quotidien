@@ -29,6 +29,7 @@ const val AFFICHAGE_SOMBRE = "sombre"
 class PreferencesLocales(private val context: Context) {
     private val guideVu = booleanPreferencesKey("guide_demarrage_vu")
     private val cleAffichage = stringPreferencesKey("affichage")
+    private val cleIntroDemarrage = booleanPreferencesKey("intro_demarrage")
     private val cleAlerteBus = stringPreferencesKey("alerte_bus")
     private val cleDelaiAlerte = androidx.datastore.preferences.core.intPreferencesKey("alerte_bus_delai")
     private val cleEquipementsMasques = stringSetPreferencesKey("equipements_masques")
@@ -91,6 +92,13 @@ class PreferencesLocales(private val context: Context) {
 
     suspend fun enregistrerAffichage(mode: String) {
         context.preferencesCesson.edit { it[cleAffichage] = mode }
+    }
+
+    /** Animation d'ouverture au lancement ; par défaut jouée. Désactivée, l'app s'ouvre directement sur l'accueil. */
+    val introDemarrage: Flow<Boolean> = context.preferencesCesson.data.map { it[cleIntroDemarrage] ?: true }
+
+    suspend fun enregistrerIntroDemarrage(active: Boolean) {
+        context.preferencesCesson.edit { it[cleIntroDemarrage] = active }
     }
 
     /** Cartes détaillées sur tous les écrans ; par défaut compactes (l'essentiel). Clé d'origine conservée. */

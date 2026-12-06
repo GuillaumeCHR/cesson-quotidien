@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yogistudio.cesson.rappels.RappelsCollecte
 import com.yogistudio.cesson.ui.AppCesson
 import com.yogistudio.cesson.ui.intro.IntroCesson
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -62,9 +63,16 @@ class MainActivity : ComponentActivity() {
             CessonTheme(sombre) {
                 CompositionLocalProvider(LocalSignaleur provides Signaleur(::ouvrirMail)) {
                     // L'intro se joue pendant que le cache et les données se chargent (lancés plus haut) ;
-                    // elle ne rejoue pas après une rotation de l'écran.
+                    // elle ne rejoue pas après une rotation de l'écran. Désactivée dans les Réglages, l'app s'ouvre
+                    // sur l'accueil ; le temps de lire ce réglage, la fenêtre garde le fond du démarrage.
+                    val intro by app.preferences.introDemarrage.collectAsStateWithLifecycle(null)
                     var introVue by rememberSaveable { mutableStateOf(false) }
-                    if (introVue) AppCesson(app) else IntroCesson(onFinished = { introVue = true })
+                    // Ouverte sans intro, l'app ne la joue pas en cours de route si on la réactive dans les Réglages.
+                    LaunchedEffect(intro) { if (intro == false) introVue = true }
+                    when {
+                        introVue || intro == false -> AppCesson(app)
+                        intro == true -> IntroCesson(onFinished = { introVue = true })
+                    }
                 }
             }
         }
