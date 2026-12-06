@@ -35,7 +35,7 @@ Sortir
 • Annuaire des associations.
 • Horaires de la piscine, de la médiathèque, du golf et de la Base Sports Nature.
 
-Familles
+Écoles
 • Menus de la cantine, vacances scolaires, actualités du portail familles.
 
 Pratique

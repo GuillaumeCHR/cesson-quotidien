@@ -311,7 +311,7 @@ private val ACTUS_FAMILLES = Tuile("actus_familles", "Infos familles", Icons.Rou
     val etat by remember(app) { app.depot.familles() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteActusFamilles(etat)
 }
-val ONGLET_FAMILLES = OngletTuiles("familles", "l'onglet Familles", listOf(MENUS, VACANCES, ACTUS_FAMILLES, PORTAIL_FAMILLES))
+val ONGLET_FAMILLES = OngletTuiles("familles", "l'onglet Écoles", listOf(MENUS, VACANCES, ACTUS_FAMILLES, PORTAIL_FAMILLES))
 
 val ONGLETS_PERSONNALISABLES = listOf(ONGLET_ACCUEIL, ONGLET_BOUGER, ONGLET_SORTIR, ONGLET_FAMILLES, ONGLET_ENVIRONNEMENT, ONGLET_PRATIQUE)
 

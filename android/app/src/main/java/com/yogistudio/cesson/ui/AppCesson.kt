@@ -14,7 +14,7 @@ import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.FamilyRestroom
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Source
@@ -90,7 +90,7 @@ private val ONGLETS = listOf(
     Onglet(RouteAujourdhui, RouteAujourdhui::class, "Aujourd'hui", Icons.Rounded.Today, ONGLET_ACCUEIL),
     Onglet(RouteBouger, RouteBouger::class, "Bouger", Icons.Rounded.DirectionsBus, ONGLET_BOUGER),
     Onglet(RouteSortir, RouteSortir::class, "Sortir", Icons.Rounded.Celebration, ONGLET_SORTIR),
-    Onglet(RouteFamilles, RouteFamilles::class, "Familles", Icons.Rounded.FamilyRestroom, ONGLET_FAMILLES),
+    Onglet(RouteFamilles, RouteFamilles::class, "Écoles", Icons.Rounded.School, ONGLET_FAMILLES),
     Onglet(RouteEnvironnement, RouteEnvironnement::class, "Environnement", Icons.Rounded.Eco, ONGLET_ENVIRONNEMENT, court = "Env."),
     Onglet(RoutePratique, RoutePratique::class, "Pratique", Icons.Rounded.VolunteerActivism, ONGLET_PRATIQUE),
 )

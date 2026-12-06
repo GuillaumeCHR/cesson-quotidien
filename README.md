@@ -14,7 +14,7 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
 <img src="docs/captures/2-bouger.png" width="13%" alt="Bouger">
 <img src="docs/captures/3-sortir.png" width="13%" alt="Sortir : cinéma">
 <img src="docs/captures/4-saison.png" width="13%" alt="Sortir : saison culturelle">
-<img src="docs/captures/5-familles.png" width="13%" alt="Familles">
+<img src="docs/captures/5-familles.png" width="13%" alt="Écoles">
 <img src="docs/captures/6-environnement.png" width="13%" alt="Environnement">
 <img src="docs/captures/7-pratique.png" width="13%" alt="Pratique">
 </p>
@@ -26,7 +26,7 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
 - **Bouger** : pôle ViaSilva, parc relais en temps réel, mon arrêt de bus, trains, circulation, travaux et rues fermées, carburants, bornes.
 - **Sortir** : saison culturelle du Carré Sévigné et du Pont des Arts (vignettes, « Complet », billetterie), cinéma
   Le Sévigné (séances, VO ou VF, et fiche de chaque film : affiche, réalisateur, durée, résumé), agenda, équipements.
-- **Familles** : menus de la cantine, vacances scolaires, infos du portail familles.
+- **Écoles** : menus de la cantine, vacances scolaires, infos du portail familles.
 - **Environnement** : qualité de l'air, pollens, épisodes de pollution, Vilaine, usage et qualité de l'eau du
   robinet, collecte des déchets, déchetterie.
 - **Pratique** : signaler un problème à la ville (avec photo), pharmacies, urgences, défibrillateurs, accessibilité des lieux, urbanisme, démarches.

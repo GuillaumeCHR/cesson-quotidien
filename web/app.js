@@ -1498,7 +1498,7 @@ const ONGLETS = {
   aujourdhui: { titre: "Aujourd'hui", cartes: [carteMeteo, carteEphemeride, carteMonTrajet, () => carteTrains(false), () => carteCirculation(false), carteAir, () => carteActus()] },
   bouger: { titre: "Bouger", cartes: [carteDeparts, carteParcRelais, carteTrains, carteMonTrajet, carteCirculation, carteTravaux, carteCarburants, carteBornes] },
   sortir: { titre: "Sortir", cartes: [carteSaison, carteAgenda, carteHandball, carteCinema, () => carteEquipements(), carteAssociations] },
-  familles: { titre: "Familles", cartes: [carteMenus, carteVacances, carteInfosFamilles, cartePortailFamilles] },
+  familles: { titre: "Écoles", cartes: [carteMenus, carteVacances, carteInfosFamilles, cartePortailFamilles] },
   environnement: { titre: "Environnement", cartes: [carteAir, cartePollens, carteEpisodes, carteVilaine, carteEau, carteEauPotable, carteCollecte, carteDechetterie] },
   pratique: { titre: "Pratique", cartes: [carteDemarches, carteElections, carteSignalement, cartePharmacies, carteUrgences, carteDefibrillateurs, carteAccessibilite] },
   apropos: { titre: "À propos", cartes: [carteAPropos, carteSources] },
