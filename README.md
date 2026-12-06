@@ -37,11 +37,10 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
   cartes compactes ou détaillées ; cartes de l'accueil, de Sortir (et vos équipements) et d'Environnement (avec le rappel
   de collecte et les alertes) ; tous les onglets se réordonnent.
 
-## Nouveautés de la 0.8.8
+## Nouveautés de la 0.8.9
 
-- **Associations** (onglet Sortir) : annuaire des associations de la Ville, une entrée par association, recherche par
-  nom ou activité, filtre par public, présentation et site en dépliant. Les coordonnées restent sur l'annuaire de la
-  Ville. Source : Ville de Cesson-Sévigné.
+- **Écoles** : l'onglet Familles devient Écoles, avec une icône d'école. Il garde sa place et ses cartes (menus de la
+  cantine, vacances scolaires, portail familles).
 
 Toutes les versions : [notes de version](https://github.com/GuillaumeCHR/cesson-quotidien/releases).
 
