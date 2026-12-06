@@ -39,7 +39,7 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
   cartes compactes ou détaillées ; cartes de l'accueil, de Sortir (et vos équipements) et d'Environnement (avec le rappel
   de collecte et les alertes) ; tous les onglets se réordonnent.
 
-## Nouveautés de la 0.8.12
+## Nouveautés de la 0.8.13
 
 - **Animations de la médiathèque** (Sortir) : les ateliers, lectures et rendez-vous de la médiathèque du Pont des Arts, avec leur photo
   et un bouton Réserver vers la page d'inscription. L'agenda n'affiche plus ces rendez-vous en double.
