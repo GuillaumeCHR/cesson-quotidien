@@ -31,8 +31,8 @@ android {
         applicationId = "com.yogistudio.cesson"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 21
-        versionName = "0.8.10"
+        versionCode = 22
+        versionName = "0.8.11"
         buildConfigField("String", "CONTACT", "\"$contact\"")
         buildConfigField("String", "STAR_CLE", "\"${starCle.filter { it.isLetterOrDigit() }}\"")
     }

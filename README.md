@@ -37,11 +37,10 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
   cartes compactes ou détaillées ; cartes de l'accueil, de Sortir (et vos équipements) et d'Environnement (avec le rappel
   de collecte et les alertes) ; tous les onglets se réordonnent.
 
-## Nouveautés de la 0.8.10
+## Nouveautés de la 0.8.11
 
-- **Se déplacer** : l'onglet Bouger devient Se déplacer. Il garde sa place et ses cartes.
-- **Menu du bas** : les noms des onglets s'affichent en entier, quelle que soit la largeur de l'écran.
-- **Réglages → Démarrage** : l'animation d'ouverture peut être désactivée pour arriver directement sur l'accueil.
+- **Saison culturelle** : le titre de chaque spectacle s'affiche en entier, la date et le genre au-dessus.
+- **Pratique** : nouvelle icône dans le menu.
 
 Toutes les versions : [notes de version](https://github.com/GuillaumeCHR/cesson-quotidien/releases).
 
