@@ -37,12 +37,11 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
   cartes compactes ou détaillées ; cartes de l'accueil, de Sortir (et vos équipements) et d'Environnement (avec le rappel
   de collecte et les alertes) ; tous les onglets se réordonnent.
 
-## Nouveautés de la 0.8.7
+## Nouveautés de la 0.8.8
 
-- **Élections** (onglet Pratique) : prochain scrutin et ses tours, date limite d'inscription sur les listes
-  électorales, liens pour vérifier son inscription, s'inscrire en ligne ou faire une procuration, et calendrier des
-  scrutins suivants. Source : Service-Public.fr.
-- **À propos** : nombre de sources de données corrigé.
+- **Associations** (onglet Sortir) : annuaire des associations de la Ville, une entrée par association, recherche par
+  nom ou activité, filtre par public, présentation et site en dépliant. Les coordonnées restent sur l'annuaire de la
+  Ville. Source : Ville de Cesson-Sévigné.
 
 Toutes les versions : [notes de version](https://github.com/GuillaumeCHR/cesson-quotidien/releases).
 
