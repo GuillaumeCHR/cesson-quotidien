@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.Contacts
+import androidx.compose.material.icons.rounded.FactCheck
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -92,7 +92,7 @@ private val ONGLETS = listOf(
     Onglet(RouteSortir, RouteSortir::class, "Sortir", Icons.Rounded.Celebration, ONGLET_SORTIR),
     Onglet(RouteFamilles, RouteFamilles::class, "Écoles", Icons.Rounded.School, ONGLET_FAMILLES),
     Onglet(RouteEnvironnement, RouteEnvironnement::class, "Environnement", Icons.Rounded.Eco, ONGLET_ENVIRONNEMENT, court = "Env."),
-    Onglet(RoutePratique, RoutePratique::class, "Pratique", Icons.Rounded.Contacts, ONGLET_PRATIQUE),
+    Onglet(RoutePratique, RoutePratique::class, "Pratique", Icons.Rounded.FactCheck, ONGLET_PRATIQUE),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
