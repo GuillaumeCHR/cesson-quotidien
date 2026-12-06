@@ -144,3 +144,33 @@ def test_identifiant_refuse_sans_le_divulguer(tmp_path, monkeypatch):
             r = CollecteurVigilanceMeteo().executer(publieur, sante, client, SOIR_DU_16)
     assert r.etat == Etat.ERREUR and not r.publie
     assert "c2VjcmV0LWRlLXRlc3Q" not in r.erreur and "text/html" in r.erreur
+
+
+def test_sans_bulletin_de_suivi_la_carte_est_publiee(tmp_path, monkeypatch):
+    """Toute la France en vert : pas de texte, l'API des textes répond 404 (vu du 30 nov. au 6 déc. 2026)."""
+    f = tmp_path / "meteofrance.env"
+    f.write_text("identifiants_application=aWRlbnRpZmlhbnQ6c2VjcmV0\n")
+    monkeypatch.setenv("CESSON_METEOFRANCE_IDENTIFIANTS", str(f))
+    publieur, sante = Publieur(tmp_path / "public"), Sante(tmp_path / "etat", url_alerte="")
+    with respx.mock() as mock:
+        mock.post(URL_JETON).mock(return_value=httpx.Response(200, json={"access_token": "jwt-de-test", "expires_in": 3600}))
+        mock.get(f"{BASE}/cartevigilance/encours").mock(return_value=httpx.Response(200, json=CARTE))
+        mock.get(f"{BASE}/textesvigilance/encours").mock(return_value=httpx.Response(404))
+        with httpx.Client() as client:
+            r = CollecteurVigilanceMeteo().executer(publieur, sante, client, SOIR_DU_16)
+    assert r.etat == Etat.OK
+    f = FichierModule[DonneesVigilanceMeteo].model_validate_json(publieur.chemin("vigilance_meteo").read_text())
+    assert f.donnees.textes == [] and len(f.donnees.jours) == 2
+
+
+def test_la_carte_reste_obligatoire(tmp_path, monkeypatch):
+    f = tmp_path / "meteofrance.env"
+    f.write_text("identifiants_application=aWRlbnRpZmlhbnQ6c2VjcmV0\n")
+    monkeypatch.setenv("CESSON_METEOFRANCE_IDENTIFIANTS", str(f))
+    publieur, sante = Publieur(tmp_path / "public"), Sante(tmp_path / "etat", url_alerte="")
+    with respx.mock() as mock:
+        mock.post(URL_JETON).mock(return_value=httpx.Response(200, json={"access_token": "jwt-de-test", "expires_in": 3600}))
+        mock.get(f"{BASE}/cartevigilance/encours").mock(return_value=httpx.Response(404))
+        with httpx.Client() as client:
+            r = CollecteurVigilanceMeteo().executer(publieur, sante, client, SOIR_DU_16)
+    assert r.etat != Etat.OK and not r.publie

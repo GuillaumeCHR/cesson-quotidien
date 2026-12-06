@@ -4,7 +4,8 @@ Deux fichiers de la diffusion en cours :
 - `cartevigilance` : pour chaque département et chaque phénomène, la couleur du jour (J) et du lendemain (J1),
   avec la chronologie heure par heure (« timelaps ») ;
 - `textesvigilance` : les bulletins de suivi, dont celui du département quand il en a un (aggravation possible,
-  vigilance orange ou rouge : situation, conseils).
+  vigilance orange ou rouge : situation, conseils). Quand toute la France est en vert, il n'y a aucun bulletin et
+  l'API répond 404 : ce n'est pas une panne, juste aucun texte.
 
 On ne garde que le département 35. Sa zone côtière (« 3510 », vagues-submersion) ne concerne pas Cesson.
 
@@ -147,7 +148,14 @@ class CollecteurVigilanceMeteo(Collecteur[DonneesVigilanceMeteo]):
         entetes = connexion(client)
         brut = {}
         for nom in ("cartevigilance", "textesvigilance"):
-            r = obtenir(client, f"{BASE}/{nom}/encours", headers=entetes)
+            try:
+                r = obtenir(client, f"{BASE}/{nom}/encours", headers=entetes)
+            except ErreurSource as e:
+                reponse = getattr(e.__cause__, "response", None)
+                if nom == "textesvigilance" and reponse is not None and reponse.status_code == 404:
+                    brut[nom] = {}  # aucun bulletin de suivi en France (tout est vert)
+                    continue
+                raise
             try:
                 brut[nom] = r.json()
             except ValueError as e:
