@@ -10,7 +10,7 @@ Cesson'App
 
 ## Description courte (80 max)
 
-Cesson-Sévigné au quotidien : bus, métro, Vilaine, collecte, horaires et sorties
+Cesson-Sévigné au quotidien : cinéma, bus, métro, météo, horaires et sorties
 
 ## Description complète (4 000 max)
 
