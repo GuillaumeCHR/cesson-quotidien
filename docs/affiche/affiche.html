@@ -21,12 +21,13 @@
   .accroche { padding: 6mm 16mm 0; font-size: 18pt; font-weight: 700; line-height: 1.22; }
   .accroche em { font-style: normal; color: var(--vert); }
 
-  .milieu { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 74mm; gap: 8mm; padding: 5mm 16mm 0; }
+  .milieu { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 64mm; gap: 6mm; padding: 5mm 16mm 0; }
   ul { list-style: none; display: flex; flex-direction: column; gap: 2mm; }
-  li { display: grid; grid-template-columns: 4mm 1fr; column-gap: 3.5mm; }
-  li::before { content: ""; width: 4mm; height: 4mm; border-radius: 50%; background: var(--vert); margin-top: 1.6mm; }
-  li:nth-child(even)::before { background: var(--bleu); }
-  li::before { grid-row: 1 / span 2; }
+  li { display: grid; grid-template-columns: 8.5mm 1fr; column-gap: 3.5mm; align-items: start; }
+  li i { grid-row: 1 / span 2; width: 8.5mm; height: 8.5mm; border-radius: 50%; background: var(--vert);
+         display: flex; align-items: center; justify-content: center; margin-top: 0.4mm; }
+  li:nth-child(even) i { background: var(--bleu); }
+  li i img { width: 5.2mm; height: 5.2mm; filter: brightness(0) invert(1); }
   li b, li span { grid-column: 2; }
   li b { display: block; font-size: 14pt; }
   li span { font-size: 11pt; line-height: 1.3; color: var(--gris); }
@@ -39,12 +40,12 @@
   .tel.b { top: 30mm; right: 0; transform: rotate(3deg); }
 
   .bande { margin-top: 6mm; background: var(--vert); color: #fff; padding: 5mm 16mm; display: grid;
-           grid-template-columns: 1fr 48mm; gap: 8mm; align-items: center; }
+           grid-template-columns: minmax(0, 1fr) 48mm; gap: 8mm; align-items: center; }
   .bande h2 { font-size: 22pt; line-height: 1.15; }
   .bande p { font-size: 11.5pt; line-height: 1.45; margin-top: 3mm; color: #E6F1EA; }
   .bande p b { color: #fff; }
   .promesse { display: inline-block; margin-top: 4mm; background: var(--jaune); color: var(--ardoise); font-weight: 700;
-              font-size: 10.5pt; padding: 1.8mm 4mm; border-radius: 10mm; white-space: nowrap; }
+              font-size: 9.6pt; padding: 1.8mm 3.5mm; border-radius: 10mm; white-space: nowrap; }
   .qr { background: #fff; border-radius: 4mm; padding: 4mm; }
   .qr img { display: block; width: 100%; }
   .badge { display: block; height: 15mm; margin: 2mm 0 0 -2mm; }
@@ -59,21 +60,23 @@
     <img src="../store/icon-512.png" alt="">
     <div>
       <div class="nom">Cesson<span>'App</span></div>
-      <div class="sous">Cesson-Sévigné au quotidien</div>
+      <div class="sous">Les news de Cesson au quotidien</div>
     </div>
   </header>
 
-  <p class="accroche">Bus, trains, trafic, prix des carburants, cinéma, saison culturelle, cantine…<br>
-    <em>toute l'information pratique personnalisée</em> avec notifications&nbsp;choisies.</p>
+  <p class="accroche">Le prochain bus&nbsp;? La séance de cinéma ce soir&nbsp;?<br>
+    Le menu de la cantine&nbsp;?<br>
+    <em>Tout Cesson dans votre poche,</em><br>
+    avec les alertes que vous choisissez.</p>
 
   <div class="milieu">
     <ul>
-      <li><b>Aujourd'hui</b><span>Météo et vigilances, prochains métros et bus, qualité de l'air.</span></li>
-      <li><b>Bouger</b><span>Métro b et bus en temps réel, trains à Halte-Cesson, circulation, parc relais ViaSilva, carburants.</span></li>
-      <li><b>Sortir</b><span>Cinéma Le Sévigné, saison du Carré Sévigné, agenda, handball, associations, horaires de la piscine et de la médiathèque.</span></li>
-      <li><b>Familles</b><span>Menus de la cantine, vacances scolaires, portail familles.</span></li>
-      <li><b>Environnement</b><span>Collecte des déchets avec rappel la veille, niveau de la Vilaine, pollens, épisodes de pollution, eau du robinet.</span></li>
-      <li><b>Pratique</b><span>Signaler un problème à la ville, pharmacies, défibrillateurs, accessibilité des lieux, démarches, élections.</span></li>
+      <li><i><img src="icones/today.svg" alt=""></i><b>Aujourd'hui</b><span>Météo et vigilances, prochains métros et bus, qualité de l'air, actualités de la ville.</span></li>
+      <li><i><img src="icones/directions_bus.svg" alt=""></i><b>Bouger</b><span>Métro et bus en temps réel, trains à Halte-Cesson, circulation, parc relais ViaSilva, carburants.</span></li>
+      <li><i><img src="icones/celebration.svg" alt=""></i><b>Sortir</b><span>Cinéma Le Sévigné (séances et tarifs), saison du Carré Sévigné, agenda de la ville, matchs de handball, associations, horaires des équipements.</span></li>
+      <li><i><img src="icones/school.svg" alt=""></i><b>Écoles</b><span>Menus de la cantine, vacances scolaires, portail familles.</span></li>
+      <li><i><img src="icones/eco.svg" alt=""></i><b>Environnement</b><span>Collecte des déchets avec rappel la veille, niveau de la Vilaine, pollens, épisodes de pollution, eau du robinet.</span></li>
+      <li><i><img src="icones/volunteer_activism.svg" alt=""></i><b>Pratique</b><span>Signaler un problème à la ville, pharmacies, défibrillateurs, accessibilité des lieux, démarches, élections.</span></li>
     </ul>
     <div class="ecrans">
       <div class="tel a"><img src="../captures/1-aujourdhui.png" alt=""></div>
@@ -87,7 +90,7 @@
       <img class="badge" src="google-play-fr.png" alt="Disponible sur Google Play">
       <p><b>Android</b> : sur Google Play.<br>
          <b>iPhone</b> : version iOS à venir.</p>
-      <span class="promesse">Aucun compte, aucune publicité, aucune donnée collectée</span>
+      <span class="promesse">Gratuite · aucun compte, aucune publicité, aucune donnée collectée</span>
     </div>
     <div class="qr">
       <img src="qr.svg" alt="QR code vers la fiche Google Play de Cesson'App">
