@@ -1,0 +1,12 @@
+[Unit]
+Description=Cesson'App : sauvegarde du Pi vers le NAS (restic)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/cesson-sauvegarde
+Nice=10
+IOSchedulingClass=idle
+StandardOutput=append:/srv/cesson/log/sauvegarde.log
+StandardError=append:/srv/cesson/log/sauvegarde.log

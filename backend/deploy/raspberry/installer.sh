@@ -34,7 +34,7 @@ etape "Paquets"
 # qu'elles finissent (jusqu'à 10 min) au lieu d'échouer, y compris pour l'installeur de Tailscale.
 echo 'DPkg::Lock::Timeout "600";' > /etc/apt/apt.conf.d/90cesson-attente-verrou
 apt-get update -q
-apt-get install -y -q python3-venv nginx rsync logrotate unattended-upgrades curl git
+apt-get install -y -q python3-venv nginx rsync logrotate unattended-upgrades curl git restic
 
 etape "Durcissement"
 # Connexion SSH par clé seulement (déjà réglé par Raspberry Pi Imager), jamais en root. « 00- » : sshd garde
@@ -105,6 +105,20 @@ install -m 755 "$ICI/mise-a-jour-auto.sh" /usr/local/sbin/cesson-mise-a-jour
 install -m 644 "$ICI/cesson-mise-a-jour.service" "$ICI/cesson-mise-a-jour.timer" /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now cesson-mise-a-jour.timer
+
+etape "Sauvegarde chiffrée vers le NAS (chaque nuit, voir SAUVEGARDE.md)"
+install -m 755 "$ICI/cesson-restic.sh" /usr/local/sbin/cesson-restic
+install -m 755 "$ICI/sauvegarde.sh" /usr/local/sbin/cesson-sauvegarde
+install -m 755 "$ICI/consulter.sh" /usr/local/sbin/cesson-consulter
+install -d -m 700 /var/cache/restic
+install -m 644 "$ICI/cesson-sauvegarde.service" "$ICI/cesson-sauvegarde.timer" /etc/systemd/system/
+systemctl daemon-reload
+if [[ -r /etc/cesson-sauvegarde/restic.env ]]; then
+    systemctl enable --now cesson-sauvegarde.timer
+else
+    echo "Remarque : sauvegarde pas encore configurée (une fois) :"
+    echo "  ssh -t cesson-pi@cesson-pi.local sudo bash cesson-backend/deploy/raspberry/configurer-sauvegarde.sh"
+fi
 
 etape "Première collecte"
 A_COLLECTER=$MODULES

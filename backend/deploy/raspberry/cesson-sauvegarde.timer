@@ -1,0 +1,11 @@
+[Unit]
+Description=Cesson'App : sauvegarde du Pi chaque nuit
+
+[Timer]
+# 3h15 : entre deux collectes, NAS au calme. Persistent : rattrapée au démarrage si le Pi était éteint.
+OnCalendar=*-*-* 03:15
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
