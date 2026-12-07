@@ -247,10 +247,5 @@ fun EcranVosIdees() {
             Icon(Icons.Rounded.Lightbulb, contentDescription = null)
             Text("  Proposer une idée")
         }
-        Text(
-            "Astuce : le lien « Signaler une erreur » sous chaque carte joint automatiquement la donnée concernée.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }

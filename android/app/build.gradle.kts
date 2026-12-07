@@ -37,6 +37,12 @@ android {
         buildConfigField("String", "STAR_CLE", "\"${starCle.filter { it.isLetterOrDigit() }}\"")
     }
 
+    // L'app ne parle que français : sans ce filtre, les textes des bibliothèques Android (fenêtres, sélecteurs,
+    // accessibilité) suivent la langue du téléphone et se mêlent au français (vu en turc par les testeurs Play).
+    androidResources {
+        localeFilters += "fr"
+    }
+
     // Clé d'envoi Play Store (upload key) : jamais dans le dépôt. Ses coordonnées sont lues dans un fichier
     // local ; sans lui, la release est construite sans signature.
     val cleEnvoi = providers.environmentVariable("CESSON_UPLOAD_KEY_PROPERTIES")
