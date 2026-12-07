@@ -39,12 +39,11 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
   cartes compactes ou détaillées ; cartes de l'accueil, de Sortir (et vos équipements) et d'Environnement (avec le rappel
   de collecte et les alertes) ; tous les onglets se réordonnent.
 
-## Nouveautés de la 0.8.13
+## Nouveautés de la 0.8.14
 
-- **Animations de la médiathèque** (Sortir) : les ateliers, lectures et rendez-vous de la médiathèque du Pont des Arts, avec leur photo
-  et un bouton Réserver vers la page d'inscription. L'agenda n'affiche plus ces rendez-vous en double.
-- **Sorties au Pont des Arts** (Écoles) : les spectacles, expositions et ateliers que le Pont des Arts propose aux classes,
-  d'après les guides des médiations 2026-2027, avec un filtre par niveau et les guides en PDF.
+- **Trains favoris et nouvelle grille SNCF** : quand la SNCF déplace un train que vous suivez (le 7h08 passe à 7h06 le
+  14 décembre), l'app vous prévient et votre favori suit le train à la date du changement. Un train supprimé est signalé.
+- **Sorties au Pont des Arts** (Écoles) : nouveau nom de la carte Sorties scolaires.
 
 Toutes les versions : [notes de version](https://github.com/GuillaumeCHR/cesson-quotidien/releases).
 
