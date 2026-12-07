@@ -39,11 +39,11 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
   cartes compactes ou détaillées ; cartes de l'accueil, de Sortir (et vos équipements) et d'Environnement (avec le rappel
   de collecte et les alertes) ; tous les onglets se réordonnent.
 
-## Nouveautés de la 0.8.14
+## Nouveautés de la 0.8.15
 
-- **Trains favoris et nouvelle grille SNCF** : quand la SNCF déplace un train que vous suivez (le 7h08 passe à 7h06 le
-  14 décembre), l'app vous prévient et votre favori suit le train à la date du changement. Un train supprimé est signalé.
-- **Sorties au Pont des Arts** (Écoles) : nouveau nom de la carte Sorties scolaires.
+- **Tout en français** : les fenêtres et boutons fournis par Android restent en français, quelle que soit la langue du téléphone.
+- **Trains favoris et nouvelle grille SNCF** (0.8.14) : quand la SNCF déplace un train que vous suivez (le 7h08 passe à
+  7h06 le 14 décembre), l'app vous prévient et votre favori suit le train à la date du changement.
 
 Toutes les versions : [notes de version](https://github.com/GuillaumeCHR/cesson-quotidien/releases).
 
