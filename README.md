@@ -27,7 +27,7 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
 - **Sortir** : saison culturelle du Carré Sévigné et du Pont des Arts (vignettes, « Complet », billetterie), cinéma
   Le Sévigné (séances, VO ou VF, et fiche de chaque film : affiche, réalisateur, durée, résumé), agenda, animations de
   la médiathèque (inscription sur Billetweb), équipements.
-- **Écoles** : menus de la cantine, vacances scolaires, infos du portail familles, sorties scolaires du Pont des Arts
+- **Écoles** : menus de la cantine, vacances scolaires, infos du portail familles, sorties au Pont des Arts
   (spectacles, expositions et ateliers proposés aux classes, de la maternelle au lycée).
 - **Environnement** : qualité de l'air, pollens, épisodes de pollution, Vilaine, usage et qualité de l'eau du
   robinet, collecte des déchets, déchetterie.
@@ -43,7 +43,7 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
 
 - **Animations de la médiathèque** (Sortir) : les ateliers, lectures et rendez-vous de la médiathèque du Pont des Arts, avec leur photo
   et un bouton Réserver vers la page d'inscription. L'agenda n'affiche plus ces rendez-vous en double.
-- **Sorties scolaires** (Écoles) : les spectacles, expositions et ateliers que le Pont des Arts propose aux classes,
+- **Sorties au Pont des Arts** (Écoles) : les spectacles, expositions et ateliers que le Pont des Arts propose aux classes,
   d'après les guides des médiations 2026-2027, avec un filtre par niveau et les guides en PDF.
 
 Toutes les versions : [notes de version](https://github.com/GuillaumeCHR/cesson-quotidien/releases).

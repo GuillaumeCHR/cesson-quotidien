@@ -1035,7 +1035,7 @@ function cartePortailFamilles() {
     el("ul", { classe: "liste" }, LIENS.map(([nom, url]) => el("li", {}, lien(url, nom))))));
 }
 
-// Sorties scolaires : médiations du Pont des Arts recopiées des guides de l'année (backend/saisie/mediations.yaml).
+// Sorties au Pont des Arts : médiations du Pont des Arts recopiées des guides de l'année (backend/saisie/mediations.yaml).
 const NIVEAUX_SCOLAIRES = [["maternelle", "Maternelle"], ["elementaire", "Élémentaire"], ["college", "Collège"], ["lycee", "Lycée"]];
 
 // Toujours rapporté à l'ouverture, la liste étant triée par date d'ouverture.
@@ -1059,7 +1059,7 @@ function seancesMediation(r, auj) {
 
 async function carteMediations() {
   const f = await module("mediations");
-  if (!f) return absent("Sorties scolaires");
+  if (!f) return absent("Sorties au Pont des Arts");
   const d = f.donnees;
   const auj = isoJour();
   const liste = el("ul", { classe: "liste" });
@@ -1083,7 +1083,7 @@ async function carteMediations() {
       el("button", { type: "button", "data-cle": cle, onclick: () => afficher(cle || null) }, nom)));
   afficher(null);
   const nom = Object.fromEntries(NIVEAUX_SCOLAIRES);
-  return carte("Sorties scolaires", el("div", {},
+  return carte("Sorties au Pont des Arts", el("div", {},
     el("p", {}, "Spectacles, expositions et ateliers que le Pont des Arts propose aux classes, de la maternelle au lycée."),
     puces, liste,
     el("p", { classe: "doux petit" }, d.inscriptions),
@@ -1574,7 +1574,7 @@ async function carteSources() {
     el("img", { classe: "logo-tmdb", src: "icones/tmdb.svg", alt: "Logo de The Movie Database (TMDB)", width: 96, height: 12 }),
     el("p", { classe: "doux petit" }, "Fiches des films : The Movie Database (TMDB), liens Wikipédia et Allociné par Wikidata (CC0). " +
       "This product uses the TMDB API but is not endorsed or certified by TMDB. Vignettes des spectacles : OpenAgenda " +
-      "(Ville de Cesson-Sévigné), avec le crédit de chaque photo. Animations de la médiathèque : Médiathèque du Pont des Arts, via Billetweb. Sorties scolaires : guides des médiations du Pont des Arts (Ville de Cesson-Sévigné), recopiés à la main.")), null, { classe: "large" });
+      "(Ville de Cesson-Sévigné), avec le crédit de chaque photo. Animations de la médiathèque : Médiathèque du Pont des Arts, via Billetweb. Sorties au Pont des Arts : guides des médiations du Pont des Arts (Ville de Cesson-Sévigné), recopiés à la main.")), null, { classe: "large" });
 }
 
 function carteAPropos() {

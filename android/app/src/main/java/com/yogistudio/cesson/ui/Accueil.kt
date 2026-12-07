@@ -310,7 +310,7 @@ private val VACANCES = Tuile("vacances", "Vacances scolaires", Icons.Rounded.Bea
     val etat by remember(app) { app.depot.vacancesScolaires() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteVacances(etat)
 }
-private val MEDIATIONS = Tuile("mediations", "Sorties scolaires", Icons.Rounded.LocalLibrary) { app ->
+private val MEDIATIONS = Tuile("mediations", "Sorties au Pont des Arts", Icons.Rounded.LocalLibrary) { app ->
     val etat by remember(app) { app.depot.mediations() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteMediations(etat)
 }

@@ -109,7 +109,7 @@ private val CREDITS = listOf(
         logo = R.drawable.logo_tmdb, logoDescription = "Logo de The Movie Database (TMDB)"),
     Bloc("Animations de la médiathèque", "Médiathèque du Pont des Arts, via Billetweb",
         "Ateliers, lectures et rendez-vous, avec leurs séances et leurs photos. L'inscription se fait sur Billetweb."),
-    Bloc("Sorties scolaires", "Guides des médiations du Pont des Arts, Ville de Cesson-Sévigné",
+    Bloc("Sorties au Pont des Arts", "Guides des médiations du Pont des Arts, Ville de Cesson-Sévigné",
         "Spectacles, expositions et ateliers proposés aux classes, recopiés à la main des quatre guides de l'année."),
     Bloc("Photos des spectacles", "Pont des Arts et Carré Sévigné, via OpenAgenda",
         "Les vignettes de la saison culturelle sont celles que la Ville publie sur OpenAgenda, chacune avec le crédit " +

@@ -59,7 +59,7 @@ fun CarteMediations(etat: EtatModule<DonneesMediations>, modifier: Modifier = Mo
     var tout by rememberSaveable { mutableStateOf(false) }
     val disponible = etat as? EtatModule.Disponible
     val d = disponible?.fichier?.donnees
-    CarteDonnee("Sorties scolaires", Icons.Rounded.LocalLibrary, modifier, disponible?.fraicheur, maintenant) {
+    CarteDonnee("Sorties au Pont des Arts", Icons.Rounded.LocalLibrary, modifier, disponible?.fraicheur, maintenant) {
         val compact = LocalCompact.current
         if (d == null) {
             TexteBientot("Programme des médiations pas encore reçu. Tirez vers le bas pour actualiser.")
