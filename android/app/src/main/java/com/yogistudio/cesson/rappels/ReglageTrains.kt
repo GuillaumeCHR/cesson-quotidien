@@ -77,7 +77,8 @@ fun ReglageTrainsFavoris(app: CessonApp) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             "Le train que vous prenez souvent : l'app vous prévient s'il est supprimé ou en retard de 5 min ou plus, " +
-                "dans l'heure qui précède. Rien si tout va bien. Calculé sur le téléphone.",
+                "dans l'heure qui précède. Rien si tout va bien. Si la SNCF change son horaire, le favori suit le train et " +
+                "l'app vous le dit. Calculé sur le téléphone.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         favoris.forEach { f ->
@@ -93,6 +94,12 @@ fun ReglageTrainsFavoris(app: CessonApp) {
                         Text("${heureLisible(f.heure)} vers ${f.destination}", style = MaterialTheme.typography.bodyMedium)
                         Text(libelleJours(f.jours).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        val nouvelle = f.nouvelleHeure
+                        val date = f.aPartirDu
+                        if (nouvelle != null && date != null) {
+                            Text("Nouvelle grille SNCF : ${heureLisible(nouvelle)} à partir du ${date.dayOfMonth}/%02d".format(date.monthValue),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                        }
                     }
                     TextButton(onClick = { edition = f; ajout = false }) { Text("Jours") }
                     IconButton(onClick = { enregistrer(favoris - f) }) {

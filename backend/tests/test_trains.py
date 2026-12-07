@@ -210,3 +210,77 @@ def test_les_trains_passes_ne_prennent_pas_la_place_des_prochains(tmp_path):
     a_venir = [x for x in d.departs if x.direction == a["direction"] and x.heure_theorique >= depart_a + timedelta(minutes=10)]
     assert any(x.numero == a["numero"] for x in d.departs)
     assert len(a_venir) == 8  # les 8 prochains, en plus du train en retard
+
+
+# --- Changements de grille ------------------------------------------------------------------------
+
+def _grille(jours: dict[date, list[str]]) -> list:
+    """Départs vers Rennes : {jour: [« 07:08 », …]} -> (heure de Paris, direction, destination)."""
+    from cesson.commun.horaires import PARIS
+    return [(datetime.combine(j, datetime.strptime(h, "%H:%M").time(), PARIS), "rennes", "Rennes")
+            for j, heures in jours.items() for h in heures]
+
+
+def _semaines(debut: date, nb: int, avant: list[str], apres: list[str], bascule: date, sauf=None) -> dict:
+    jours = {}
+    for i in range(7 * nb):
+        j = debut + timedelta(days=i)
+        if j.isoweekday() <= 5:
+            jours[j] = (sauf or {}).get(j, apres if j >= bascule else avant)
+    return jours
+
+
+def test_train_deplace_supprime_et_nouveau():
+    from cesson.collecteurs.grille_trains import changements_grille
+    lundi = date(2026, 12, 7)
+    jours = _semaines(lundi, 5, ["06:42", "07:08", "08:12", "09:00"], ["06:43", "07:06", "08:12", "10:30"],
+                      date(2026, 12, 14))
+    c = {(x.avant, x.apres): x for x in changements_grille(_grille(jours), lundi)}
+    assert set(c) == {("06:42", "06:43"), ("07:08", "07:06"), ("09:00", None), (None, "10:30")}
+    assert c[("07:08", "07:06")].a_partir_du == date(2026, 12, 14)
+    assert c[("07:08", "07:06")].jours == [1, 2, 3, 4, 5]
+
+
+def test_absence_d_un_jour_et_ferie_ignores():
+    from cesson.collecteurs.grille_trains import changements_grille
+    lundi = date(2026, 12, 7)
+    # Le 7h08 manque un jeudi (travaux) et le jour de Noël (vendredi férié), mais reste ensuite : rien à signaler.
+    jours = _semaines(lundi, 5, ["07:08"], ["07:08"], lundi,
+                      sauf={date(2026, 12, 17): ["07:30"], date(2026, 12, 25): []})
+    assert changements_grille(_grille(jours), lundi) == []
+
+
+def test_changement_en_fin_d_horizon_attendu():
+    from cesson.collecteurs.grille_trains import changements_grille
+    lundi = date(2026, 12, 7)
+    # Une seule semaine avec la nouvelle grille : trop tôt pour conclure.
+    jours = _semaines(lundi, 5, ["07:08"], ["07:06"], date(2027, 1, 4))
+    assert changements_grille(_grille(jours), lundi) == []
+
+
+def test_changements_publies_et_signales_une_fois(tmp_path):
+    from cesson.collecteurs.trains import FICHIER_CHANGEMENTS
+    envoyes = []
+    sante = Sante(tmp_path / "etat", url_alerte="")
+    sante.alerter = envoyes.append
+    publieur = Publieur(tmp_path / "public")
+    collecteur = CollecteurTrains()
+    with respx.mock() as mock:
+        mock.get(URL_GTFS).mock(return_value=httpx.Response(200, content=GTFS))
+        mock.get(URL_RT).mock(return_value=httpx.Response(503))
+        with httpx.Client() as client:
+            for _ in range(2):
+                assert collecteur.executer(publieur, sante, client, MAINTENANT).etat == Etat.OK
+    archives = list((tmp_path / "archives" / "trains").glob("*.json.gz"))
+    assert [a.name for a in archives] == ["2026-11-16.json.gz"]
+    f = FichierModule[DonneesTrains].model_validate_json(publieur.chemin("trains").read_text())
+    # Le GTFS de test ne couvre que quelques jours : aucun changement durable ne peut y être vu.
+    assert f.donnees.changements == [] and envoyes == []
+    # Un changement durable : signalé une seule fois, puis oublié quand il n'est plus publié.
+    from cesson.collecteurs.grille_trains import ChangementGrille
+    collecteur._changements = [ChangementGrille(direction="rennes", avant="07:08", apres="07:06", destination="Rennes",
+                                                a_partir_du=date(2026, 12, 14), jours=[1, 2, 3, 4, 5])]
+    collecteur._signaler_changements(sante)
+    collecteur._signaler_changements(sante)
+    assert len(envoyes) == 1 and "7h08 → 7h06 vers Rennes" in envoyes[0] and "14/12" in envoyes[0]
+    assert (tmp_path / "etat" / FICHIER_CHANGEMENTS).exists()

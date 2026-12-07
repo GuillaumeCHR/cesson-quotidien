@@ -19,6 +19,21 @@ data class DonneesTrains(
     val departs: List<DepartTrain> = emptyList(),
     @SerialName("temps_reel_disponible") val tempsReelDisponible: Boolean = false,
     val horaires: List<HoraireTrain> = emptyList(),
+    val changements: List<ChangementGrille> = emptyList(),
+)
+
+/**
+ * Changement durable de la grille SNCF dans les cinq semaines : train déplacé (avant et après), supprimé (sans
+ * après) ou nouveau (sans avant). Heures de Paris, « 07:08 ».
+ */
+@Serializable
+data class ChangementGrille(
+    val direction: String,
+    val avant: String? = null,
+    val apres: String? = null,
+    val destination: String = "",
+    @SerialName("a_partir_du") val aPartirDu: JourCalendaire,
+    val jours: List<Int> = emptyList(),
 )
 
 /** Départ régulier de la halte (« 07:08 » vers Rennes) et ses jours de circulation de la semaine à venir. */

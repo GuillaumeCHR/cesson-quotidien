@@ -72,12 +72,12 @@ class Sante:
 
         etait_ok = precedent is None or precedent.etat == Etat.OK
         if etait_ok and not reussi:
-            self._alerter(f"[cesson] {module} décroche : {erreur}")
+            self.alerter(f"[cesson] {module} décroche : {erreur}")
         elif precedent is not None and precedent.etat != Etat.OK and reussi:
-            self._alerter(f"[cesson] {module} rétabli après {precedent.echecs_consecutifs} échec(s)")
+            self.alerter(f"[cesson] {module} rétabli après {precedent.echecs_consecutifs} échec(s)")
         return nouvel
 
-    def _alerter(self, message: str) -> None:
+    def alerter(self, message: str) -> None:
         log.warning(message)
         if not self.url_alerte:
             return

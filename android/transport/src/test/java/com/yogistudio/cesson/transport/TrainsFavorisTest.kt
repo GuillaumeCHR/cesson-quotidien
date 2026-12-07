@@ -118,4 +118,63 @@ class TrainsFavorisTest {
         assertEquals("7h08", heureLisible("07:08"))
         assertEquals(listOf(f), lireTrainsFavoris(ecrireTrainsFavoris(listOf(f))))
     }
+
+    // --- Changements de grille ---------------------------------------------------------------------
+
+    private val jeudi10 = LocalDate.of(2026, 12, 10)
+    private val lundi14 = LocalDate.of(2026, 12, 14)
+    private fun semaine(debut: Int, vararg heures: String) = heures.map { h ->
+        HoraireTrain(h, "rennes", "Rennes", (debut..debut + 4).map { LocalDate.of(2026, 12, it) }.filter { it.dayOfWeek.value <= 5 })
+    }
+    private fun donnees(horaires: List<HoraireTrain>, vararg changements: ChangementGrille) = DonneesTrains(
+        halte = com.yogistudio.cesson.core.modele.Lieu("sncf:87334490", "Halte", "gare"),
+        horaires = horaires, changements = changements.toList(),
+    )
+    private val deplace = ChangementGrille("rennes", "07:08", "07:06", "Rennes", lundi14, listOf(1, 2, 3, 4, 5))
+
+    @Test
+    fun leFavoriSuitLeTrainDeplaceALaDateDuChangement() {
+        val avant = f.suivreGrille(jeudi10, donnees(semaine(7, "07:08"), deplace), emptySet())
+        assertEquals("Votre train de 7h08 passe à 7h06", avant.alerte?.titre)
+        val suivi = avant.favori
+        assertEquals("07:06", suivi.nouvelleHeure)
+        // Jusqu'au vendredi 11 : 7h08 ; à partir du lundi 14 : 7h06.
+        assertEquals("07:08", suivi.heureLe(LocalDate.of(2026, 12, 11)))
+        assertEquals("07:06", suivi.heureLe(lundi14))
+        assertEquals(LocalDate.of(2026, 12, 14), suivi.prochainDepart(Instant.parse("2026-12-11T07:00:00Z"),
+            semaine(7, "07:08") + semaine(14, "07:06")) { false }?.toLocalDate())
+        // Déjà noté : plus d'alerte ; la date venue, la nouvelle heure devient l'heure du favori.
+        assertNull(suivi.suivreGrille(jeudi10, donnees(semaine(7, "07:08"), deplace), emptySet()).alerte)
+        val apres = suivi.suivreGrille(lundi14, donnees(semaine(14, "07:06")), emptySet())
+        assertEquals(TrainFavori("07:06", "rennes", "Rennes"), apres.favori)
+        assertNull(apres.alerte)
+        assertEquals(listOf(suivi), lireTrainsFavoris(ecrireTrainsFavoris(listOf(suivi))))
+    }
+
+    @Test
+    fun trainSupprimeSignaleUneFois() {
+        val supprime = deplace.copy(apres = null)
+        val r = f.suivreGrille(jeudi10, donnees(semaine(7, "07:08"), supprime), emptySet())
+        assertEquals("Le train de 7h08 ne circulera plus", r.alerte?.titre)
+        assertEquals(f, r.favori)
+        assertNull(f.suivreGrille(jeudi10, donnees(semaine(7, "07:08"), supprime), setOf(r.alerte!!.cle)).alerte)
+        // Changement d'un autre jour que ceux du favori : rien.
+        assertNull(f.suivreGrille(jeudi10, donnees(semaine(7, "07:08"), deplace.copy(jours = listOf(6))), emptySet()).alerte)
+    }
+
+    @Test
+    fun filetDeSecuriteQuandLeChangementAEteManque() {
+        // Le 7h08 n'est plus dans la semaine publiée : le favori suit le 7h06, pas le 7h25 (plus loin).
+        val r = f.suivreGrille(lundi14, donnees(semaine(14, "06:43", "07:06", "07:26")), emptySet())
+        assertEquals("07:06", r.favori.heure)
+        assertEquals("Votre train de 7h08 passe à 7h06", r.alerte?.titre)
+        // Rien à moins de 15 min : signalé comme disparu, une seule fois.
+        val loin = f.suivreGrille(lundi14, donnees(semaine(14, "06:30", "07:40")), emptySet())
+        assertEquals(f, loin.favori)
+        assertEquals("Le train de 7h08 ne circule plus", loin.alerte?.titre)
+        assertNull(f.suivreGrille(lundi14.plusDays(1), donnees(semaine(14, "06:30", "07:40")), setOf(loin.alerte!!.cle)).alerte)
+        // Un favori absent de la grille n'est plus surveillé les jours connus (au-delà, on ne sait pas).
+        assertEquals(LocalDate.of(2026, 12, 21), f.prochainDepart(Instant.parse("2026-12-14T05:00:00Z"),
+            semaine(14, "06:30", "07:40")) { false }?.toLocalDate())
+    }
 }

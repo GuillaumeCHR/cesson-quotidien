@@ -25,6 +25,7 @@ import com.yogistudio.cesson.transport.ecrireTrainsFavoris
 import com.yogistudio.cesson.transport.departSurveille
 import com.yogistudio.cesson.transport.lireTrainsFavoris
 import com.yogistudio.cesson.transport.prochainReveil
+import com.yogistudio.cesson.transport.suivreGrille
 import com.yogistudio.cesson.transport.trains
 import kotlinx.coroutines.flow.first
 import java.time.Duration
@@ -37,6 +38,9 @@ import java.util.concurrent.TimeUnit
  * les 5 min jusqu'au départ effectif (un train en retard ou supprimé reste suivi après son heure prévue, au plus
  * 90 min) ; l'app relit les trains publiés par le serveur (temps réel SNCF) et prévient seulement en cas de
  * suppression ou de retard de 5 min ou plus. Aucun serveur ne sait quel train vous prenez.
+ *
+ * À chaque vérification, les favoris suivent aussi les changements de grille SNCF publiés par le serveur (train
+ * déplacé : le favori le suit à la date du changement, et une notification le dit ; train supprimé : signalé).
  */
 object AlertesTrains {
     private const val TRAVAIL = "alertes_trains"
@@ -52,7 +56,7 @@ object AlertesTrains {
 
     fun creerCanal(context: Context) {
         val canal = NotificationChannel(CANAL, "Trains favoris", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Suppression ou retard de 5 min et plus de vos trains habituels à la halte de Cesson."
+            description = "Suppression, retard de 5 min et plus ou changement d'horaire de vos trains habituels à la halte de Cesson."
         }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(canal)
     }
@@ -76,8 +80,9 @@ object AlertesTrains {
     /** Compare les trains favoris du jour (dans l'heure qui précède leur départ) aux trains publiés. */
     suspend fun verifier(context: Context, maintenant: Instant = Instant.now()) {
         val app = app(context)
+        if (favoris(context).isEmpty()) return
+        suivreLaGrille(context, maintenant)
         val favoris = favoris(context)
-        if (favoris.isEmpty()) return
         val donnees = (app.depot.trains().first() as? EtatModule.Disponible)
             ?.takeIf { !it.fraicheur.estPerimee(maintenant) }?.fichier?.donnees ?: return // info ancienne : on se tait
         val aujourdhui = maintenant.atZone(FuseauCesson).toLocalDate()
@@ -93,6 +98,24 @@ object AlertesTrains {
         app.preferences.enregistrerAlertesTrainsEnvoyees((deja + envoyees).filter {
             runCatching { !LocalDate.parse(it.substringBefore("|")).isBefore(limite) }.getOrDefault(false)
         }.toSet())
+    }
+
+    /** Changements de grille SNCF : met à jour les favoris concernés et prévient (une fois par changement). */
+    private suspend fun suivreLaGrille(context: Context, maintenant: Instant) {
+        val app = app(context)
+        val donnees = trains(context) ?: return // la grille change rarement : des données un peu anciennes suffisent
+        val favoris = favoris(context)
+        val aujourdhui = maintenant.atZone(FuseauCesson).toLocalDate()
+        val deja = app.preferences.alertesTrainsEnvoyees.first()
+        val suivis = favoris.map { it.suivreGrille(aujourdhui, donnees, deja) }
+        if (suivis.map { it.favori } != favoris) {
+            app.preferences.enregistrerTrainsFavoris(ecrireTrainsFavoris(suivis.map { it.favori }.distinctBy { it.heure to it.direction }))
+            planifier(context, maintenant)
+        }
+        val alertes = suivis.mapNotNull { it.alerte }
+        if (alertes.isEmpty() || !RappelsCollecte.notificationsAutorisees(context)) return
+        val envoyees = alertes.filter { envoyer(context, it) }.map { it.cle }
+        app.preferences.enregistrerAlertesTrainsEnvoyees(deja + envoyees)
     }
 
     private suspend fun trains(context: Context) =

@@ -11,12 +11,17 @@ Deux sources SNCF, sous Licence Ouverte (transport.data.gouv.fr) :
   théorique », jamais comme « à l'heure ». Le dernier retard ou la suppression connus d'un train sont gardés
   (`trains_memoire.json`) quand le flux cesse d'en parler avant son départ (voir memoire_trains).
 
+La grille extraite couvre cinq semaines : ses changements durables à venir (« le 7h08 passe à 7h06 à partir du
+14/12 ») sont publiés pour les trains favoris du téléphone, et signalés au développeur par ntfy (voir
+grille_trains). Chaque extraction est archivée (`archives/trains/AAAA-MM-JJ.json.gz`, gardée un an).
+
 Cadence : toutes les 2 min en journée. Le téléphone ne télécharge jamais le flux national.
 """
 
 from __future__ import annotations
 
 import csv
+import gzip
 import io
 import json
 import re
@@ -31,9 +36,10 @@ from google.protobuf.message import DecodeError
 from google.transit import gtfs_realtime_pb2 as rt
 
 from ..commun.collecteur import Collecteur, ErreurValidation, Resultat, obtenir
-from ..commun.modele import Coord, Depart, Lieu, Mode, Modele, StatutDepart
+from ..commun.modele import Coord, Etat, Depart, Lieu, Mode, Modele, StatutDepart
 from ..commun.publication import Publieur, ecrire_atomique
 from ..commun.sante import Sante
+from .grille_trains import ChangementGrille, changements_grille, cle, resume
 from .memoire_trains import FENETRE_PASSE, TOLERANCE_PASSE, MemoireTrains, depart_suivant, visible_jusqu_a
 
 URL_GTFS = "https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip"
@@ -42,7 +48,10 @@ ARRET = "StopPoint:OCETrain TER-87334490"
 PARIS = ZoneInfo("Europe/Paris")
 FICHIER_HORAIRES = "trains_horaires.json"
 FICHIER_MEMOIRE = "trains_memoire.json"
-JOURS_GARDES = 8  # le fichier d'état couvre une semaine : une panne du GTFS ne prive pas de trains
+FICHIER_CHANGEMENTS = "trains_changements.json"  # changements de grille déjà signalés par ntfy
+# Cinq semaines : de quoi repérer un changement de grille à l'avance, et ne pas manquer de trains si le GTFS tombe.
+JOURS_GARDES = 36
+ARCHIVES_GARDEES = timedelta(days=366)
 AGE_MAX_HORAIRES = timedelta(hours=20)
 PAR_DIRECTION = 8  # la carte en montre 3 ; les autres servent aux alertes des trains favoris (dans l'heure qui précède)
 HORIZON = timedelta(hours=24)
@@ -88,6 +97,8 @@ class DonneesTrains(Modele):
     directions: list[Direction]
     departs: list[DepartTrain]
     horaires: list[HoraireTrain] = []
+    # Changements durables de la grille dans les cinq semaines (trains déplacés, supprimés, nouveaux).
+    changements: list[ChangementGrille] = []
     # Faux si le flux temps réel est injoignable, ou si aucun train de l'heure à venir n'y figure :
     # l'app prévient alors que les horaires affichés sont ceux prévus.
     temps_reel_disponible: bool
@@ -246,14 +257,17 @@ class CollecteurTrains(Collecteur[DonneesTrains]):
 
     def __init__(self, dossier_etat: Path | None = None) -> None:
         self.dossier_etat = dossier_etat
+        self.dossier_archives: Path | None = None
         self._maintenant = datetime.now(timezone.utc)
+        self._changements: list[ChangementGrille] = []
 
     def _horaires(self, client: httpx.Client, maintenant: datetime) -> dict:
         chemin = (self.dossier_etat or Path("etat")) / FICHIER_HORAIRES
         actuel = None
         if chemin.exists():
             actuel = json.loads(chemin.read_text(encoding="utf-8"))
-            if maintenant - datetime.fromisoformat(actuel["genere_le"]) < AGE_MAX_HORAIRES:
+            if (maintenant - datetime.fromisoformat(actuel["genere_le"]) < AGE_MAX_HORAIRES
+                    and actuel.get("jours_gardes") == JOURS_GARDES):
                 return actuel
         try:
             neuf = extraire_horaires(obtenir(client, URL_GTFS).content, maintenant.astimezone(PARIS).date())
@@ -262,8 +276,34 @@ class CollecteurTrains(Collecteur[DonneesTrains]):
                 return actuel  # GTFS indisponible : on garde la semaine déjà extraite
             raise
         neuf["genere_le"] = maintenant.isoformat()
+        neuf["jours_gardes"] = JOURS_GARDES
         ecrire_atomique(chemin, json.dumps(neuf, ensure_ascii=False) + "\n")
+        self._archiver(neuf, maintenant)
         return neuf
+
+    def _archiver(self, horaires: dict, maintenant: datetime) -> None:
+        """Une copie compressée par jour de la grille extraite, pour retrouver après coup ce que la SNCF publiait."""
+        dossier = self.dossier_archives or (self.dossier_etat or Path("etat")).parent / "archives" / "trains"
+        try:
+            dossier.mkdir(parents=True, exist_ok=True)
+            jour = maintenant.astimezone(PARIS).date()
+            (dossier / f"{jour}.json.gz").write_bytes(gzip.compress(json.dumps(horaires, ensure_ascii=False).encode()))
+            for f in dossier.glob("*.json.gz"):
+                if f.name[:10] < str(jour - ARCHIVES_GARDEES):
+                    f.unlink()
+        except OSError:
+            pass  # l'archive est un confort : elle ne doit pas faire échouer la collecte
+
+    def _signaler_changements(self, sante: Sante) -> None:
+        """Alerte ntfy pour les changements de grille pas encore signalés."""
+        chemin = self.dossier_etat / FICHIER_CHANGEMENTS
+        connus = set(json.loads(chemin.read_text(encoding="utf-8"))) if chemin.exists() else set()
+        actuels = {cle(c): c for c in self._changements}
+        nouveaux = [c for k, c in actuels.items() if k not in connus]
+        if nouveaux:
+            sante.alerter(resume(nouveaux))
+        if set(actuels) != connus:
+            ecrire_atomique(chemin, json.dumps(sorted(actuels), ensure_ascii=False) + "\n")
 
     def executer(self, publieur: Publieur, sante: Sante, client: httpx.Client | None = None,
                  maintenant: datetime | None = None) -> Resultat:
@@ -271,7 +311,10 @@ class CollecteurTrains(Collecteur[DonneesTrains]):
         if self.dossier_etat is None:
             self.dossier_etat = sante.chemin.parent
         self._maintenant = maintenant or datetime.now(timezone.utc)
-        return super().executer(publieur, sante, client, self._maintenant)
+        resultat = super().executer(publieur, sante, client, self._maintenant)
+        if resultat.etat == Etat.OK:
+            self._signaler_changements(sante)
+        return resultat
 
     def telecharger(self, client: httpx.Client) -> Any:
         horaires = self._horaires(client, self._maintenant)
@@ -326,7 +369,11 @@ class CollecteurTrains(Collecteur[DonneesTrains]):
             elif vus.get(d.direction, 0) < PAR_DIRECTION:
                 gardes.append(d)
                 vus[d.direction] = vus.get(d.direction, 0) + 1
+        locaux = [(heure_gtfs(jour, t["depart"]).astimezone(PARIS), t["direction"], t["destination"])
+                  for t in brut["horaires"]["trains"] for jour in t["dates"]]
+        self._changements = changements_grille(locaux, maintenant.astimezone(PARIS).date())
         return DonneesTrains(halte=HALTE, directions=list(DIRECTIONS.values()), departs=gardes,
+                             changements=self._changements,
                              horaires=horaires_reguliers(brut["horaires"]["trains"], maintenant),
                              temps_reel_disponible=brut["flux"] is not None and (dans_l_heure == 0 or trouves > 0))
 

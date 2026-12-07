@@ -1,5 +1,63 @@
 {
   "$defs": {
+    "ChangementGrille": {
+      "additionalProperties": false,
+      "description": "Départ régulier qui change à partir d'une date : déplacé (avant et après), supprimé (sans après) ou nouveau\n(sans avant). Heures de Paris, « 07:08 ».",
+      "properties": {
+        "direction": {
+          "title": "Direction",
+          "type": "string"
+        },
+        "avant": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Avant"
+        },
+        "apres": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Apres"
+        },
+        "destination": {
+          "title": "Destination",
+          "type": "string"
+        },
+        "a_partir_du": {
+          "format": "date",
+          "title": "A Partir Du",
+          "type": "string"
+        },
+        "jours": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Jours",
+          "type": "array"
+        }
+      },
+      "required": [
+        "direction",
+        "destination",
+        "a_partir_du",
+        "jours"
+      ],
+      "title": "ChangementGrille",
+      "type": "object"
+    },
     "Coord": {
       "additionalProperties": false,
       "properties": {
@@ -154,6 +212,14 @@
             "$ref": "#/$defs/HoraireTrain"
           },
           "title": "Horaires",
+          "type": "array"
+        },
+        "changements": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ChangementGrille"
+          },
+          "title": "Changements",
           "type": "array"
         },
         "temps_reel_disponible": {
