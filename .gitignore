@@ -26,3 +26,6 @@ upload-key.properties
 
 # Fichiers de verrou de LibreOffice
 .~lock.*#
+
+# Rapports du test fermé Play (Testers Community) : gardés en local, hors du dépôt public
+docs/cessonapp_*.pdf
