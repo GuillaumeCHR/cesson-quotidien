@@ -85,7 +85,7 @@ import java.net.URLEncoder
 import java.time.Instant
 
 /** Emprise des tuiles servies par le Pi (backend/deploy/raspberry/tuiles.py) : la commune avec une large marge. */
-private val EMPRISE = BoundingBox(48.20, -1.50, 48.05, -1.68)
+private val EMPRISE = BoundingBox(48.23, -1.50, 48.05, -1.68)
 private val COMMUNE = BoundingBox(48.16041, -1.550313, 48.0866, -1.636682)
 private val MAIRIE = GeoPoint(48.1213, -1.6027)
 
