@@ -3,7 +3,7 @@
 Cesson'App (« Cesson au quotidien ») : app Android libre et non officielle (Yogi Studio) qui regroupe l'information
 pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucune publicité, aucune donnée collectée.
 
-- **Android** : APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (0.8.15, 7 décembre 2026).
+- **Android** : APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (0.8.16, 8 décembre 2026).
 - **iPhone et ordinateur** : [version web](https://guillaumechr.github.io/cesson-quotidien/), installable, avec les
   mêmes onglets, sans les notifications ni le widget.
 - Architecture : voir « Cesson au quotidien — Document d'architecture.md ».
@@ -71,11 +71,12 @@ l'onglet Se déplacer ; cartes compactes ou détaillées ; cartes de l'accueil ;
 équipements, vos spectacles réservés) ; votre environnement (cartes, rappel de collecte et alertes). Tout se change
 ensuite dans Réglages ou avec le bouton de réglage de chaque onglet.
 
-## Nouveautés de la 0.8.15
+## Nouveautés de la 0.8.16
 
-- **Tout en français** : les fenêtres et boutons fournis par Android restent en français, quelle que soit la langue du téléphone.
-- **Trains favoris et nouvelle grille SNCF** (0.8.14) : quand la SNCF déplace un train que vous suivez (le 7h08 passe à
-  7h06 le 14 décembre), l'app vous prévient et votre favori suit le train à la date du changement.
+- **Infos du portail familles** (onglet Écoles) : présentées comme les actualités de la ville, les plus récentes en
+  tête, avec leur date, la pastille « Nouveau » et leur catégorie.
+- **Carte de Cesson** : plus de bande grise en haut de l'écran ; la carte s'étend au nord jusqu'à Betton, Chevaigné et
+  Saint-Sulpice-la-Forêt.
 
 Toutes les versions : [notes de version](https://github.com/GuillaumeCHR/cesson-quotidien/releases).
 
