@@ -1,5 +1,10 @@
 package com.yogistudio.cesson.ui
 
+import kotlin.math.tan
+import kotlin.math.log2
+import kotlin.math.asinh
+import kotlin.math.PI
+import org.osmdroid.util.TileSystem
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
@@ -79,8 +84,8 @@ import java.io.File
 import java.net.URLEncoder
 import java.time.Instant
 
-/** Emprise de la commune (geo.api.gouv.fr) avec une marge : la même que les tuiles servies par le Pi (tuiles.py). */
-private val EMPRISE = BoundingBox(48.166, -1.541, 48.081, -1.645)
+/** Emprise des tuiles servies par le Pi (backend/deploy/raspberry/tuiles.py) : la commune avec une large marge. */
+private val EMPRISE = BoundingBox(48.20, -1.50, 48.05, -1.68)
 private val COMMUNE = BoundingBox(48.16041, -1.550313, 48.0866, -1.636682)
 private val MAIRIE = GeoPoint(48.1213, -1.6027)
 
@@ -286,7 +291,27 @@ private fun creerCarte(context: Context): MapView {
         controller.setZoom(14.0)
         controller.setCenter(MAIRIE)
         overlays.add(CopyrightOverlay(context))
+        // Zoom minimal selon la taille de l'écran : la vue ne doit jamais dépasser l'emprise servie, sinon le fond gris
+        // d'osmdroid apparaît là où le Pi n'a pas de tuile.
+        addOnLayoutChangeListener { v, l, t, r, b, _, _, _, _ ->
+            val m = v as MapView
+            val min = zoomMinimalCouvrant(r - l, b - t, TileSystem.getTileSize().toDouble())
+            m.minZoomLevel = min
+            if (m.zoomLevelDouble < min) m.controller.setZoom(min)
+        }
     }
+}
+
+/**
+ * Plus petit zoom (au moins 12) auquel une vue de [largeur] x [hauteur] px tient entièrement dans [EMPRISE], pour des
+ * tuiles de [tailleTuile] px : la largeur et la hauteur de l'emprise, en projection de Mercator, doivent couvrir la vue.
+ */
+internal fun zoomMinimalCouvrant(largeur: Int, hauteur: Int, tailleTuile: Double): Double {
+    if (largeur <= 0 || hauteur <= 0) return 12.0
+    fun y(lat: Double) = (1 - asinh(tan(Math.toRadians(lat))) / PI) / 2
+    val fx = (EMPRISE.lonEast - EMPRISE.lonWest) / 360
+    val fy = y(EMPRISE.latSouth) - y(EMPRISE.latNorth)
+    return maxOf(12.0, log2(largeur / (fx * tailleTuile)), log2(hauteur / (fy * tailleTuile)))
 }
 
 /** Pastille ronde de couleur, bordée de blanc, pour une épingle (ou la position, avec un halo). */

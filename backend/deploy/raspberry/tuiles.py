@@ -9,8 +9,10 @@ commune (avec une marge) et des zooms 12 à 18 sont servies : le Pi n'est pas un
 
 import math
 
-# Emprise de la commune (geo.api.gouv.fr, INSEE 35051) avec une marge d'environ 500 m.
-OUEST, EST, SUD, NORD = -1.645, -1.541, 48.081, 48.166
+# Emprise de la commune (geo.api.gouv.fr, INSEE 35051) avec une marge de 2 à 3 km à l'est et à l'ouest, 3 à 4 km au
+# nord et au sud : un téléphone en portrait est bien plus haut que large, et l'écran doit rester couvert de tuiles
+# quand la commune entière y tient. Doit rester égale à EMPRISE de l'app (ui/Carte.kt).
+OUEST, EST, SUD, NORD = -1.68, -1.50, 48.05, 48.20
 ZOOMS = range(12, 19)
 
 
