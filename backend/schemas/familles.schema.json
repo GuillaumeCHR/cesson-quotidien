@@ -35,6 +35,19 @@
           "title": "Lien",
           "type": "string"
         },
+        "publie_le": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Publie Le"
+        },
         "du": {
           "anyOf": [
             {

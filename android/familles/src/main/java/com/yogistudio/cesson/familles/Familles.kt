@@ -24,6 +24,8 @@ data class ActuFamille(
     val resume: String? = null,
     val categories: List<String> = emptyList(),
     val lien: String,
+    /** Publication : début de diffusion, sinon création de la page sur le portail. */
+    val publie_le: JourCalendaire? = null,
     val du: JourCalendaire? = null,
     val au: JourCalendaire? = null,
 )
@@ -159,3 +161,14 @@ fun texteVacancesEnsuite(p: Periode, centre: CentreDeLoisirs? = null): String {
         "${fermeture(centre, p.dernierJour())}$reprise."
     return "Puis $nom à partir du ${jourLong(p.du)}$reprise."
 }
+
+/** « Aujourd'hui », « Hier », « 27 avr. », « 18 nov. 2020 » (année seulement si ce n'est pas l'année en cours), comme les actualités de la ville. */
+fun formaterDateActu(j: LocalDate, aujourdhui: LocalDate): String = when (j) {
+    aujourdhui -> "Aujourd'hui"
+    aujourdhui.minusDays(1) -> "Hier"
+    else -> "${j.dayOfMonth} ${j.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.FRANCE)}" +
+        if (j.year != aujourdhui.year) " ${j.year}" else ""
+}
+
+/** Publiée depuis moins de 7 jours : signalée comme nouvelle. */
+fun estRecente(a: ActuFamille, aujourdhui: LocalDate): Boolean = a.publie_le?.let { it > aujourdhui.minusDays(7) } ?: false

@@ -154,4 +154,17 @@ class FamillesTest {
         assertEquals("Puis vacances d'été à partir du samedi 3 juillet, reprise le jeudi 2 septembre.",
             texteVacancesEnsuite(vacances.periodes[4]))
     }
+
+    @Test
+    fun `date des actualités comme celles de la ville`() {
+        val auj = LocalDate.of(2026, 12, 8)
+        assertEquals("Aujourd'hui", formaterDateActu(auj, auj))
+        assertEquals("Hier", formaterDateActu(auj.minusDays(1), auj))
+        assertEquals("27 avr.", formaterDateActu(LocalDate.of(2026, 4, 27), auj))
+        assertEquals("18 nov. 2020", formaterDateActu(LocalDate.of(2020, 11, 18), auj))
+        val actu = ActuFamille(id = "1", titre = "t", lien = "l", publie_le = auj.minusDays(3))
+        assertTrue(estRecente(actu, auj))
+        assertTrue(!estRecente(actu.copy(publie_le = auj.minusDays(10)), auj))
+        assertTrue(!estRecente(actu.copy(publie_le = null), auj))
+    }
 }

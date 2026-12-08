@@ -46,6 +46,7 @@ class ActuFamille(Modele):
     resume: str | None = None
     categories: list[str] = []
     lien: str
+    publie_le: date | None = None  # publication : début de diffusion, sinon création de la page
     du: date | None = None
     au: date | None = None
 
@@ -236,10 +237,11 @@ class CollecteurFamilles(Collecteur[DonneesFamilles]):
             id=str(a["idActualite"]), titre=a["titre"].strip(),
             resume=court(a.get("resume") or texte(a.get("contenu") or "")),
             categories=[str(c.get("titre") or "").strip().capitalize() for c in a.get("_categories") or [] if c.get("titre")],
-            lien=f"{PORTAIL}/news/{a['idActualite']}", du=jour(a.get("dateDebut")), au=jour(a.get("dateFin")),
+            lien=f"{PORTAIL}/news/{a['idActualite']}", publie_le=jour(a.get("dateDebut")) or jour(a.get("dateCreation")),
+            du=jour(a.get("dateDebut")), au=jour(a.get("dateFin")),
         ) for a in visibles if not est_menu(a)]
-        # Datées (en cours) d'abord, les plus récentes en tête ; puis les pages permanentes.
-        actualites.sort(key=lambda a: (a.du is None, -(a.du.toordinal() if a.du else 0), a.titre))
+        # Comme les actualités de la ville : les plus récentes en tête, les pages sans date à la fin.
+        actualites.sort(key=lambda a: (a.publie_le is None, -(a.publie_le.toordinal() if a.publie_le else 0), a.titre))
         return DonneesFamilles(
             actualites=actualites,
             menus=sorted((m for j, m in menus.items() if j >= debut_semaine), key=lambda m: m.jour),

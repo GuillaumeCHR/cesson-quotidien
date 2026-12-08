@@ -57,6 +57,14 @@ def test_actualites_publiques_seulement():
     assert pai.lien.endswith("/news/108") and pai.resume.startswith("Si votre enfant")
 
 
+def test_actualites_datees_les_plus_recentes_en_tete():
+    actus = donnees().actualites
+    assert actus[0].publie_le == actus[0].du  # datée : sa diffusion fait foi
+    dates = [a.publie_le for a in actus if a.publie_le]
+    assert dates == sorted(dates, reverse=True)
+    assert all(a.publie_le for a in actus[: len(dates)])  # les sans-date à la fin
+
+
 def test_annee_au_tournant_de_l_annee():
     assert annee_proche(4, 1, date(2026, 12, 20)) == date(2027, 1, 4)
     assert annee_proche(28, 12, date(2027, 1, 3)) == date(2026, 12, 28)

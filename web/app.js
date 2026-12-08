@@ -1013,12 +1013,16 @@ async function carteVacances() {
     el("p", { classe: "doux petit" }, `${f.donnees.zone}, académie de ${f.donnees.academie}. Dernier jour de classe : la veille du premier jour indiqué.`)), f);
 }
 
+/** Actualités publiques du portail familles, comme celles de la ville : les plus récentes en tête, avec leur date. */
 async function carteInfosFamilles() {
   const f = await module("familles");
   const a = (f?.donnees?.actualites || []).filter((x) => !x.au || x.au >= isoJour()).slice(0, 6);
   if (!a.length) return absent("Infos du portail familles");
-  return carte("Infos du portail familles", el("div", {}, el("ul", { classe: "liste" }, a.map((x) => el("li", {},
-    lien(x.lien, x.titre), x.resume && el("div", { classe: "doux petit" }, x.resume))))), f);
+  const publiee = (iso) => `le ${fmt({ day: "numeric", month: "long", ...(iso.slice(0, 4) !== isoJour().slice(0, 4) && { year: "numeric" }) })
+    .format(jourCalendaire(iso))}`;
+  return carte("Infos du portail familles", el("ul", { classe: "liste" }, a.map((x) => el("li", {},
+    lien(x.lien, x.titre),
+    el("div", { classe: "doux petit" }, [x.publie_le && publiee(x.publie_le), x.categories?.[0]].filter(Boolean).join(" · "))))), f);
 }
 
 /** Portail familles (inscriptions, réservations, factures) et pages utiles de la ville. */

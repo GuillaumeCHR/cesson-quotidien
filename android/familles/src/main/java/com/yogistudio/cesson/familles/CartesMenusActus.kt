@@ -1,6 +1,14 @@
 package com.yogistudio.cesson.familles
 
 import androidx.compose.foundation.clickable
+import java.time.LocalDate
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -113,39 +121,74 @@ fun CarteMenus(etat: EtatModule<DonneesFamilles>, modifier: Modifier = Modifier,
     }
 }
 
-/** Actualités publiques du portail familles : catégorie, titre, résumé ; l'actualité se lit sur le portail. */
+/**
+ * Actualités publiques du portail familles, présentées comme celles de la ville : date, titre, résumé, les plus
+ * récentes en tête. Un appui ouvre l'actualité sur le portail ; l'app ne la recopie pas.
+ */
 @Composable
 fun CarteActusFamilles(etat: EtatModule<DonneesFamilles>, modifier: Modifier = Modifier) {
     val maintenant = rememberMaintenant()
-    val uri = LocalUriHandler.current
     val titre = "Infos du portail familles"
+    var tout by rememberSaveable { mutableStateOf(false) }
     when (etat) {
         EtatModule.Absent -> CarteDonnee(titre, Icons.Rounded.Campaign, modifier, maintenant = maintenant) {
             TexteBientot("Actualités pas encore reçues. Tirez vers le bas pour actualiser.")
         }
         is EtatModule.Disponible -> CarteDonnee(titre, Icons.Rounded.Campaign, modifier, etat.fraicheur, maintenant) {
-            // Compact : les 3 premiers titres, sans catégorie ni résumé.
+            // Compact : les 3 dernières, sans résumé.
             val compact = LocalCompact.current
-            val actus = etat.fichier.donnees.actualites.let { if (compact) it.take(3) else it }
-            Column(verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 4.dp)) {
+            val aujourdhui = maintenant.atZone(FuseauCesson).toLocalDate()
+            val actus = etat.fichier.donnees.actualites.filter { a -> a.au?.let { it >= aujourdhui } ?: true }
+            Column {
                 if (actus.isEmpty()) TexteBientot("Aucune actualité publique en ce moment.")
-                actus.forEach { a ->
-                    Column(
-                        Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Lire sur le portail") {
-                            runCatching { uri.openUri(a.lien) }
-                        }.padding(vertical = if (compact) 6.dp else 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        if (!compact) a.categories.firstOrNull()?.let {
-                            Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                        }
-                        Text(a.titre, style = MaterialTheme.typography.titleSmall)
-                        if (!compact) a.resume?.let {
-                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
-                        }
+                val visibles = if (compact) actus.take(3) else if (tout) actus else actus.take(NB_ACTUS_REPLIE)
+                visibles.forEachIndexed { i, a ->
+                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    LigneActuFamille(a, aujourdhui, resume = !compact)
+                }
+                if (!compact && actus.size > NB_ACTUS_REPLIE) {
+                    TextButton(onClick = { tout = !tout }) {
+                        Text(if (tout) "Afficher moins" else "Afficher les ${actus.size} actualités")
                     }
                 }
             }
+        }
+    }
+}
+
+private const val NB_ACTUS_REPLIE = 4
+
+@Composable
+private fun LigneActuFamille(a: ActuFamille, aujourdhui: LocalDate, resume: Boolean) {
+    val uri = LocalUriHandler.current
+    val date = a.publie_le?.let { formaterDateActu(it, aujourdhui) }
+    val categorie = a.categories.firstOrNull()
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClickLabel = "Lire sur le portail") { runCatching { uri.openUri(a.lien) } }
+            .padding(vertical = if (resume) 10.dp else 6.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = listOfNotNull(date, categorie, a.titre, a.resume.takeIf { resume })
+                    .joinToString(". ")
+            },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (date != null || categorie != null) Row(verticalAlignment = Alignment.CenterVertically) {
+            date?.let {
+                Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.width(8.dp))
+            }
+            if (estRecente(a, aujourdhui)) {
+                Pastille("Nouveau", Ton.INFO)
+                Spacer(Modifier.width(8.dp))
+            }
+            categorie?.let { Pastille(it, Ton.NEUTRE) }
+        }
+        Text(a.titre, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        if (resume) a.resume?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
