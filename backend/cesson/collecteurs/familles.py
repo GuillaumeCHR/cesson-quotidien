@@ -46,7 +46,7 @@ class ActuFamille(Modele):
     resume: str | None = None
     categories: list[str] = []
     lien: str
-    publie_le: date | None = None  # publication : début de diffusion, sinon création de la page
+    publie_le: date | None = None  # début de diffusion ; aucune date pour les pages permanentes
     du: date | None = None
     au: date | None = None
 
@@ -237,10 +237,10 @@ class CollecteurFamilles(Collecteur[DonneesFamilles]):
             id=str(a["idActualite"]), titre=a["titre"].strip(),
             resume=court(a.get("resume") or texte(a.get("contenu") or "")),
             categories=[str(c.get("titre") or "").strip().capitalize() for c in a.get("_categories") or [] if c.get("titre")],
-            lien=f"{PORTAIL}/news/{a['idActualite']}", publie_le=jour(a.get("dateDebut")) or jour(a.get("dateCreation")),
+            lien=f"{PORTAIL}/news/{a['idActualite']}", publie_le=jour(a.get("dateDebut")),
             du=jour(a.get("dateDebut")), au=jour(a.get("dateFin")),
         ) for a in visibles if not est_menu(a)]
-        # Comme les actualités de la ville : les plus récentes en tête, les pages sans date à la fin.
+        # Comme les actualités de la ville : les plus récentes en tête ; puis les pages permanentes, sans date.
         actualites.sort(key=lambda a: (a.publie_le is None, -(a.publie_le.toordinal() if a.publie_le else 0), a.titre))
         return DonneesFamilles(
             actualites=actualites,

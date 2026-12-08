@@ -24,7 +24,7 @@ data class ActuFamille(
     val resume: String? = null,
     val categories: List<String> = emptyList(),
     val lien: String,
-    /** Publication : début de diffusion, sinon création de la page sur le portail. */
+    /** Début de diffusion ; null pour les pages permanentes du portail, affichées sans date. */
     val publie_le: JourCalendaire? = null,
     val du: JourCalendaire? = null,
     val au: JourCalendaire? = null,

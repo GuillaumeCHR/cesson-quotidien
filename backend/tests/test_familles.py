@@ -63,6 +63,7 @@ def test_actualites_datees_les_plus_recentes_en_tete():
     dates = [a.publie_le for a in actus if a.publie_le]
     assert dates == sorted(dates, reverse=True)
     assert all(a.publie_le for a in actus[: len(dates)])  # les sans-date à la fin
+    assert all(a.publie_le is None for a in actus if a.du is None)  # pages permanentes : pas de date
 
 
 def test_annee_au_tournant_de_l_annee():
