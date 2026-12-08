@@ -2,37 +2,37 @@
   {
     "capture": "1-aujourdhui.png",
     "titre": "Votre journée à Cesson",
-    "texte": "Météo, prochains métros et bus, circulation routière : l'essentiel d'un coup d'œil"
+    "texte": "Météo et vigilance, éphéméride, vos trajets en bus et en train"
   },
   {
-    "capture": "2-bouger.png",
-    "titre": "Bouger sans attendre",
-    "texte": "Métro, bus et trains en temps réel, places libres au parc relais"
+    "capture": "2-se-deplacer.png",
+    "titre": "Partir à l'heure",
+    "texte": "Métro et bus en temps réel, votre trajet aller et retour, trains, parc relais"
   },
   {
     "capture": "3-sortir.png",
     "titre": "Sortir à Cesson",
-    "texte": "Les prochains spectacles du Carré Sévigné"
+    "texte": "Saison culturelle, cinéma Le Sévigné, médiathèque et handball"
   },
   {
-    "capture": "4-cinema.png",
-    "titre": "Au cinéma Le Sévigné",
-    "texte": "Les séances des prochains jours, film par film"
+    "capture": "4-ecoles.png",
+    "titre": "Côté écoles",
+    "texte": "Menus de la cantine, vacances scolaires, portail familles"
   },
   {
-    "capture": "5-familles.png",
-    "titre": "Les repas de la cantine",
-    "texte": "Les menus de la semaine, et les vacances scolaires pour les familles"
+    "capture": "5-environnement.png",
+    "titre": "Votre environnement",
+    "texte": "Qualité de l'air, pollens, Vilaine, eau du robinet, collecte des déchets"
   },
   {
     "capture": "6-pratique.png",
     "titre": "Le quotidien, simplement",
-    "texte": "Collecte des déchets avec rappel, usage de l'eau, démarches en mairie"
+    "texte": "Démarches, pharmacies ouvertes, signaler un problème à la ville"
   },
   {
-    "capture": "7-accessibilite.png",
-    "titre": "Des lieux accessibles",
-    "texte": "Entrée, stationnement, sanitaires : plus de 300 lieux décrits"
+    "capture": "7-reflexes.png",
+    "titre": "Les bons réflexes",
+    "texte": "Défibrillateurs accessibles 24 h/24, élections et date limite d'inscription"
   },
   {
     "capture": "8-carte.png",
