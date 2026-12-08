@@ -7,9 +7,9 @@ import org.junit.Test
 class CarteTest {
     @Test
     fun `le zoom minimal garde l'écran couvert de tuiles`() {
-        // Fairphone 6 en portrait (vue de la carte 1116 x 2180 px, tuiles de 256 px) : la hauteur contraint.
+        // Fairphone 6 en portrait (vue de la carte 1116 x 2180 px, tuiles de 256 px) : la largeur contraint.
         val portrait = zoomMinimalCouvrant(1116, 2180, 256.0)
-        assertEquals(13.47, portrait, 0.01)
+        assertEquals(13.09, portrait, 0.01)
         assertTrue("la commune entière doit tenir à l'écran (zoom 14,15)", portrait < 14.15)
         assertTrue("le zoom d'ouverture (14) doit rester permis", portrait <= 14.0)
         // En paysage, la largeur contraint : on zoome davantage plutôt que de montrer du gris.
