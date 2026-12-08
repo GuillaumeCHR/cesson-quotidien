@@ -3,41 +3,73 @@
 Cesson'App (« Cesson au quotidien ») : app Android libre et non officielle (Yogi Studio) qui regroupe l'information
 pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucune publicité, aucune donnée collectée.
 
-- **Android** : APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest)
-  (0.8.5, 5 décembre 2026).
-- **iPhone et ordinateur** : [version web](https://guillaumechr.github.io/cesson-quotidien/), installable, sans les
-  notifications ni le widget.
+- **Android** : APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (0.8.15, 7 décembre 2026).
+- **iPhone et ordinateur** : [version web](https://guillaumechr.github.io/cesson-quotidien/), installable, avec les
+  mêmes onglets, sans les notifications ni le widget.
 - Architecture : voir « Cesson au quotidien — Document d'architecture.md ».
 
 <p>
-<img src="docs/captures/1-aujourdhui.png" width="13%" alt="Aujourd'hui">
-<img src="docs/captures/2-bouger.png" width="13%" alt="Se déplacer">
-<img src="docs/captures/3-sortir.png" width="13%" alt="Sortir : cinéma">
-<img src="docs/captures/4-saison.png" width="13%" alt="Sortir : saison culturelle">
-<img src="docs/captures/5-familles.png" width="13%" alt="Écoles">
-<img src="docs/captures/6-environnement.png" width="13%" alt="Environnement">
-<img src="docs/captures/7-pratique.png" width="13%" alt="Pratique">
+<img src="docs/captures/1-aujourdhui.png" width="15%" alt="Aujourd'hui : météo, éphéméride, trajet en train">
+<img src="docs/captures/2-se-deplacer.png" width="15%" alt="Se déplacer : métro et bus ViaSilva, mon trajet réseau Star">
+<img src="docs/captures/3-sortir.png" width="15%" alt="Sortir : saison culturelle et cinéma Le Sévigné">
+<img src="docs/captures/4-ecoles.png" width="15%" alt="Écoles : menus de la cantine, vacances scolaires">
+<img src="docs/captures/5-environnement.png" width="15%" alt="Environnement : qualité de l'air, pollens">
+<img src="docs/captures/6-pratique.png" width="15%" alt="Pratique : démarches, pharmacies">
 </p>
 
-## Ce que fait l'app
+## Les six onglets
 
-- **Aujourd'hui** : météo et vigilance Météo-France, Vilaine et Vigicrues, prochains métros et bus, trains à la halte,
-  circulation, éphéméride, collecte des déchets, équipements ouverts ou fermés, qualité de l'air et pollens, actualités de la ville.
-- **Se déplacer** : pôle ViaSilva, parc relais en temps réel, mon arrêt de bus, trains, circulation, travaux et rues fermées, carburants, bornes.
-- **Sortir** : saison culturelle du Carré Sévigné et du Pont des Arts (vignettes, « Complet », billetterie), cinéma
-  Le Sévigné (séances, VO ou VF, et fiche de chaque film : affiche, réalisateur, durée, résumé), agenda, animations de
-  la médiathèque (inscription sur Billetweb), équipements.
-- **Écoles** : menus de la cantine, vacances scolaires, infos du portail familles, sorties au Pont des Arts
-  (spectacles, expositions et ateliers proposés aux classes, de la maternelle au lycée).
-- **Environnement** : qualité de l'air, pollens, épisodes de pollution, Vilaine, usage et qualité de l'eau du
-  robinet, collecte des déchets, déchetterie.
-- **Pratique** : signaler un problème à la ville (avec photo), pharmacies, urgences, défibrillateurs, accessibilité des lieux, urbanisme, démarches.
-- **Notifications calculées sur le téléphone**, sans serveur de notification : collecte la veille, vigilance météo,
-  pollens et pollution, passage du bus, **trains habituels** (retard de 5 min ou plus, suppression) et **spectacles
-  favoris** (rappel la veille).
-- **Guide de démarrage** : vos déplacements (voiture, bus et métro, train) règlent l'accueil et l'onglet Se déplacer ;
-  cartes compactes ou détaillées ; cartes de l'accueil, de Sortir (et vos équipements) et d'Environnement (avec le rappel
-  de collecte et les alertes) ; tous les onglets se réordonnent.
+Chaque onglet est une pile de cartes, dans l'ordre par défaut ci-dessous. En haut de chaque onglet : passer les cartes
+en compact ou en détaillé, ouvrir la **carte de Cesson** (équipements, défibrillateurs, carburants, bornes de
+recharge…) et **personnaliser** l'onglet (ordonner, masquer ; un appui long sur une carte la masque aussi).
+
+- **Aujourd'hui** : météo à Cesson avec la vigilance Météo-France, éphéméride (fête du jour, soleil, lune), mon trajet
+  réseau Star, mon trajet en train, circulation, qualité de l'air, actualités de la ville. Des bandeaux s'ajoutent en
+  tête en cas de vigilance météo, de vigilance crues sur la Vilaine ou d'épisode de pollution.
+- **Se déplacer** : métro et bus au pôle ViaSilva, places libres au parc relais ViaSilva, mon trajet en train (halte
+  de Cesson, aller et retour), mon trajet réseau Star (aller et retour, cloche pour être prévenu avant le passage),
+  circulation (plan de Rennes et de sa couronne, rocade est, axes de Cesson), travaux et rues fermées, prix des
+  carburants, bornes de recharge.
+- **Sortir** : saison culturelle du Carré Sévigné et du Pont des Arts (vignettes, « Complet », billetterie, étoile),
+  agenda de la ville, animations de la médiathèque (réservation sur Billetweb), handball à la Glaz Arena (matchs à
+  domicile, billetterie), cinéma Le Sévigné (séances par jour, VO ou VF, réservation, fiche de chaque film : affiche,
+  réalisation, durée, résumé), mes équipements (ouverts ou fermés aujourd'hui), annuaire des associations.
+- **Écoles** : menus de la cantine (et du centre de loisirs pendant les vacances), vacances scolaires, infos familles,
+  portail familles, sorties au Pont des Arts (spectacles, expositions et ateliers proposés aux classes, de la
+  maternelle au lycée).
+- **Environnement** : qualité de l'air, indice pollen, épisodes de pollution, la Vilaine et les crues (Vigicrues),
+  usage de l'eau (restrictions sécheresse), eau du robinet (contrôle sanitaire de l'ARS, réseaux nord et sud), ma
+  collecte de déchets, déchetterie.
+- **Pratique** : démarches (carte d'identité et passeport, urbanisme, police municipale), élections (dates, inscription
+  sur les listes, procuration), signaler un problème à la ville (photo et position, envoi direct au formulaire de la
+  ville), pharmacies (ouvertes et de garde), urgences, défibrillateurs, accessibilité des lieux (Acceslibre).
+
+## Le menu ⋮
+
+- **Réglages** : affichage (thème), animation d'ouverture, cartes compactes ou détaillées, mes équipements,
+  notifications, mon carburant, mon trajet en train, mon trajet réseau Star (arrêt, ligne préférée, destination).
+- **Vos idées / signaler une erreur**, **Guide de démarrage**, **Sources et licences**, **À propos**.
+
+## Notifications et widget
+
+Toutes calculées sur le téléphone, sans compte ni serveur de notification, et chacune facultative :
+
+- **Sortir la poubelle** : la veille de la collecte.
+- **Vigilance météo** : en Ille-et-Vilaine, aujourd'hui ou demain, dès la couleur choisie (jaune par défaut).
+- **Mes trains** : retard de 5 min ou plus, suppression, et changement d'horaire de la grille SNCF (le favori suit le
+  train déplacé).
+- **Mes favoris** : spectacles, matchs de handball et séances de cinéma mis en favori, rappelés à l'avance.
+- **Qualité de l'air**, **pollens** et **épisodes de pollution**, avec un seuil réglable.
+- **Passage du bus** : la cloche d'un départ de « Mon trajet réseau Star » prévient quelques minutes avant.
+
+Le **widget** « Aujourd'hui à Cesson » montre la météo, la vigilance crues, la collecte, les prochains bus et trains.
+
+## Guide de démarrage
+
+Au premier lancement (et depuis le menu) : vos déplacements (voiture, bus et métro, train) règlent l'accueil et
+l'onglet Se déplacer ; cartes compactes ou détaillées ; cartes de l'accueil ; vos sorties (cartes de Sortir, vos
+équipements, vos spectacles réservés) ; votre environnement (cartes, rappel de collecte et alertes). Tout se change
+ensuite dans Réglages ou avec le bouton de réglage de chaque onglet.
 
 ## Nouveautés de la 0.8.15
 
