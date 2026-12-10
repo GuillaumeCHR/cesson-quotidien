@@ -79,7 +79,24 @@ class MeteoMatinTest {
     @Test
     fun beauEtChaud() {
         val r = resumeMatin(meteo(temp = { if (it < 12) 18.0 else 27.0 }, code = { 0 }), null, septHeures)!!
-        assertEquals("Ce matin 18°, jusqu'à 27° l'après-midi. Pas de pluie prévue. À prévoir : tenue légère, lunettes de soleil.", r.texte)
+        assertEquals("Ce matin 18°, jusqu'à 27° l'après-midi. Pas de pluie prévue. À prévoir : vêtements légers, lunettes de soleil.", r.texte)
+    }
+
+    @Test
+    fun matinFraisApresMidiChaud() {
+        val r = resumeMatin(meteo(temp = { if (it < 12) 12.0 else 26.0 }, code = { 3 }), null, septHeures)!!
+        assertTrue(r.texte, r.texte.endsWith("À prévoir : veste ou pull le matin, vêtements légers l'après-midi."))
+    }
+
+    @Test
+    fun canicule() {
+        val r = resumeMatin(meteo(temp = { if (it < 12) 24.0 else 33.0 }, code = { 0 }), null, septHeures)!!
+        assertEquals(
+            "Ce matin 24°, jusqu'à 33° l'après-midi. Pas de pluie prévue. " +
+                "Fortes chaleurs : buvez souvent et restez à l'ombre aux heures les plus chaudes. " +
+                "À prévoir : vêtements légers et clairs, chapeau, crème solaire, lunettes de soleil et de l'eau.",
+            r.texte,
+        )
     }
 
     @Test

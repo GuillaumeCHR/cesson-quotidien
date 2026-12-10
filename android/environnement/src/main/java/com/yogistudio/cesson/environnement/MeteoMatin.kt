@@ -26,6 +26,13 @@ private const val HEURE_FIN = 21
 /** Au-delà de cet âge, la prévision n'est plus celle du jour : pas de notification plutôt qu'une prévision fausse. */
 private val AGE_MAX_PREVISION: Duration = Duration.ofHours(6)
 
+/** À partir de ce maximum, conseils de fortes chaleurs, même sans vigilance canicule. */
+const val SEUIL_CANICULE = 30.0
+
+/** Identifiants des phénomènes de vigilance Météo-France. */
+private const val PHENOMENE_CANICULE = "6"
+private const val PHENOMENE_GRAND_FROID = "7"
+
 private val CODES_NEIGE = setOf(71, 73, 75, 77, 85, 86)
 private val CODES_ORAGE = setOf(95, 96, 99)
 
@@ -69,20 +76,32 @@ fun resumeMatin(meteo: DonneesMeteo, vigilance: DonneesVigilanceMeteo?, maintena
     val verglas = heures.any { it.temperature <= 1.0 } && (pluvieuses.isNotEmpty() || heures.any { it.code in setOf(56, 57, 66, 67, 48) })
     val ensoleille = apresMidi.count { it.code <= 1 } >= (apresMidi.size + 1) / 2 && apresMidi.isNotEmpty()
 
-    val aPrevoir = buildList {
-        if (pluvieuses.isNotEmpty() && !neige) add("parapluie")
-        when {
-            ressentiMatin < 3 -> add("manteau, bonnet et gants")
-            ressentiMatin < 10 -> add("manteau")
-            ressentiMatin < 16 -> add("veste ou pull")
-            max >= 25 -> add("tenue légère")
-        }
-        if (ensoleille && max >= 18) add("lunettes de soleil")
-    }
-
     // Vigilance Météo-France du jour (jaune ou plus, hors crues qui ont leur bandeau).
     val vigJour = vigilance?.jours?.firstOrNull { it.date() == aujourdhui && it.fin.isAfter(maintenant) }
     val phenomenes = vigJour?.aSignaler().orEmpty()
+    val canicule = max >= SEUIL_CANICULE || phenomenes.any { it.id == PHENOMENE_CANICULE }
+    val grandFroid = phenomenes.any { it.id == PHENOMENE_GRAND_FROID }
+
+    val aPrevoir = buildList {
+        if (pluvieuses.isNotEmpty() && !neige) add("parapluie")
+        if (neige) add("chaussures pour la neige")
+        val leger = when {
+            canicule -> "vêtements légers et clairs"
+            max >= 25 -> "vêtements légers"
+            else -> null
+        }
+        val chaud = when {
+            ressentiMatin < 3 || grandFroid -> "manteau, bonnet et gants"
+            ressentiMatin < 10 -> "manteau"
+            ressentiMatin < 16 -> "veste ou pull"
+            else -> null
+        }
+        // Matin frais, après-midi chaud : les deux, chacun à son moment.
+        if (chaud != null) add(if (leger != null) "$chaud le matin" else chaud)
+        if (leger != null) add(if (chaud != null) "$leger l'après-midi" else leger)
+        if (canicule) add("chapeau, crème solaire, lunettes de soleil et de l'eau")
+        else if (ensoleille && max >= 18) add("lunettes de soleil")
+    }
 
     val temperatures = "${degres(matin.temperature)} → ${degres(max)}"
     val resumeCiel = when {
@@ -106,6 +125,7 @@ fun resumeMatin(meteo: DonneesMeteo, vigilance: DonneesVigilanceMeteo?, maintena
         })
         if (rafales >= SEUIL_VENT_MATIN_KMH) add("Vent jusqu'à ${kmh(rafales)}.")
         if (verglas) add("Risque de verglas.")
+        if (canicule) add("Fortes chaleurs : buvez souvent et restez à l'ombre aux heures les plus chaudes.")
         if (aPrevoir.isNotEmpty()) add("À prévoir : ${aPrevoir.joinToString(", ")}.")
         if (phenomenes.isNotEmpty() && vigilance != null) {
             add("Vigilance ${phenomenes.couleurMax().nom()} : ${phenomenes.joinToString(" ; ") { it.description() }}. ${vigilance.mentionSource()}.")
