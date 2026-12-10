@@ -99,6 +99,8 @@ fun resumeMatin(meteo: DonneesMeteo, vigilance: DonneesVigilanceMeteo?, maintena
         // Matin frais, après-midi chaud : les deux, chacun à son moment.
         if (chaud != null) add(if (leger != null) "$chaud le matin" else chaud)
         if (leger != null) add(if (chaud != null) "$leger l'après-midi" else leger)
+        // Vent fort : un coupe-vent, imperméable s'il pleut aussi.
+        if (rafales >= SEUIL_VENT_MATIN_KMH) add(if (pluvieuses.isNotEmpty()) "coupe-vent imperméable" else "coupe-vent")
         if (canicule) add("chapeau, crème solaire, lunettes de soleil et de l'eau")
         else if (ensoleille && max >= 18) add("lunettes de soleil")
     }
