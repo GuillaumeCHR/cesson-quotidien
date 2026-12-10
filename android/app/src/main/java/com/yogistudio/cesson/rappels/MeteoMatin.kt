@@ -79,10 +79,11 @@ object MeteoMatin {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(canal)
     }
 
-    internal suspend fun envoyerSiBesoin(context: Context, maintenant: Instant) {
+    /** [forcer] (version de test seulement) : envoie même si celle du jour est déjà partie. */
+    internal suspend fun envoyerSiBesoin(context: Context, maintenant: Instant, forcer: Boolean = false) {
         val app = context.applicationContext as CessonApp
         val jour = maintenant.atZone(FuseauCesson).toLocalDate().toString()
-        if (app.preferences.derniereMeteoMatin.first() == jour || !RappelsCollecte.notificationsAutorisees(context)) return
+        if ((!forcer && app.preferences.derniereMeteoMatin.first() == jour) || !RappelsCollecte.notificationsAutorisees(context)) return
         val meteo = (app.depot.meteo().first() as? EtatModule.Disponible)?.fichier?.donnees ?: return
         val vigilance = (app.depot.vigilanceMeteo().first() as? EtatModule.Disponible)?.fichier?.donnees
         val resume = resumeMatin(meteo, vigilance, maintenant) ?: return

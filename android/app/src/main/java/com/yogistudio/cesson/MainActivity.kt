@@ -44,6 +44,11 @@ class MainActivity : ComponentActivity() {
             RappelsCollecte.planifier(app)
             // Météo du matin : prochaine notification recalée (sans effet si elle est désactivée).
             com.yogistudio.cesson.rappels.MeteoMatin.planifier(app)
+            // Version de test : `adb shell am start -n com.yogistudio.cesson.debug/com.yogistudio.cesson.MainActivity
+            // --ez forcer_meteo_matin true` envoie la météo du matin tout de suite.
+            if (BuildConfig.DEBUG && intent.getBooleanExtra("forcer_meteo_matin", false)) {
+                com.yogistudio.cesson.rappels.MeteoMatin.envoyerSiBesoin(app, java.time.Instant.now(), forcer = true)
+            }
             // Alertes pollens et pollution : prochain contrôle recalé, et vérification avec les données fraîches.
             com.yogistudio.cesson.rappels.AlertesAir.planifier(app)
             com.yogistudio.cesson.rappels.AlertesAir.verifier(app)
