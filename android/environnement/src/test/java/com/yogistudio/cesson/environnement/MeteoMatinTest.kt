@@ -58,7 +58,7 @@ class MeteoMatinTest {
         assertEquals("Aujourd'hui 9° → 15° · pluie de 14h à 17h et vers 19h", r.titre)
         assertEquals(
             "Ce matin 9° (ressenti 5°), jusqu'à 15° l'après-midi. Pluie de 14h à 17h et vers 19h, environ 3,5 mm. " +
-                "Vent jusqu'à 45 km/h. À prévoir : parapluie, manteau, coupe-vent imperméable.",
+                "Vent jusqu'à 45 km/h. À prévoir : parapluie, manteau, bonnet et gants, coupe-vent imperméable.",
             r.texte,
         )
     }

@@ -26,6 +26,9 @@ private const val HEURE_FIN = 21
 /** Au-delà de cet âge, la prévision n'est plus celle du jour : pas de notification plutôt qu'une prévision fausse. */
 private val AGE_MAX_PREVISION: Duration = Duration.ofHours(6)
 
+/** Sous ce ressenti du matin, bonnet et gants avec le manteau. */
+const val SEUIL_BONNET = 8.0
+
 /** À partir de ce maximum, conseils de fortes chaleurs, même sans vigilance canicule. */
 const val SEUIL_CANICULE = 30.0
 
@@ -91,7 +94,8 @@ fun resumeMatin(meteo: DonneesMeteo, vigilance: DonneesVigilanceMeteo?, maintena
             else -> null
         }
         val chaud = when {
-            ressentiMatin < 3 || grandFroid -> "manteau, bonnet et gants"
+            // Bonnet et gants dès que le matin est frais, pas seulement par grand froid.
+            ressentiMatin < SEUIL_BONNET || grandFroid -> "manteau, bonnet et gants"
             ressentiMatin < 10 -> "manteau"
             ressentiMatin < 16 -> "veste ou pull"
             else -> null
