@@ -1,10 +1,12 @@
 // Service worker de Cesson'App (web) : l'appli s'ouvre hors connexion, avec les dernières données reçues.
 // Fichiers de l'appli : cache d'abord. Données du serveur : réseau d'abord, cache en secours. STAR (temps réel) : jamais en cache.
-const VERSION = "cessonapp-web-40";
+const VERSION = "cessonapp-web-41";
 const APPLI = ["./", "index.html", "app.css", "app.js", "carte-cesson.js", "carte-rennes.js", "config.js", "fetes.js", "astronomy.min.js", "manifest.webmanifest", "icones/icone.svg", "icones/icone-192.png", "icones/icone-512.png", "icones/tmdb.svg"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(APPLI)).then(() => self.skipWaiting()));
+  // cache: "reload" : prendre les fichiers sur le serveur, pas une copie du cache HTTP (GitHub Pages la garde 10 min).
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(APPLI.map((u) => new Request(u, { cache: "reload" }))))
+    .then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((cles) => Promise.all(cles.filter((k) => k !== VERSION).map((k) => caches.delete(k))))

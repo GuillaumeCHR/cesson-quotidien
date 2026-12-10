@@ -1402,7 +1402,7 @@ async function cartePharmacies() {
   const liste = f.donnees.pharmacies.map((p) => ({ p, o: ouverture(p.jours) }))
     .sort((a, b) => (b.o.ouvert - a.o.ouvert) || ((a.o.prochaine || Infinity) - (b.o.prochaine || Infinity)));
   const ouvertes = liste.filter((x) => x.o.ouvert).length;
-  return carte("Pharmacies", el("div", {},
+  return carte(ouvertes === 0 ? "Pharmacie de garde" : "Pharmacies", el("div", {},
     el("p", {}, ouvertes === 0 ? "Aucune pharmacie de Cesson n'est ouverte en ce moment."
       : `${ouvertes} pharmacie${ouvertes > 1 ? "s" : ""} de Cesson ouverte${ouvertes > 1 ? "s" : ""} en ce moment.`),
     ouvertes === 0 && el("p", {}, "Pharmacie de garde : ", lien("https://pharmacie-de-garde.ameli.fr/", "ameli.fr"), " ; la nuit, le ", tel("3237", "3237", null), "."),
@@ -1589,20 +1589,45 @@ function carteAPropos() {
     el("p", {}, "Sur Android, l'application ajoute les rappels de collecte, les alertes (bus, pollens, vigilance) et le widget."),
     el("div", { classe: "pastilles" }, lien("https://www.ville-cesson-sevigne.fr/", "Ville de Cesson-Sévigné", "bouton"), lien("https://www.vigicrues.gouv.fr/", "Vigicrues", "bouton"),
       lien("https://fr-alert.gouv.fr/", "FR-Alert", "bouton"), lien("https://www.star.fr/", "STAR", "bouton")),
-    el("p", {}, "Une idée, une erreur ? ", lien("mailto:yogistudiofr@gmail.com", "yogistudiofr@gmail.com"))), null, { classe: "large" });
+    el("p", {}, "Une idée, une erreur ? ", el("a", { href: "#idees" }, "Vos idées / signaler une erreur"))), null, { classe: "large" });
+}
+
+// Comme l'écran « Vos idées » de l'app : la messagerie s'ouvre avec un message prêt à compléter.
+function carteVosIdees() {
+  const ecrire = (sujet, texte) => el("a", { classe: "bouton plein", href: `mailto:yogistudiofr@gmail.com?subject=${encodeURIComponent(`Cesson'App : ${sujet}`)}` }, texte);
+  return carte("Vos idées / signaler une erreur", el("div", {},
+    el("p", {}, "Un horaire faux, une fermeture oubliée, une idée de rubrique ? Écrivez-nous : c'est le moyen le plus rapide de corriger l'application."),
+    el("p", { classe: "doux" }, "Votre messagerie s'ouvre avec un message prêt à compléter. Rien n'est envoyé sans votre accord."),
+    el("div", { classe: "pastilles" }, ecrire("signaler une erreur", "Signaler une erreur"), ecrire("une idée", "Proposer une idée")),
+    el("p", { classe: "doux petit" }, "Adresse : yogistudiofr@gmail.com")), null, { classe: "large" });
 }
 
 // --- Onglets --------------------------------------------------------------------------------------
 
 const ONGLETS = {
-  // Mêmes cartes, dans le même ordre, que les onglets de l'app (android/app/…/ui/Accueil.kt).
-  aujourdhui: { titre: "Aujourd'hui", cartes: [carteMeteo, carteEphemeride, carteMonTrajet, () => carteTrains(false), () => carteCirculation(false), carteAir, () => carteActus()] },
-  bouger: { titre: "Se déplacer", cartes: [carteDeparts, carteParcRelais, carteTrains, carteMonTrajet, carteCirculation, carteTravaux, carteCarburants, carteBornes] },
-  sortir: { titre: "Sortir", cartes: [carteSaison, carteAgenda, carteMediatheque, carteHandball, carteCinema, () => carteEquipements(), carteAssociations] },
-  familles: { titre: "Écoles", cartes: [carteMenus, carteVacances, carteInfosFamilles, cartePortailFamilles, carteMediations] },
-  environnement: { titre: "Environnement", cartes: [carteAir, cartePollens, carteEpisodes, carteVilaine, carteEau, carteEauPotable, carteCollecte, carteDechetterie] },
-  pratique: { titre: "Pratique", cartes: [carteDemarches, carteElections, carteSignalement, cartePharmacies, carteUrgences, carteDefibrillateurs, carteAccessibilite] },
-  apropos: { titre: "À propos", cartes: [carteAPropos, carteSources] },
+  // Mêmes onglets, mêmes cartes, dans le même ordre et sous le même nom (puces de raccourci) que l'app
+  // (android/app/…/ui/Accueil.kt).
+  aujourdhui: { titre: "Aujourd'hui", cartes: [[carteMeteo, "Météo"], [carteEphemeride, "Éphéméride"],
+    [carteMonTrajet, "Mon trajet réseau Star"], [() => carteTrains(false), "Mon trajet en train"],
+    [() => carteCirculation(false), "Circulation"], [carteAir, "Qualité de l'air"], [() => carteActus(), "Actualités de la ville"]] },
+  bouger: { titre: "Se déplacer", cartes: [[carteDeparts, "Métro et bus ViaSilva"], [carteParcRelais, "Parc relais ViaSilva"],
+    [carteTrains, "Mon trajet en train"], [carteMonTrajet, "Mon trajet réseau Star"], [carteCirculation, "Circulation"],
+    [carteTravaux, "Travaux et rues fermées"], [carteCarburants, "Prix des carburants"], [carteBornes, "Bornes de recharge"]] },
+  sortir: { titre: "Sortir", cartes: [[carteSaison, "Saison culturelle"], [carteAgenda, "Agenda"],
+    [carteMediatheque, "Animations de la médiathèque"], [carteHandball, "Handball à la Glaz Arena"], [carteCinema, "Cinéma Le Sévigné"],
+    [() => carteEquipements(), "Équipements"], [carteAssociations, "Associations"]] },
+  familles: { titre: "Écoles", cartes: [[carteMenus, "Menus de la cantine"], [carteVacances, "Vacances scolaires"],
+    [carteInfosFamilles, "Infos familles"], [cartePortailFamilles, "Portail familles"], [carteMediations, "Sorties au Pont des Arts"]] },
+  environnement: { titre: "Environnement", cartes: [[carteAir, "Qualité de l'air"], [cartePollens, "Indice pollen"],
+    [carteEpisodes, "Épisodes de pollution"], [carteVilaine, "La Vilaine et les crues"], [carteEau, "Usage de l'eau"],
+    [carteEauPotable, "Eau du robinet"], [carteCollecte, "Ma collecte de déchets"], [carteDechetterie, "Déchetterie"]] },
+  pratique: { titre: "Pratique", cartes: [[carteDemarches, "Démarches"], [carteElections, "Élections"],
+    [carteSignalement, "Signaler un problème"], [cartePharmacies, "Pharmacies"], [carteUrgences, "Urgences"],
+    [carteDefibrillateurs, "Défibrillateurs"], [carteAccessibilite, "Accessibilité des lieux"]] },
+  // Pages du menu ⋮, comme dans l'app (sans Réglages ni Guide de démarrage, propres à Android).
+  idees: { titre: "Vos idées / signaler une erreur", page: true, cartes: [[carteVosIdees]] },
+  sources: { titre: "Sources et licences", page: true, cartes: [[carteSources]] },
+  apropos: { titre: "À propos", page: true, cartes: [[carteAPropos]] },
 };
 
 let rendu = 0;
@@ -1617,13 +1642,26 @@ async function afficher() {
   const main = document.getElementById("contenu");
   const numero = ++rendu;
   main.replaceChildren(el("p", { classe: "doux" }, "Chargement…"));
-  const cartes = [...(id === "aujourdhui" ? await bandeaux() : []),
-    ...await Promise.all(onglet.cartes.map((f) => Promise.resolve().then(f).catch((e) => absent("Carte indisponible", e.message))))];
+  const cartes = await Promise.all(onglet.cartes.map(([f, nom]) =>
+    Promise.resolve().then(f).catch((e) => absent(nom || "Carte indisponible", e.message))));
+  const tete = id === "aujourdhui" ? await bandeaux() : [];
   if (numero !== rendu) return; // un autre onglet a été choisi entre-temps
-  main.replaceChildren(...cartes);
+  // Puces de raccourci en tête de l'onglet, comme dans l'app : un appui fait défiler jusqu'à la carte.
+  const raccourcis = !onglet.page && cartes.length >= 2 && el("nav", { classe: "raccourcis large", "aria-label": `Cartes de ${onglet.titre}` },
+    onglet.cartes.map(([, nom], i) => el("button", { type: "button", onclick: () => cartes[i].scrollIntoView({ behavior: "smooth", block: "start" }) }, nom)));
+  main.replaceChildren(...[raccourcis, ...tete, ...cartes].filter(Boolean));
 }
 
-window.addEventListener("hashchange", () => { afficher(); window.scrollTo(0, 0); });
+// Menu ⋮ : s'ouvre d'un appui, se ferme au choix d'une page, d'un appui à côté ou avec Échap.
+const boutonMenu = document.getElementById("menu-bouton");
+function ouvrirMenu(ouvert) {
+  document.getElementById("menu-liste").hidden = !ouvert;
+  boutonMenu.setAttribute("aria-expanded", String(ouvert));
+}
+boutonMenu.addEventListener("click", () => ouvrirMenu(boutonMenu.getAttribute("aria-expanded") !== "true"));
+document.addEventListener("click", (ev) => { if (!document.getElementById("menu").contains(ev.target)) ouvrirMenu(false); });
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") ouvrirMenu(false); });
+window.addEventListener("hashchange", () => { ouvrirMenu(false); afficher(); window.scrollTo(0, 0); });
 document.getElementById("actualiser").addEventListener("click", async (ev) => {
   const b = ev.currentTarget;
   b.classList.add("tourne");
@@ -1638,4 +1676,15 @@ document.addEventListener("visibilitychange", () => {
   else if (quitte && Date.now() - quitte > 120000) { cache.clear(); afficher(); }
 });
 afficher();
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+// Le service worker sert l'appli depuis son cache : après une mise à jour du site, l'ancienne version s'afficherait
+// jusqu'à la visite suivante. Quand la nouvelle version prend la main, on recharge la page une fois.
+if ("serviceWorker" in navigator) {
+  const dejaControle = !!navigator.serviceWorker.controller;
+  let recharge = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (dejaControle && !recharge) { recharge = true; location.reload(); }
+  });
+  navigator.serviceWorker.register("sw.js").then((reg) => {
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {});
+}

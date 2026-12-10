@@ -33,6 +33,21 @@ button { font: inherit; }
 .onglets { position: sticky; top: 64px; z-index: 2; display: flex; gap: 6px; overflow-x: auto; padding: 4px 16px 10px;
   background: var(--fond); scrollbar-width: none; }
 .onglets::-webkit-scrollbar { display: none; }
+.barre > .etire { flex: 1; }
+/* Menu ⋮ de l'en-tête, comme dans l'app. */
+.menu { position: relative; }
+.menu-liste { position: absolute; right: 0; top: 48px; min-width: 260px; padding: 6px 0; border-radius: 12px; background: var(--carte);
+  box-shadow: 0 4px 16px rgba(0,0,0,.18); display: grid; }
+.menu-liste[hidden] { display: none; }
+.menu-liste a { padding: 12px 18px; color: var(--texte); text-decoration: none; }
+.menu-liste a:hover, .menu-liste a:focus-visible { background: var(--neutre); }
+/* Puces de raccourci vers les cartes de l'onglet, comme dans l'app. */
+.raccourcis { position: sticky; top: 116px; z-index: 1; display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px;
+  background: var(--fond); scrollbar-width: none; }
+.raccourcis::-webkit-scrollbar { display: none; }
+.raccourcis button { flex: none; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--trait); background: var(--carte);
+  color: var(--texte); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+main > .carte { scroll-margin-top: 170px; }
 .onglets a { flex: none; padding: 8px 16px; border-radius: 20px; text-decoration: none; color: var(--texte); font-weight: 600; }
 .onglets a[aria-current="page"] { background: var(--bleu); color: var(--fond); }
 

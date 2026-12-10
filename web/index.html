@@ -18,9 +18,20 @@
 <body>
 <header class="barre">
   <a class="logo" href="#aujourdhui">Cesson<span>'</span>App</a>
+  <span class="etire"></span>
   <button id="actualiser" class="bouton-icone" type="button" aria-label="Actualiser les données" title="Actualiser">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
   </button>
+  <div class="menu" id="menu">
+    <button id="menu-bouton" class="bouton-icone" type="button" aria-label="Plus d'options" title="Plus d'options" aria-expanded="false" aria-controls="menu-liste">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>
+    </button>
+    <div class="menu-liste" id="menu-liste" hidden>
+      <a href="#idees">Vos idées / signaler une erreur</a>
+      <a href="#sources">Sources et licences</a>
+      <a href="#apropos">À propos</a>
+    </div>
+  </div>
 </header>
 <nav class="onglets" aria-label="Rubriques">
   <a href="#aujourdhui" data-onglet="aujourdhui">Aujourd'hui</a>
@@ -37,7 +48,8 @@
   <p><strong>Application non officielle.</strong> Elle n'est éditée ni par la Ville de Cesson-Sévigné ni par Rennes
   Métropole, et ne remplace ni les canaux officiels de la ville, ni Vigicrues, ni FR-Alert.</p>
   <p>Aucun compte, aucune publicité, aucune donnée collectée.
-  <a href="#apropos">À propos et sources</a> ·
+  <a href="#apropos">À propos</a> ·
+  <a href="#sources">Sources et licences</a> ·
   <a href="https://guillaumechr.github.io/cesson-quotidien-site/confidentialite.html">Confidentialité</a> ·
   <a href="https://github.com/GuillaumeCHR/cesson-quotidien">Code source</a></p>
 </footer>
