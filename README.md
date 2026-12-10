@@ -3,7 +3,7 @@
 Cesson'App (« Cesson au quotidien ») : app Android libre et non officielle (Yogi Studio) qui regroupe l'information
 pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucune publicité, aucune donnée collectée.
 
-- **Android** : APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (1.0.1, 10 décembre 2026).
+- **Android** : APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (1.0.2, 10 décembre 2026).
 - **iPhone et ordinateur** : [version web](https://guillaumechr.github.io/cesson-quotidien/), installable, avec les
   mêmes onglets, sans les notifications ni le widget.
 - Architecture : voir « Cesson au quotidien — Document d'architecture.md ».
@@ -70,6 +70,12 @@ Au premier lancement (et depuis le menu) : vos déplacements (voiture, bus et m�
 l'onglet Se déplacer ; cartes compactes ou détaillées ; cartes de l'accueil ; vos sorties (cartes de Sortir, vos
 équipements, vos spectacles réservés) ; votre environnement (cartes, rappel de collecte et alertes). Tout se change
 ensuite dans Réglages ou avec le bouton de réglage de chaque onglet.
+
+## Nouveautés de la 1.0.2
+
+- **Météo du matin**, « À prévoir » plus complet : bonnet et gants dès 8° de ressenti le matin, coupe-vent par vent
+  fort (imperméable s'il pleut), vêtements légers et protection du soleil (chapeau, crème solaire, lunettes, eau) en
+  cas de canicule, et les deux tenues quand le matin est frais et l'après-midi chaud.
 
 ## Nouveautés de la 1.0.1
 
