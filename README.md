@@ -3,7 +3,7 @@
 Cesson'App (« Cesson au quotidien ») : app Android libre et non officielle (Yogi Studio) qui regroupe l'information
 pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucune publicité, aucune donnée collectée.
 
-- **Android** : APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (0.8.16, 8 décembre 2026).
+- **Android** : APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (1.0, 10 décembre 2026).
 - **iPhone et ordinateur** : [version web](https://guillaumechr.github.io/cesson-quotidien/), installable, avec les
   mêmes onglets, sans les notifications ni le widget.
 - Architecture : voir « Cesson au quotidien — Document d'architecture.md ».
@@ -71,12 +71,11 @@ l'onglet Se déplacer ; cartes compactes ou détaillées ; cartes de l'accueil ;
 équipements, vos spectacles réservés) ; votre environnement (cartes, rappel de collecte et alertes). Tout se change
 ensuite dans Réglages ou avec le bouton de réglage de chaque onglet.
 
-## Nouveautés de la 0.8.16
+## Version 1.0
 
-- **Infos du portail familles** (onglet Écoles) : présentées comme les actualités de la ville, les plus récentes en
-  tête, avec leur date, la pastille « Nouveau » et leur catégorie.
-- **Carte de Cesson** : plus de bande grise en haut de l'écran ; la carte s'étend au nord jusqu'à Betton, Chevaigné et
-  Saint-Sulpice-la-Forêt.
+Première version publique, proposée sur Google Play après le test fermé. Elle reprend tout le contenu de la 0.8.16
+(infos du portail familles, carte de Cesson étendue au nord) : accueil personnalisable, Se déplacer (bus STAR,
+trains, circulation, travaux), Sortir (cinéma, agenda, médiathèque, handball), Écoles, Environnement et Pratique.
 
 Toutes les versions : [notes de version](https://github.com/GuillaumeCHR/cesson-quotidien/releases).
 
