@@ -1586,7 +1586,7 @@ function carteAPropos() {
     el("p", {}, el("strong", {}, "Cesson'App"), ", version web : l'information pratique de Cesson-Sévigné, à partir de données publiques. Éditée par Yogi Studio."),
     el("p", {}, "Aucun compte, aucune publicité, aucune donnée collectée."),
     el("p", {}, "Application non officielle : elle n'est éditée ni par la Ville de Cesson-Sévigné ni par Rennes Métropole. Elle ne remplace ni les canaux officiels de la ville, ni Vigicrues, ni FR-Alert."),
-    el("p", {}, "Sur Android, l'application ajoute les rappels de collecte, les alertes (bus, pollens, vigilance) et le widget."),
+    el("p", {}, "Sur Android, l'application ajoute la météo du matin, les rappels de collecte, les alertes (bus, pollens, vigilance) et le widget."),
     el("div", { classe: "pastilles" }, lien("https://www.ville-cesson-sevigne.fr/", "Ville de Cesson-Sévigné", "bouton"), lien("https://www.vigicrues.gouv.fr/", "Vigicrues", "bouton"),
       lien("https://fr-alert.gouv.fr/", "FR-Alert", "bouton"), lien("https://www.star.fr/", "STAR", "bouton")),
     el("p", {}, "Une idée, une erreur ? ", el("a", { href: "#idees" }, "Vos idées / signaler une erreur"))), null, { classe: "large" });

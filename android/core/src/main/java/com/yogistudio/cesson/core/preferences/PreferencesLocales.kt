@@ -26,6 +26,10 @@ const val AFFICHAGE_TELEPHONE = "telephone"
 const val AFFICHAGE_CLAIR = "clair"
 const val AFFICHAGE_SOMBRE = "sombre"
 
+/** Météo du matin à 7 h, et les heures proposées (en minutes après minuit). */
+const val HEURE_METEO_MATIN_DEFAUT = 7 * 60
+val HEURES_METEO_MATIN: List<Int> = listOf(6 * 60, 6 * 60 + 30, 7 * 60, 7 * 60 + 30, 8 * 60)
+
 class PreferencesLocales(private val context: Context) {
     private val guideVu = booleanPreferencesKey("guide_demarrage_vu")
     private val cleAffichage = stringPreferencesKey("affichage")
@@ -41,6 +45,9 @@ class PreferencesLocales(private val context: Context) {
     private val rappelCollecte = booleanPreferencesKey("rappel_collecte")
     private val cleAccueilDetaille = booleanPreferencesKey("accueil_detaille")
     private val dernierRappel = stringPreferencesKey("rappel_collecte_dernier")
+    private val cleMeteoMatin = booleanPreferencesKey("meteo_matin")
+    private val cleHeureMeteoMatin = intPreferencesKey("meteo_matin_minutes")
+    private val cleDerniereMeteoMatin = stringPreferencesKey("meteo_matin_dernier")
     private val cleAlertePollens = booleanPreferencesKey("alerte_pollens")
     private val cleSeuilPollens = intPreferencesKey("alerte_pollens_seuil")
     private val cleAlerteEpisodes = booleanPreferencesKey("alerte_episodes")
@@ -183,6 +190,27 @@ class PreferencesLocales(private val context: Context) {
 
     suspend fun noterRappelCollecte(jour: String) {
         context.preferencesCesson.edit { it[dernierRappel] = jour }
+    }
+
+    /** Météo du matin : désactivée tant que l'utilisateur ne l'a pas demandée. */
+    val meteoMatinActive: Flow<Boolean> = context.preferencesCesson.data.map { it[cleMeteoMatin] ?: false }
+
+    suspend fun activerMeteoMatin(actif: Boolean) {
+        context.preferencesCesson.edit { it[cleMeteoMatin] = actif }
+    }
+
+    /** Heure de la météo du matin, en minutes après minuit (7 h par défaut). */
+    val heureMeteoMatin: Flow<Int> = context.preferencesCesson.data.map { it[cleHeureMeteoMatin] ?: HEURE_METEO_MATIN_DEFAUT }
+
+    suspend fun enregistrerHeureMeteoMatin(minutes: Int) {
+        context.preferencesCesson.edit { it[cleHeureMeteoMatin] = minutes }
+    }
+
+    /** Date (AAAA-MM-JJ) de la dernière météo du matin envoyée : une seule par jour. */
+    val derniereMeteoMatin: Flow<String?> = context.preferencesCesson.data.map { it[cleDerniereMeteoMatin] }
+
+    suspend fun noterMeteoMatin(jour: String) {
+        context.preferencesCesson.edit { it[cleDerniereMeteoMatin] = jour }
     }
 
     /** Alerte pollens : désactivée tant que l'utilisateur ne l'a pas demandée. */

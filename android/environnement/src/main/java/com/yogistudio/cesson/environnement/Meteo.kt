@@ -43,6 +43,9 @@ data class MeteoHeure(
     val libelle: String,
     val jour: Boolean,
     @SerialName("precipitation_mm") val precipitationMm: Double,
+    /** Absents des données publiées avant décembre 2026. */
+    val ressentie: Double? = null,
+    @SerialName("rafales_kmh") val rafalesKmh: Double? = null,
 )
 
 @Serializable

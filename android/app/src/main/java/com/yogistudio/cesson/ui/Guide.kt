@@ -357,6 +357,11 @@ private fun EtapeAccueil(app: CessonApp) {
     Text("Gardez les cartes qui vous servent. Les autres restent disponibles dans les onglets.",
         style = MaterialTheme.typography.bodyLarge)
     ChoixTuiles(app, ONGLET_ACCUEIL)
+
+    SousTitre("Météo du matin")
+    Text("Facultative. Chaque matin, une notification pour savoir quoi mettre : températures, pluie, vent et vigilance du jour.",
+        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    com.yogistudio.cesson.rappels.ReglageMeteoMatin(app)
 }
 
 /** Cartes de l'onglet Sortir, rappels par l'étoile, et équipements suivis (carte Équipements du même onglet). */

@@ -42,6 +42,8 @@ class MainActivity : ComponentActivity() {
             app.depot.rafraichir()
             // Calendrier peut-être neuf : on recale le prochain rappel (sans effet s'il est désactivé).
             RappelsCollecte.planifier(app)
+            // Météo du matin : prochaine notification recalée (sans effet si elle est désactivée).
+            com.yogistudio.cesson.rappels.MeteoMatin.planifier(app)
             // Alertes pollens et pollution : prochain contrôle recalé, et vérification avec les données fraîches.
             com.yogistudio.cesson.rappels.AlertesAir.planifier(app)
             com.yogistudio.cesson.rappels.AlertesAir.verifier(app)

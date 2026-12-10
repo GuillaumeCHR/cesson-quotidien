@@ -38,7 +38,7 @@ PARAMS = {
     "timezone": "Europe/Paris",
     "forecast_days": 2,
     "current": "temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_gusts_10m,precipitation",
-    "hourly": "temperature_2m,weather_code,precipitation,is_day",
+    "hourly": "temperature_2m,apparent_temperature,weather_code,precipitation,is_day,wind_gusts_10m",
     "daily": "temperature_2m_min,temperature_2m_max,weather_code,precipitation_sum,sunrise,sunset,wind_gusts_10m_max",
 }
 
@@ -82,6 +82,9 @@ class MeteoHeure(Modele):
     libelle: str
     jour: bool
     precipitation_mm: float
+    # Pour la notification du matin (quoi mettre, vent) ; absents des anciennes réponses.
+    ressentie: float | None = None
+    rafales_kmh: float | None = None
 
 
 class MeteoJour(Modele):
@@ -105,6 +108,12 @@ class DonneesMeteo(Modele):
 
 def _local(s: str) -> datetime:
     return datetime.fromisoformat(s).replace(tzinfo=PARIS)
+
+
+def _serie(bloc: dict[str, Any], cle: str, i: int) -> float | None:
+    """Valeur facultative d'une série horaire : absente ou nulle, elle ne bloque pas la publication."""
+    serie = bloc.get(cle) or []
+    return serie[i] if i < len(serie) and isinstance(serie[i], (int, float)) else None
 
 
 class CollecteurMeteo(Collecteur[DonneesMeteo]):
@@ -156,7 +165,8 @@ class CollecteurMeteo(Collecteur[DonneesMeteo]):
         debut = maintenant.astimezone(PARIS).replace(minute=0, second=0, microsecond=0)
         heures = [
             MeteoHeure(horodatage=t, temperature=h["temperature_2m"][i], code=h["weather_code"][i],
-                       libelle=libelle(h["weather_code"][i]), jour=bool(h["is_day"][i]), precipitation_mm=h["precipitation"][i] or 0.0)
+                       libelle=libelle(h["weather_code"][i]), jour=bool(h["is_day"][i]), precipitation_mm=h["precipitation"][i] or 0.0,
+                       ressentie=_serie(h, "apparent_temperature", i), rafales_kmh=_serie(h, "wind_gusts_10m", i))
             for i, t in enumerate(_local(s) for s in h["time"])
             if t >= debut and h["temperature_2m"][i] is not None and h["weather_code"][i] is not None
         ][:HEURES_PUBLIEES]

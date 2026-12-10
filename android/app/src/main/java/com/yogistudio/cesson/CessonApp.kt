@@ -14,6 +14,7 @@ class CessonApp : Application() {
     override fun onCreate() {
         super.onCreate()
         com.yogistudio.cesson.rappels.RappelsCollecte.creerCanal(this)
+        com.yogistudio.cesson.rappels.MeteoMatin.creerCanal(this)
         com.yogistudio.cesson.rappels.AlertesBus.creerCanal(this)
         com.yogistudio.cesson.rappels.AlertesAir.creerCanal(this)
         com.yogistudio.cesson.rappels.AlertesTrains.creerCanal(this)

@@ -1,0 +1,125 @@
+package com.yogistudio.cesson.environnement
+
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import kotlin.math.roundToInt
+
+/**
+ * Notification « Météo du matin » : de quoi choisir sa tenue avant de sortir. Températures du matin et de
+ * l'après-midi, pluie heure par heure, vent fort, une ligne « À prévoir » et la vigilance Météo-France du jour.
+ * Calculée sur le téléphone à partir des modules météo et vigilance, sans serveur.
+ */
+data class ResumeMatin(val titre: String, val texte: String)
+
+private val Paris: ZoneId = ZoneId.of("Europe/Paris")
+
+/** Une heure compte comme pluvieuse à partir de ce cumul (la bruine la plus faible reste en dessous). */
+const val SEUIL_PLUIE_MM = 0.2
+
+/** Au-delà, le vent est mentionné (rafales). */
+const val SEUIL_VENT_MATIN_KMH = 40.0
+
+/** Fin de la journée prise en compte : la soirée après 21 h ne change pas la tenue du matin. */
+private const val HEURE_FIN = 21
+
+/** Au-delà de cet âge, la prévision n'est plus celle du jour : pas de notification plutôt qu'une prévision fausse. */
+private val AGE_MAX_PREVISION: Duration = Duration.ofHours(6)
+
+private val CODES_NEIGE = setOf(71, 73, 75, 77, 85, 86)
+private val CODES_ORAGE = setOf(95, 96, 99)
+
+/** Rafales arrondies à 5 km/h : la prévision n'est pas plus précise. */
+private fun kmh(v: Double) = "${(v / 5).roundToInt() * 5} km/h"
+
+/**
+ * Résumé du jour, ou null si la prévision du jour manque (téléphone resté hors connexion) : mieux vaut pas de
+ * notification qu'une prévision de la veille.
+ */
+fun resumeMatin(meteo: DonneesMeteo, vigilance: DonneesVigilanceMeteo?, maintenant: Instant): ResumeMatin? {
+    val aujourdhui = maintenant.atZone(Paris).toLocalDate()
+    val heures = meteo.heures.filter {
+        val z = it.horodatage.atZone(Paris)
+        z.toLocalDate() == aujourdhui && z.hour <= HEURE_FIN && !it.horodatage.isBefore(maintenant.minus(Duration.ofHours(1)))
+    }
+    val premiere = meteo.heures.firstOrNull() ?: return null
+    if (heures.isEmpty() || Duration.between(premiere.horodatage, maintenant) > AGE_MAX_PREVISION) return null
+    val jour = meteo.jours.firstOrNull { it.date == aujourdhui }
+
+    // Matin : 8 h, ou la première heure disponible si la notification part plus tard.
+    val matin = heures.firstOrNull { it.horodatage.atZone(Paris).hour >= 8 } ?: heures.first()
+    val apresMidi = heures.filter { it.horodatage.atZone(Paris).hour in 12..18 }
+    val max = (apresMidi.ifEmpty { heures }).maxOf { it.temperature }
+    val ressentiMatin = matin.ressentie ?: matin.temperature
+
+    // Pluie : plages d'heures consécutives au-dessus du seuil.
+    val pluvieuses = heures.filter { it.precipitationMm >= SEUIL_PLUIE_MM }
+    val plages = plagesHoraires(pluvieuses.map { it.horodatage.atZone(Paris).hour })
+    val cumul = pluvieuses.sumOf { it.precipitationMm }
+    val neige = pluvieuses.any { it.code in CODES_NEIGE }
+    val orage = heures.any { it.code in CODES_ORAGE }
+    val nomPluie = if (neige) "neige" else "pluie"
+    val pluie = when {
+        plages.isEmpty() -> null
+        pluvieuses.size >= 8 -> "$nomPluie une bonne partie de la journée"
+        else -> "$nomPluie " + plages.joinToString(" et ") { (d, f) -> if (f == d + 1) "vers ${d}h" else "de ${d}h à ${f}h" }
+    }
+
+    val rafales = heures.mapNotNull { it.rafalesKmh }.maxOrNull() ?: jour?.rafalesMaxKmh ?: 0.0
+    val verglas = heures.any { it.temperature <= 1.0 } && (pluvieuses.isNotEmpty() || heures.any { it.code in setOf(56, 57, 66, 67, 48) })
+    val ensoleille = apresMidi.count { it.code <= 1 } >= (apresMidi.size + 1) / 2 && apresMidi.isNotEmpty()
+
+    val aPrevoir = buildList {
+        if (pluvieuses.isNotEmpty() && !neige) add("parapluie")
+        when {
+            ressentiMatin < 3 -> add("manteau, bonnet et gants")
+            ressentiMatin < 10 -> add("manteau")
+            ressentiMatin < 16 -> add("veste ou pull")
+            max >= 25 -> add("tenue légère")
+        }
+        if (ensoleille && max >= 18) add("lunettes de soleil")
+    }
+
+    // Vigilance Météo-France du jour (jaune ou plus, hors crues qui ont leur bandeau).
+    val vigJour = vigilance?.jours?.firstOrNull { it.date() == aujourdhui && it.fin.isAfter(maintenant) }
+    val phenomenes = vigJour?.aSignaler().orEmpty()
+
+    val temperatures = "${degres(matin.temperature)} → ${degres(max)}"
+    val resumeCiel = when {
+        orage -> "orages"
+        pluie != null -> pluie
+        else -> "pas de pluie prévue"
+    }
+    val titre = if (phenomenes.isNotEmpty()) {
+        "Vigilance ${phenomenes.couleurMax().nom()} ${phenomenes.joinToString(", ") { it.nom }} · $temperatures"
+    } else {
+        "Aujourd'hui $temperatures · $resumeCiel"
+    }
+
+    val texte = buildList {
+        val ressenti = if (matin.ressentie != null && matin.temperature - ressentiMatin >= 2) " (ressenti ${degres(ressentiMatin)})" else ""
+        add("Ce matin ${degres(matin.temperature)}$ressenti, jusqu'à ${degres(max)} l'après-midi.")
+        add(when {
+            pluie == null && orage -> "Risque d'orage."
+            pluie == null -> "Pas de pluie prévue."
+            else -> pluie.replaceFirstChar { it.uppercase() } + ", environ ${millimetres(cumul)}" + (if (orage) ", avec des orages." else ".")
+        })
+        if (rafales >= SEUIL_VENT_MATIN_KMH) add("Vent jusqu'à ${kmh(rafales)}.")
+        if (verglas) add("Risque de verglas.")
+        if (aPrevoir.isNotEmpty()) add("À prévoir : ${aPrevoir.joinToString(", ")}.")
+        if (phenomenes.isNotEmpty() && vigilance != null) {
+            add("Vigilance ${phenomenes.couleurMax().nom()} : ${phenomenes.joinToString(" ; ") { it.description() }}. ${vigilance.mentionSource()}.")
+        }
+    }.joinToString(" ")
+    return ResumeMatin(titre, texte)
+}
+
+/** Heures (0-23) en plages consécutives [début, fin[ : 14, 15, 16 → (14, 17). */
+internal fun plagesHoraires(heures: List<Int>): List<Pair<Int, Int>> {
+    val plages = mutableListOf<Pair<Int, Int>>()
+    for (h in heures.sorted()) {
+        val derniere = plages.lastOrNull()
+        if (derniere != null && derniere.second == h) plages[plages.lastIndex] = derniere.first to h + 1 else plages += h to h + 1
+    }
+    return plages
+}

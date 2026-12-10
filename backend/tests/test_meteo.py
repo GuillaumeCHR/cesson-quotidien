@@ -30,6 +30,18 @@ def test_conversion_fixture_reelle():
     assert d.jours[0].lever.isoformat() == "2026-11-15T08:13:00+01:00"
 
 
+def test_ressenti_et_rafales_horaires_facultatifs():
+    brut = json.loads(json.dumps(FIXTURE))
+    n = len(brut["hourly"]["time"])
+    brut["hourly"]["apparent_temperature"] = [1.5] * n
+    brut["hourly"]["wind_gusts_10m"] = [None] * n
+    d = CollecteurMeteo().convertir(brut, MAINTENANT)
+    assert d.heures[0].ressentie == 1.5 and d.heures[0].rafales_kmh is None
+    # Sans ces séries (ancienne réponse), les heures sont publiées quand même.
+    d = CollecteurMeteo().convertir(FIXTURE, MAINTENANT)
+    assert len(d.heures) == 24 and d.heures[0].ressentie is None
+
+
 def test_code_inconnu_ne_bloque_pas():
     assert libelle(42) == "Conditions non précisées"
 

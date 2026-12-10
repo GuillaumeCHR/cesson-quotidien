@@ -188,13 +188,16 @@ fun appliquerAffichageSysteme(context: Context, mode: String) {
 }
 
 /**
- * Les notifications de l'app, calculées sur le téléphone : rappel de collecte la veille, vigilance météo, trains
+ * Les notifications de l'app, calculées sur le téléphone : météo du matin, rappel de collecte la veille, vigilance météo, trains
  * favoris, favoris (spectacles, matchs de handball, séances de cinéma), qualité de l'air, pollens et épisodes de pollution. L'alerte de passage du bus n'est pas ici : elle s'arme ligne par ligne sur la carte « Mon trajet réseau Star ».
  */
 @Composable
 private fun CarteNotifications(app: CessonApp) {
     CarteDonnee("Notifications", Icons.Rounded.NotificationsActive) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Météo du matin", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+            com.yogistudio.cesson.rappels.ReglageMeteoMatin(app)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text("Sortir la poubelle", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
             ReglageRappelCollecte(app)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

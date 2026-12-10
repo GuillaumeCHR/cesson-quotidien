@@ -1,0 +1,116 @@
+package com.yogistudio.cesson.environnement
+
+import com.yogistudio.cesson.core.modele.FichierModule
+import com.yogistudio.cesson.core.modele.JsonCesson
+import com.yogistudio.cesson.core.modele.Lieu
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+class MeteoMatinTest {
+    private val paris = ZoneId.of("Europe/Paris")
+    private val jour = LocalDate.parse("2026-12-11")
+    private val septHeures = ZonedDateTime.of(jour.atTime(7, 0), paris).toInstant()
+
+    private fun heure(h: Int) = ZonedDateTime.of(jour.atTime(h, 0), paris).toInstant()
+
+    /** 24 heures à partir de 7 h ; [temp], [pluie], [code] et [rafales] par heure du jour (défauts ailleurs). */
+    private fun meteo(
+        temp: (Int) -> Double = { 8.0 + (it - 7).coerceIn(0, 7) },
+        ressenti: (Int) -> Double? = { null },
+        pluie: (Int) -> Double = { 0.0 },
+        code: (Int) -> Int = { 3 },
+        rafales: (Int) -> Double? = { 20.0 },
+    ): DonneesMeteo {
+        val heures = (0 until 24).map { i ->
+            val t = heure(7).plusSeconds(3600L * i)
+            val h = t.atZone(paris).hour
+            MeteoHeure(t, temp(h), code(h), "", h in 8..17, pluie(h), ressenti(h), rafales(h))
+        }
+        return DonneesMeteo(
+            Lieu("meteo:cesson-sevigne", "Cesson-Sévigné", "commune"),
+            MeteoActuelle(heure(7), temp(7), temp(7), 3, "Couvert", false, 10.0, 20.0, 0.0),
+            listOf(MeteoJour(jour, 7.0, 15.0, 3, "Couvert", 0.0, 30.0, heure(8), heure(17))),
+            heures,
+        )
+    }
+
+    @Test
+    fun journeeSeche() {
+        val r = resumeMatin(meteo(), null, septHeures)!!
+        assertEquals("Aujourd'hui 9° → 15° · pas de pluie prévue", r.titre)
+        assertEquals("Ce matin 9°, jusqu'à 15° l'après-midi. Pas de pluie prévue. À prévoir : manteau.", r.texte)
+    }
+
+    @Test
+    fun pluieEnPlagesEtRessenti() {
+        val r = resumeMatin(
+            meteo(ressenti = { 5.0 }, pluie = { if (it in 14..16) 1.0 else if (it == 19) 0.5 else 0.0 }, rafales = { if (it == 15) 47.0 else 20.0 }),
+            null, septHeures,
+        )!!
+        assertEquals("Aujourd'hui 9° → 15° · pluie de 14h à 17h et vers 19h", r.titre)
+        assertEquals(
+            "Ce matin 9° (ressenti 5°), jusqu'à 15° l'après-midi. Pluie de 14h à 17h et vers 19h, environ 3,5 mm. " +
+                "Vent jusqu'à 45 km/h. À prévoir : parapluie, manteau.",
+            r.texte,
+        )
+    }
+
+    @Test
+    fun bruineSousLeSeuilNEstPasDeLaPluie() {
+        val r = resumeMatin(meteo(pluie = { 0.1 }, code = { 51 }), null, septHeures)!!
+        assertTrue(r.texte.contains("Pas de pluie prévue."))
+    }
+
+    @Test
+    fun froidEtVerglas() {
+        val r = resumeMatin(meteo(temp = { if (it < 11) 0.0 else 3.0 }, ressenti = { -3.0 }, pluie = { if (it == 8) 0.4 else 0.0 }), null, septHeures)!!
+        assertTrue(r.texte, r.texte.contains("Risque de verglas."))
+        assertTrue(r.texte, r.texte.contains("À prévoir : parapluie, manteau, bonnet et gants."))
+    }
+
+    @Test
+    fun beauEtChaud() {
+        val r = resumeMatin(meteo(temp = { if (it < 12) 18.0 else 27.0 }, code = { 0 }), null, septHeures)!!
+        assertEquals("Ce matin 18°, jusqu'à 27° l'après-midi. Pas de pluie prévue. À prévoir : tenue légère, lunettes de soleil.", r.texte)
+    }
+
+    @Test
+    fun previsionDeLaVeillePasDeNotification() {
+        // Données d'hier 8 h : leurs 24 heures s'arrêtent ce matin à 7 h.
+        assertNull(resumeMatin(meteo(), null, septHeures.plusSeconds(3600L * 20)))
+    }
+
+    @Test
+    fun vigilanceDuJourEnTete() {
+        val vigilance = JsonCesson.decodeFromString(
+            FichierModule.serializer(DonneesVigilanceMeteo.serializer()),
+            File("src/test/resources/vigilance_meteo.json").readText(),
+        ).donnees
+        // Le fichier de test annonce une vigilance jaune le 17/11 : on se place ce jour-là.
+        val le17 = LocalDate.parse("2026-11-17")
+        val sept = ZonedDateTime.of(le17.atTime(7, 0), paris).toInstant()
+        val m = meteo().let { d ->
+            val decalage = java.time.Duration.between(septHeures, sept)
+            d.copy(heures = d.heures.map { it.copy(horodatage = it.horodatage.plus(decalage)) },
+                jours = d.jours.map { it.copy(date = le17) })
+        }
+        val r = resumeMatin(m, vigilance, sept)!!
+        assertEquals("Vigilance jaune vent violent, pluie-inondation, orages · 9° → 15°", r.titre)
+        assertTrue(r.texte, r.texte.endsWith("Source : Météo-France, bulletin du 16/11 à 16h02."))
+        // Sans vigilance aujourd'hui, rien n'est ajouté.
+        assertFalse(resumeMatin(meteo(), vigilance, septHeures)!!.texte.contains("Vigilance"))
+    }
+
+    @Test
+    fun plages() {
+        assertEquals(listOf(14 to 17, 19 to 20), plagesHoraires(listOf(16, 14, 15, 19)))
+    }
+}

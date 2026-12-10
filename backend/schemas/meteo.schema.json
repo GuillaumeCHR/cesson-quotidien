@@ -266,6 +266,30 @@
         "precipitation_mm": {
           "title": "Precipitation Mm",
           "type": "number"
+        },
+        "ressentie": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ressentie"
+        },
+        "rafales_kmh": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rafales Kmh"
         }
       },
       "required": [
