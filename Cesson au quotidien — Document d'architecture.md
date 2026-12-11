@@ -249,7 +249,7 @@ L'app ne collecte aucune donnée personnelle. Le seul identifiant technique est 
 
 ## Feuille de route
 
-Le projet avance en 7 étapes, des données les plus sûres vers celles qui demandent saisie ou partenariat.
+Le projet avance en 8 étapes, des données les plus sûres vers celles qui demandent saisie ou partenariat.
 
 1. **Socle.** Modèle commun, gabarit de collecteur, publication JSON et manifest, squelette Compose avec les 5 onglets, accueil personnalisable, cache disque, écrans Sources, À propos et Vos idées, tableau de santé. Premier module bout en bout : la Vilaine.
 2. **Données sûres.** STAR (métro b et lignes passant par Cesson), trains à la halte, Vilaine et Vigicrues, carburants, qualité de l'air.
@@ -258,6 +258,14 @@ Le projet avance en 7 étapes, des données les plus sûres vers celles qui dema
 5. **Guide de démarrage et personnalisation.** Au premier lancement, un guide court fait choisir les cartes de l'accueil et les réglages qui vont avec (mon arrêt, mon carburant, mes équipements, plus tard mon secteur de collecte). Chaque onglet (Bouger, Sortir, Pratique, Actus) devient personnalisable comme l'accueil : cartes affichées et ordre. Le guide reste accessible depuis le menu pour tout revoir. Tous les choix restent sur le téléphone.
 6. **Widget Glance** « Aujourd'hui à Cesson ».
 7. **Contenus et partenariats.** Actualités de la ville et d'Eau du Bassin Rennais (coupures d'eau, travaux sur le réseau, qualité de l'eau) dans l'onglet Actus, spectacles du Carré Sévigné, cinéma Le Sévigné, programme de la médiathèque dans l'onglet Sortir (lectures pour les tout-petits et les enfants, ateliers créatifs, club de lecture, jeux, expositions), défibrillateurs, bornes, accessibilité. Dans l'onglet Pratique : demandes d'urbanisme (permis de construire, déclaration préalable…), avec l'accès au dépôt en ligne et les informations utiles avant de déposer.
+8. **Vie municipale et administration.**
+   - *Délibérations du conseil municipal (Mégalis Bretagne).* Données tirées automatiquement des actes que les collectivités télétransmettent par la plateforme Mégalis, mises à jour chaque nuit ; la Ville de Rennes est déjà publiée ainsi. Chaque collectivité décide si elle publie ou non le document de la délibération. Le même organisme publie aussi les budgets et les marchés publics de ses adhérents.
+     - *Vérifié le 11/12/2026 :* Cesson publie bien (SIREN 213500515), 120 délibérations en 2026, dernière séance publiée le 20 novembre (n° 2026103 à 2026113). Chaque délibération porte un numéro, une date, un objet, une matière (nomenclature des actes : urbanisme, finances, enseignement…) et l'URL de son PDF (`data.megalis.bretagne.bzh/OpenData/213500515/…`).
+     - *Accès :* API tabulaire de data.gouv.fr, sans clé, un fichier par année (2026 : ressource `5e30e87e-a812-4814-a7e2-52ab1290b988`, filtre `COLL_NOM__contains=CESSON`). Licence ODbL : citer la source dans l'app.
+     - *Limites :* objets en majuscules, sans accents et tronqués ; les votes ne sont pas renseignés.
+     - *Vie privée :* certains objets nomment des particuliers (cession de parcelle, protocole transactionnel) : masquer ces lignes ou retirer les noms. N'afficher que le titre et le lien vers le PDF.
+   - *Annuaire de l'administration (Service-public).* API donnant, pour la mairie, la CAF, la CPAM, le centre des impôts, etc., adresses, téléphones, sites, horaires d'ouverture et coordonnées GPS : une fiche « services publics près de chez moi » toujours à jour, sans saisie à la main.
+   - *Annuaire de l'éducation.* Écoles, collèges et lycées publics et privés de Cesson avec leurs coordonnées, et d'autres informations (cantine, sections européennes…).
 
 **Version web** (17/11/2026) : https://guillaumechr.github.io/cesson-quotidien/ (dossier `web/`, GitHub Pages, déployée à chaque envoi). Pour l'iPhone et les ordinateurs : mêmes JSON (le Pi les sert avec `Access-Control-Allow-Origin: *`), prochains passages demandés à STAR depuis le navigateur. HTML, CSS et JavaScript sans framework ni compilation, installable (PWA) et lisible hors connexion. Sans rappels, alertes ni widget : ils supposeraient un serveur de notifications.
 
