@@ -249,7 +249,7 @@ L'app ne collecte aucune donnée personnelle. Le seul identifiant technique est 
 
 ## Feuille de route
 
-Le projet avance en 8 étapes, des données les plus sûres vers celles qui demandent saisie ou partenariat.
+Le projet avance en 9 étapes, des données les plus sûres vers celles qui demandent saisie ou partenariat.
 
 1. **Socle.** Modèle commun, gabarit de collecteur, publication JSON et manifest, squelette Compose avec les 5 onglets, accueil personnalisable, cache disque, écrans Sources, À propos et Vos idées, tableau de santé. Premier module bout en bout : la Vilaine.
 2. **Données sûres.** STAR (métro b et lignes passant par Cesson), trains à la halte, Vilaine et Vigicrues, carburants, qualité de l'air.
@@ -266,6 +266,12 @@ Le projet avance en 8 étapes, des données les plus sûres vers celles qui dema
      - *Vie privée :* certains objets nomment des particuliers (cession de parcelle, protocole transactionnel) : masquer ces lignes ou retirer les noms. N'afficher que le titre et le lien vers le PDF.
    - *Annuaire de l'administration (Service-public).* API donnant, pour la mairie, la CAF, la CPAM, le centre des impôts, etc., adresses, téléphones, sites, horaires d'ouverture et coordonnées GPS : une fiche « services publics près de chez moi » toujours à jour, sans saisie à la main.
    - *Annuaire de l'éducation.* Écoles, collèges et lycées publics et privés de Cesson avec leurs coordonnées, et d'autres informations (cantine, sections européennes…).
+9. **Santé : épidémies de l'hiver.** Source officielle pour la grippe, le Covid-19 et la bronchiolite : Odissé, le portail open data de Santé publique France. On y trouve les passages aux urgences (réseau OSCOUR®) et les actes SOS Médecins, à l'échelle nationale, régionale et souvent départementale.
+   - *Accès :* portail Opendatasoft, API REST JSON sans clé : `odisse.santepubliquefrance.fr/api/explore/v2.1/catalog/datasets/<id>/records`.
+   - *Vérifié le 11/12/2026 :* l'Ille-et-Vilaine (`dep=35`) est à jour à la semaine 2026-S49 dans `grippe-passages-aux-urgences-et-actes-sos-medecins-departement` (taux de passages, d'hospitalisations et d'actes SOS Médecins pour grippe, par classe d'âge). Mêmes jeux par département pour la bronchiolite (`bronchiolite-…-departement`), le Covid-19 (`covid-19-…-departement`) et les infections respiratoires aiguës (`infections-respiratoires-aigues-ira-…-departement`) ; synthèse régionale dans `ma-region-epidemies-hivernales-grippe`.
+   - *Limites :* données hebdomadaires et départementales, pas à l'échelle de Cesson ; ce sont des taux pour 100 000 passages ou actes, à traduire en tendance (en hausse, stable, en baisse) plutôt qu'en chiffres bruts.
+   - *Graphe du 11/12/2026 (depuis septembre 2024) :* vagues de grippe très nettes (pic à 4 758 le 22/12/2025), bronchiolite des moins d'un an jusqu'à près d'un passage sur trois en décembre 2024, Covid-19 bas avec de petites vagues de rentrée. Hors épidémie, les courbes sautent d'une semaine à l'autre : lisser sur 2 ou 3 semaines avant de parler de tendance, comparer chaque maladie à son propre passé, et n'afficher la carte qu'en période d'épidémie.
+   - *Statut :* gardé dans la feuille de route, pas encore codé.
 
 **Version web** (17/11/2026) : https://guillaumechr.github.io/cesson-quotidien/ (dossier `web/`, GitHub Pages, déployée à chaque envoi). Pour l'iPhone et les ordinateurs : mêmes JSON (le Pi les sert avec `Access-Control-Allow-Origin: *`), prochains passages demandés à STAR depuis le navigateur. HTML, CSS et JavaScript sans framework ni compilation, installable (PWA) et lisible hors connexion. Sans rappels, alertes ni widget : ils supposeraient un serveur de notifications.
 
