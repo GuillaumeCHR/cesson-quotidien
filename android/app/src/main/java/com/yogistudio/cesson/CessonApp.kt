@@ -2,6 +2,9 @@ package com.yogistudio.cesson
 
 import android.app.Application
 import com.yogistudio.cesson.core.donnees.DepotModules
+import com.yogistudio.cesson.core.donnees.DossierFichiers
+import com.yogistudio.cesson.core.donnees.clientHttp
+import io.ktor.client.HttpClient
 import com.yogistudio.cesson.core.preferences.PreferencesLocales
 import com.yogistudio.cesson.transport.ClientStar
 import okhttp3.Cache
@@ -21,16 +24,20 @@ class CessonApp : Application() {
         com.yogistudio.cesson.rappels.RappelsSpectacles.creerCanal(this)
     }
 
-    val client: OkHttpClient by lazy {
+    /** Client OkHttp de l'app (cache HTTP, délais), sous Ktor. */
+    private val okHttp: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .cache(Cache(File(cacheDir, "http"), 5L * 1024 * 1024))
             .build()
     }
-    val depot: DepotModules by lazy { DepotModules(BuildConfig.DONNEES_URL, File(filesDir, "donnees"), client) }
+    val client: HttpClient by lazy { clientHttp(okHttp) }
+    val depot: DepotModules by lazy { DepotModules(BuildConfig.DONNEES_URL, DossierFichiers(File(filesDir, "donnees")), client) }
     val preferences: PreferencesLocales by lazy { PreferencesLocales(this) }
     /** Prochains passages : demandés directement à STAR, sans passer par notre serveur. */
-    val envoiSignalement by lazy { com.yogistudio.cesson.pratique.EnvoiSignalement(client) }
+    val envoiSignalement by lazy {
+        com.yogistudio.cesson.pratique.EnvoiSignalement(com.yogistudio.cesson.pratique.clientSignalement(okHttp))
+    }
     val star: ClientStar by lazy { ClientStar(client, cle = BuildConfig.STAR_CLE) }
 }

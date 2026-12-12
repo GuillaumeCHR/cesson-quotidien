@@ -1,7 +1,7 @@
 // Socle partagé par tous les domaines : modèle commun (miroir de backend/cesson/commun/modele.py),
 // lecture du manifest, cache disque hors connexion, préférences locales, thème et composants.
 // Module Kotlin Multiplatform : pour l'instant la seule cible est Android. commonMain reçoit le code
-// sans dépendance à Android ni à java.time ; le reste suit (dates à l'étape 2b, réseau à l'étape 2c).
+// sans dépendance à Android ni à java.time ; réseau par Ktor (moteur OkHttp sur Android).
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kmp.library)
@@ -27,6 +27,7 @@ kotlin {
             api(libs.kotlinx.serialization.json)
             api(libs.kotlinx.coroutines.core)
             api(libs.kotlinx.datetime)
+            api(libs.ktor.client.core)
             api(libs.androidx.datastore.preferences.core)
             api(libs.cmp.runtime)
             api(libs.cmp.foundation)
@@ -38,6 +39,7 @@ kotlin {
             api(libs.kotlinx.serialization.json)
             api(libs.kotlinx.coroutines.android)
             api(libs.okhttp)
+            api(libs.ktor.client.okhttp)
             api(libs.androidx.datastore.preferences)
             implementation(libs.androidx.core.ktx)
 

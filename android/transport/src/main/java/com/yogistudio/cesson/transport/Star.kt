@@ -18,10 +18,13 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
-import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import java.io.IOException
+import com.yogistudio.cesson.core.donnees.avecParametre
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.isSuccess
+import kotlinx.io.IOException
 import java.text.Normalizer
 
 // --- Lignes de Cesson (module lignes_star du backend) -------------------------------------------
@@ -183,11 +186,11 @@ class ErreurStar(message: String, cause: Throwable? = null) : IOException(messag
  * Si la clé est refusée ou son quota épuisé, on retente sans elle : la clé n'est jamais un point de panne.
  */
 class ClientStar(
-    internal val client: OkHttpClient,
+    internal val client: HttpClient,
     internal val base: String = "https://data.explore.star.fr/api/explore/v2.1/catalog/datasets",
     private val cle: String = "",
 ) {
-    suspend fun departs(nomArret: String): List<Depart> = withContext(Dispatchers.IO) {
+    suspend fun departs(nomArret: String): List<Depart> = withContext(Dispatchers.Default) {
         coroutineScope {
             val bus = async { lire("tco-bus-circulation-passages-tr", nomArret, ::decoderBus) }
             val metro = async { lire("tco-metro-circulation-passages-tr", nomArret, ::decoderMetro) }
@@ -195,12 +198,9 @@ class ClientStar(
         }
     }
 
-    private fun lire(jeu: String, nomArret: String, decoder: (String) -> List<Depart>): List<Depart> {
-        val url = "$base/$jeu/records".toHttpUrl().newBuilder()
-            .addQueryParameter("where", "nomarret=\"${nomArret.replace("\"", "")}\"")
-            .addQueryParameter("order_by", "depart")
-            .addQueryParameter("limit", "100")
-            .build()
+    private suspend fun lire(jeu: String, nomArret: String, decoder: (String) -> List<Depart>): List<Depart> {
+        val url = avecParametre(avecParametre(avecParametre("$base/$jeu/records",
+            "where", "nomarret=\"${nomArret.replace("\"", "")}\""), "order_by", "depart"), "limit", "100")
         return decoder(appeler(url), decoder)
     }
 
@@ -208,20 +208,16 @@ class ClientStar(
      * GET sans cache (un horaire temps réel d'il y a deux minutes est faux), avec la clé si elle existe. Clé refusée
      * (401, 403) ou quota du compte épuisé (429) : une seconde tentative anonyme.
      */
-    internal fun appeler(url: okhttp3.HttpUrl): String {
-        fun requete(avecCle: Boolean) = Request.Builder().url(url).header("Cache-Control", "no-cache").apply {
+    internal suspend fun appeler(url: String): String {
+        suspend fun requete(avecCle: Boolean) = client.get(url) {
+            header("Cache-Control", "no-cache")
             if (avecCle) header("Authorization", "Apikey $cle")
-        }.build()
+        }
         try {
-            var r = client.newCall(requete(cle.isNotBlank())).execute()
-            if (cle.isNotBlank() && r.code in setOf(401, 403, 429)) {
-                r.close()
-                r = client.newCall(requete(false)).execute()
-            }
-            r.use {
-                if (!it.isSuccessful) throw ErreurStar("STAR a répondu ${it.code}")
-                return it.body.string()
-            }
+            var r = requete(cle.isNotBlank())
+            if (cle.isNotBlank() && r.status.value in setOf(401, 403, 429)) r = requete(false)
+            if (!r.status.isSuccess()) throw ErreurStar("STAR a répondu ${r.status.value}")
+            return r.bodyAsText()
         } catch (e: ErreurStar) {
             throw e
         } catch (e: IOException) {

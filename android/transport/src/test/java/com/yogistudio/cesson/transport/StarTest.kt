@@ -10,6 +10,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import okhttp3.OkHttpClient
+import com.yogistudio.cesson.core.donnees.clientHttp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -83,7 +84,7 @@ class StarTest {
             }
         }
         serveur.start()
-        val client = ClientStar(OkHttpClient(), serveur.url("/d").toString().removeSuffix("/"))
+        val client = ClientStar(clientHttp(OkHttpClient()), serveur.url("/d").toString().removeSuffix("/"))
         assertEquals(35, client.departs(POLE_VIASILVA).size)
         assertEquals(setOf("/d/tco-bus-circulation-passages-tr/records", "/d/tco-metro-circulation-passages-tr/records"),
             chemins.toSet())
@@ -108,7 +109,7 @@ class StarTest {
             }
         }
         serveur.start()
-        val client = ClientStar(OkHttpClient(), serveur.url("/d").toString().removeSuffix("/"), cle = "cle0de0test")
+        val client = ClientStar(clientHttp(OkHttpClient()), serveur.url("/d").toString().removeSuffix("/"), cle = "cle0de0test")
         assertEquals(35, client.departs(POLE_VIASILVA).size)
         assertEquals(setOf("Apikey cle0de0test"), autorisations.toSet())
 
@@ -131,7 +132,7 @@ class StarTest {
             }
         }
         serveur.start()
-        ClientStar(OkHttpClient(), serveur.url("/d").toString().removeSuffix("/")).departs(POLE_VIASILVA)
+        ClientStar(clientHttp(OkHttpClient()), serveur.url("/d").toString().removeSuffix("/")).departs(POLE_VIASILVA)
         assertEquals(listOf<String?>(null, null), autorisations)
         serveur.close()
     }

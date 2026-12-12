@@ -6,7 +6,7 @@ import com.yogistudio.cesson.core.modele.JsonCesson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
-import okhttp3.HttpUrl.Companion.toHttpUrl
+import com.yogistudio.cesson.core.donnees.avecParametre
 
 /** Parc relais de Cesson, au terminus du métro b. */
 const val PARC_VIASILVA = "CVI"
@@ -46,7 +46,7 @@ private data class ReponseParcs(val results: List<ParcRelais> = emptyList())
 fun decoderParcsRelais(json: String): List<ParcRelais> = JsonCesson.decodeFromString(ReponseParcs.serializer(), json).results
 
 /** Interroge la STAR directement depuis le téléphone, comme pour les passages (même clé, même secours anonyme). */
-suspend fun ClientStar.parcsRelais(): List<ParcRelais> = withContext(Dispatchers.IO) {
-    val url = "$base/tco-parcsrelais-star-etat-tr/records".toHttpUrl().newBuilder().addQueryParameter("limit", "20").build()
+suspend fun ClientStar.parcsRelais(): List<ParcRelais> = withContext(Dispatchers.Default) {
+    val url = avecParametre("$base/tco-parcsrelais-star-etat-tr/records", "limit", "20")
     decoder(appeler(url), ::decoderParcsRelais)
 }

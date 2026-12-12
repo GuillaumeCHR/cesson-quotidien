@@ -9,16 +9,25 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import com.yogistudio.cesson.core.donnees.clientHttp
+import com.yogistudio.cesson.core.donnees.lireTexte
+import com.yogistudio.cesson.core.donnees.reussie
+import com.yogistudio.cesson.core.donnees.resoudreUrl
+import io.ktor.client.HttpClient
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.forms.formData
+import io.ktor.client.request.forms.submitForm
+import io.ktor.client.request.forms.submitFormWithBinaryData
+import io.ktor.client.request.header
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
+import io.ktor.http.parameters
+import kotlinx.io.IOException
 import okhttp3.Cookie
 import okhttp3.CookieJar
-import okhttp3.FormBody
 import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
@@ -139,18 +148,25 @@ fun lireReponse(html: String): ResultatEnvoi {
     return ResultatEnvoi.Erreur("Réponse inattendue du site de la ville.")
 }
 
-class EnvoiSignalement(client: OkHttpClient, private val adresse: String = URL_SIGNALEMENT_VILLE) {
-    // Une session à part, avec ses cookies, le temps d'un envoi : comme un navigateur sur la page du formulaire.
-    private val client = client.newBuilder()
+/**
+ * Client de l'envoi sur Android : une session à part, avec ses cookies, comme un navigateur sur la page du formulaire ;
+ * délais longs pour la photo.
+ */
+fun clientSignalement(okHttp: OkHttpClient): HttpClient = clientHttp(
+    okHttp.newBuilder()
         .cookieJar(CookiesEnMemoire())
         .writeTimeout(90, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .build()
+)
+
+/** [client] doit garder les cookies de la session (voir [clientSignalement]). */
+class EnvoiSignalement(private val client: HttpClient, private val adresse: String = URL_SIGNALEMENT_VILLE) {
 
     /** Envoie le signalement et, s'il y en a une, la photo (octets JPEG). */
-    suspend fun envoyer(s: Signalement, photo: ByteArray?): ResultatEnvoi = withContext(Dispatchers.IO) {
+    suspend fun envoyer(s: Signalement, photo: ByteArray?): ResultatEnvoi = withContext(Dispatchers.Default) {
         try {
-            val page = lire(Request.Builder().url(adresse).build())
+            val page = client.lireTexte(adresse) { francais() }
             val f = lireFormulaire(page) ?: return@withContext ResultatEnvoi.FormulaireChange
             if (f.objets.isNotEmpty() && s.objet !in f.objets) return@withContext ResultatEnvoi.FormulaireChange
             val idUnique = (1..8).joinToString("") { Random.nextInt(16).toString(16) }
@@ -158,14 +174,17 @@ class EnvoiSignalement(client: OkHttpClient, private val adresse: String = URL_S
             val fichiers = if (photo == null) null else {
                 val url = f.urlPhoto ?: return@withContext ResultatEnvoi.FormulaireChange
                 val champ = f.champPhoto ?: return@withContext ResultatEnvoi.FormulaireChange
-                val corps = MultipartBody.Builder().setType(MultipartBody.FORM).apply {
-                    addFormDataPart("name", "o_$idUnique${Random.nextInt(1000, 9999)}.jpg")
-                    f.parametresPhoto.forEach { (k, v) -> addFormDataPart(k, v) }
-                    addFormDataPart("gform_unique_id", idUnique)
-                    addFormDataPart("original_filename", "signalement.jpg")
-                    addFormDataPart("file", "signalement.jpg", photo.toRequestBody("image/jpeg".toMediaType()))
-                }.build()
-                val reponse = lire(Request.Builder().url(resoudre(url)).post(corps).build())
+                val corps = formData {
+                    append("name", "o_$idUnique${Random.nextInt(1000, 9999)}.jpg")
+                    f.parametresPhoto.forEach { (k, v) -> append(k, v) }
+                    append("gform_unique_id", idUnique)
+                    append("original_filename", "signalement.jpg")
+                    append("file", photo, Headers.build {
+                        append(HttpHeaders.ContentType, "image/jpeg")
+                        append(HttpHeaders.ContentDisposition, "filename=\"signalement.jpg\"")
+                    })
+                }
+                val reponse = reussie(client.submitFormWithBinaryData(resoudre(url), corps) { francais() }).bodyAsText()
                 val json = runCatching { Json.parseToJsonElement(reponse).jsonObject }.getOrNull()
                     ?: return@withContext ResultatEnvoi.Erreur("La photo n'a pas pu être envoyée.")
                 if (json["status"]?.jsonPrimitive?.contentOrNull != "ok") {
@@ -176,7 +195,8 @@ class EnvoiSignalement(client: OkHttpClient, private val adresse: String = URL_S
                 buildJsonObject { put(champ, buildJsonArray { add(donnees) }) }.toString()
             }
 
-            val corps = FormBody.Builder().apply {
+            val corps = parameters {
+                fun add(k: String, v: String) = append(k, v)
                 f.cachés.forEach { (k, v) ->
                     when (k) {
                         "gform_unique_id" -> add(k, idUnique)
@@ -195,21 +215,16 @@ class EnvoiSignalement(client: OkHttpClient, private val adresse: String = URL_S
                 if ("input_14" in f.champs) add("input_14", "")
                 if ("rgpd-checkbox" in f.champs) add("rgpd-checkbox", "on")
                 f.cleAntiSpam?.let { add("gf_zero_spam_key", it) }
-            }.build()
-            lireReponse(lire(Request.Builder().url(resoudre(f.action)).post(corps).build()))
-        } catch (e: java.io.IOException) {
+            }
+            lireReponse(reussie(client.submitForm(resoudre(f.action), corps) { francais() }).bodyAsText())
+        } catch (e: IOException) {
             ResultatEnvoi.Erreur("Site de la ville injoignable. Vérifiez votre connexion.")
         }
     }
 
-    private fun resoudre(lien: String): HttpUrl =
-        adresse.toHttpUrl().resolve(lien) ?: throw java.io.IOException("adresse invalide : $lien")
+    private fun resoudre(lien: String): String = resoudreUrl(adresse, lien) ?: throw IOException("adresse invalide : $lien")
 
-    private fun lire(requete: Request): String =
-        client.newCall(requete.newBuilder().header("Accept-Language", "fr-FR,fr").build()).execute().use { r ->
-            if (!r.isSuccessful) throw java.io.IOException("HTTP ${r.code}")
-            r.body.string()
-        }
+    private fun HttpRequestBuilder.francais() = header("Accept-Language", "fr-FR,fr")
 }
 
 private class CookiesEnMemoire : CookieJar {

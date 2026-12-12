@@ -69,7 +69,7 @@ class EnvoiSignalementTest {
             }
         }
         serveur.start()
-        val envoi = EnvoiSignalement(OkHttpClient(), serveur.url("/faire-un-signalement/").toString())
+        val envoi = EnvoiSignalement(clientSignalement(OkHttpClient()), serveur.url("/faire-un-signalement/").toString())
         val s = Signalement(OBJETS_VILLE[1], "Balançoire cassée", "Parc de Bourgchevreuil", "Camille", "Martin", "camille@example.org")
         assertEquals(ResultatEnvoi.Envoye("Merci !"), envoi.envoyer(s, byteArrayOf(1, 2, 3)))
 
@@ -94,6 +94,35 @@ class EnvoiSignalementTest {
         serveur.close()
     }
 
+    /** Comme un navigateur : le cookie de la page repart avec chaque envoi, et une redirection après le POST est suivie en GET. */
+    @Test
+    fun cookiesEtRedirectionApresEnvoi() = runTest {
+        val serveur = MockWebServer()
+        val requetes = mutableListOf<Triple<String, String, String?>>()
+        serveur.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                synchronized(requetes) { requetes += Triple(request.method ?: "", request.url.encodedPath, request.headers["Cookie"]) }
+                val base = serveur.url("/").toString().removeSuffix("/").replace("/", "\\/")
+                return when {
+                    request.url.encodedPath == "/merci/" -> MockResponse.Builder()
+                        .body("<div id='gform_confirmation_message_5' class='gform_confirmation_message'>Merci !</div>").build()
+                    request.method == "GET" -> MockResponse.Builder()
+                        .body(page.replace("https:\\/\\/www.ville-cesson-sevigne.fr", base))
+                        .setHeader("Set-Cookie", "session=abc; Path=/").build()
+                    else -> MockResponse.Builder().code(302).setHeader("Location", "/merci/").build()
+                }
+            }
+        }
+        serveur.start()
+        val envoi = EnvoiSignalement(clientSignalement(OkHttpClient()), serveur.url("/faire-un-signalement/").toString())
+        val s = Signalement(OBJETS_VILLE[1], "Balançoire cassée", "Parc de Bourgchevreuil", "Camille", "Martin", "camille@example.org")
+        assertEquals(ResultatEnvoi.Envoye("Merci !"), envoi.envoyer(s, null))
+        assertEquals(listOf("GET", "POST", "GET"), requetes.map { it.first })
+        assertEquals("/merci/", requetes[2].second)
+        assertEquals(listOf(null, "session=abc", "session=abc"), requetes.map { it.third })
+        serveur.close()
+    }
+
     @Test
     fun objetInconnuRenvoieAuSite() = runTest {
         val serveur = MockWebServer()
@@ -101,7 +130,7 @@ class EnvoiSignalementTest {
             override fun dispatch(request: RecordedRequest) = MockResponse.Builder().body(page).build()
         }
         serveur.start()
-        val envoi = EnvoiSignalement(OkHttpClient(), serveur.url("/faire-un-signalement/").toString())
+        val envoi = EnvoiSignalement(clientSignalement(OkHttpClient()), serveur.url("/faire-un-signalement/").toString())
         val s = Signalement("Nids-de-poule", "Trou", "Rue", "A", "B", "a@b.fr")
         assertEquals(ResultatEnvoi.FormulaireChange, envoi.envoyer(s, null))
         serveur.close()

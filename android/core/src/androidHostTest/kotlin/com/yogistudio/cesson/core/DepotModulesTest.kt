@@ -11,6 +11,8 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.Cache
 import okhttp3.OkHttpClient
+import com.yogistudio.cesson.core.donnees.DossierFichiers
+import com.yogistudio.cesson.core.donnees.clientHttp
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -39,7 +41,7 @@ class DepotModulesTest {
 
     private fun ok(body: String) = MockResponse.Builder().code(200).body(body).build()
 
-    private fun depot() = DepotModules(serveur.url("/").toString(), dossier.root, OkHttpClient())
+    private fun depot() = DepotModules(serveur.url("/").toString(), DossierFichiers(dossier.root), clientHttp(OkHttpClient()))
 
     @Test
     fun telechargeSeulementLesModulesQuiOntChange() = runTest {
@@ -62,7 +64,7 @@ class DepotModulesTest {
         // Le serveur autorisait deux minutes de cache : juste après une collecte, le manifest frais annonçait v2 mais
         // le cache HTTP resservait l'ancien module, gardé ensuite sous le numéro v2 (cinéma du 29/11/2026).
         val client = OkHttpClient.Builder().cache(Cache(dossier.newFolder("http"), 1024 * 1024)).build()
-        val depot = DepotModules(serveur.url("/").toString(), dossier.root, client)
+        val depot = DepotModules(serveur.url("/").toString(), DossierFichiers(dossier.root), clientHttp(client))
         fun enCache(body: String) = MockResponse.Builder().code(200).addHeader("Cache-Control", "public, max-age=120").body(body).build()
         serveur.enqueue(enCache(manifest("v1")))
         serveur.enqueue(enCache(module(1)))

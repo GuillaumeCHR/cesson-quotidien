@@ -4,7 +4,6 @@ import com.yogistudio.cesson.core.modele.Etat
 import com.yogistudio.cesson.core.modele.FichierModule
 import com.yogistudio.cesson.core.modele.JsonCesson
 import com.yogistudio.cesson.core.modele.Manifest
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,12 +15,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import okhttp3.CacheControl
-import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import java.io.File
-import java.io.IOException
+import io.ktor.client.HttpClient
+import kotlinx.io.IOException
+import kotlin.time.Clock
 
 /**
  * Lit le manifest, ne télécharge que les modules dont la version a changé et garde la dernière
@@ -31,11 +27,10 @@ import java.io.IOException
  * Une donnée périmée n'est jamais masquée : elle reste affichée, signalée comme telle.
  */
 class DepotModules(
-    baseUrl: String,
-    private val dossier: File,
-    private val client: OkHttpClient,
+    private val base: String,
+    private val dossier: Dossier,
+    private val client: HttpClient,
 ) {
-    private val base = baseUrl.toHttpUrl()
     private val verrou = Mutex()
 
     private val _manifest = MutableStateFlow<Manifest?>(null)
@@ -56,30 +51,30 @@ class DepotModules(
     /** Charge le cache disque. Appelée une fois au démarrage, avant tout rafraîchissement. */
     suspend fun chargerCache() = verrou.withLock { chargerCacheSansVerrou() }
 
-    private suspend fun chargerCacheSansVerrou() = withContext(Dispatchers.IO) {
+    private suspend fun chargerCacheSansVerrou() = withContext(DispatcherES) {
         if (charge) return@withContext
         charge = true
-        dossier.mkdirs()
-        _manifest.value = lire(FICHIER_MANIFEST)?.let { decoder(it, Manifest.serializer()) }
-        versions = lire(FICHIER_VERSIONS)?.let { decoder(it, serialiseurVersions) } ?: emptyMap()
-        bruts.value = versions.keys.mapNotNull { m -> lire("$m.json")?.let { m to it } }.toMap()
+        dossier.creer()
+        _manifest.value = dossier.lire(FICHIER_MANIFEST)?.let { decoder(it, Manifest.serializer()) }
+        versions = dossier.lire(FICHIER_VERSIONS)?.let { decoder(it, serialiseurVersions) } ?: emptyMap()
+        bruts.value = versions.keys.mapNotNull { m -> dossier.lire("$m.json")?.let { m to it } }.toMap()
     }
 
     suspend fun rafraichir(): ResultatRafraichissement = verrou.withLock {
         chargerCacheSansVerrou()
         _rafraichissementEnCours.value = true
         try {
-            withContext(Dispatchers.IO) { rafraichirSansVerrou() }
+            withContext(DispatcherES) { rafraichirSansVerrou() }
         } finally {
             _rafraichissementEnCours.value = false
         }
     }
 
-    private fun rafraichirSansVerrou(): ResultatRafraichissement {
+    private suspend fun rafraichirSansVerrou(): ResultatRafraichissement {
         val texteManifest = try {
             telecharger(FICHIER_MANIFEST, frais = true)
         } catch (e: IOException) {
-            return echec("Pas de connexion aux données (${e.message ?: e.javaClass.simpleName})")
+            return echec("Pas de connexion aux données (${e.message ?: e::class.simpleName})")
         }
         val manifest = decoder(texteManifest, Manifest.serializer())
             ?: return echec("Manifest illisible")
@@ -98,7 +93,7 @@ class DepotModules(
                     erreurModule = "$module : fichier illisible"
                     continue
                 }
-                ecrire("$module.json", texte)
+                dossier.ecrire("$module.json", texte)
                 nouveauxBruts[module] = texte
                 nouvellesVersions[module] = entree.version
                 telecharges += module
@@ -107,8 +102,8 @@ class DepotModules(
             }
         }
         versions = nouvellesVersions
-        ecrire(FICHIER_VERSIONS, JsonCesson.encodeToString(serialiseurVersions, nouvellesVersions))
-        ecrire(FICHIER_MANIFEST, texteManifest)
+        dossier.ecrire(FICHIER_VERSIONS, JsonCesson.encodeToString(serialiseurVersions, nouvellesVersions))
+        dossier.ecrire(FICHIER_MANIFEST, texteManifest)
         bruts.value = nouveauxBruts
         _manifest.value = manifest
         _derniereErreur.value = erreurModule
@@ -144,28 +139,19 @@ class DepotModules(
      * ne change pas, elle n'est téléchargée qu'une fois. Null sans réseau ni copie locale. Les images qu'on n'a pas
      * affichées depuis 90 jours sont effacées.
      */
-    suspend fun image(chemin: String): ByteArray? = withContext(Dispatchers.IO) {
+    suspend fun image(chemin: String): ByteArray? = withContext(DispatcherES) {
         // Affiches et vignettes (affiches/103.jpg), logos des associations (logos-associations/w4F7keZx5-20261105T….png).
         if (!Regex("[a-z0-9_]+/[0-9]+\\.jpg|logos-associations/[A-Za-z0-9_-]+\\.png").matches(chemin)) return@withContext null
-        val dossierImages = File(dossier, "images").apply { mkdirs() }
-        val fichier = File(dossierImages, chemin.replace('/', '_'))
-        if (fichier.isFile) {
-            fichier.setLastModified(System.currentTimeMillis())
-            return@withContext fichier.readBytes()
-        }
+        val nom = chemin.replace('/', '_')
+        dossier.lireImage(nom)?.let { return@withContext it }
         val octets = try {
-            val url = base.resolve(chemin) ?: return@withContext null
-            client.newCall(Request.Builder().url(url).build()).execute().use { r ->
-                if (!r.isSuccessful) return@withContext null
-                r.body.bytes()
-            }
+            val url = resoudreUrl(base, chemin) ?: return@withContext null
+            client.lireOctets(url)
         } catch (_: IOException) {
             return@withContext null
         }
-        val limite = System.currentTimeMillis() - 90L * 24 * 3600 * 1000
-        dossierImages.listFiles()?.filter { it.lastModified() < limite }?.forEach { it.delete() }
-        val tmp = File(dossierImages, ".${fichier.name}.tmp")
-        runCatching { tmp.writeBytes(octets); tmp.renameTo(fichier) }
+        dossier.purgerImages(Clock.System.now().toEpochMilliseconds() - 90L * 24 * 3600 * 1000)
+        dossier.ecrireImage(nom, octets)
         octets
     }
 
@@ -174,25 +160,13 @@ class DepotModules(
         return ResultatRafraichissement.Echec(cause)
     }
 
-    private fun telecharger(chemin: String, version: String? = null, frais: Boolean = false): String {
-        val url = base.resolve(chemin)?.let { u -> version?.let { u.newBuilder().addQueryParameter("v", it).build() } ?: u }
+    private suspend fun telecharger(chemin: String, version: String? = null, frais: Boolean = false): String {
+        val url = resoudreUrl(base, chemin)?.let { u -> version?.let { avecParametre(u, "v", it) } ?: u }
             ?: throw IOException("adresse invalide : $chemin")
-        val requete = Request.Builder().url(url)
-        if (frais) requete.cacheControl(CacheControl.FORCE_NETWORK)
-        client.newCall(requete.build()).execute().use { r ->
-            if (!r.isSuccessful) throw IOException("HTTP ${r.code} sur $chemin")
-            return r.body.string()
-        }
-    }
-
-    private fun lire(nom: String): String? = File(dossier, nom).takeIf { it.isFile }?.readText()
-
-    private fun ecrire(nom: String, texte: String) {
-        val tmp = File(dossier, ".$nom.tmp")
-        tmp.writeText(texte)
-        if (!tmp.renameTo(File(dossier, nom))) {
-            tmp.delete()
-            throw IOException("écriture impossible : $nom")
+        return try {
+            client.lireTexte(url) { if (frais) sansCache() }
+        } catch (e: ErreurHttp) {
+            throw ErreurHttp(e.code, "HTTP ${e.code} sur $chemin")
         }
     }
 
