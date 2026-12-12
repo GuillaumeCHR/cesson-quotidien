@@ -18,8 +18,8 @@ class ResumeWidgetTest {
     private fun <T> lire(chemin: String, s: KSerializer<T>): T =
         JsonCesson.decodeFromString(FichierModule.serializer(s), File(chemin).readText()).donnees
 
-    private val collecte = lire("../pratique/src/test/resources/collecte.json", DonneesCollecte.serializer())
-    private val trains = lire("../transport/src/test/resources/trains.json", DonneesTrains.serializer())
+    private val collecte = lire("../pratique/src/androidHostTest/resources/collecte.json", DonneesCollecte.serializer())
+    private val trains = lire("../transport/src/androidHostTest/resources/trains.json", DonneesTrains.serializer())
 
     @Test
     fun veilleDeCollecteEnAlerte() {
