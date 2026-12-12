@@ -1,25 +1,33 @@
 // Domaine environnement : météo (puis qualité de l'air et vigilance météo).
+// Module Kotlin Multiplatform : code commun dans commonMain, ce qui dépend d'Android dans androidMain.
 plugins {
-    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.android.kmp.library)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
 
-android {
-    namespace = "com.yogistudio.cesson.environnement"
-    compileSdk {
-        version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = libs.versions.compileSdkMinor.get().toInt() }
+kotlin {
+    android {
+        namespace = "com.yogistudio.cesson.environnement"
+        compileSdk {
+            version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = libs.versions.compileSdkMinor.get().toInt() }
+        }
+        minSdk = libs.versions.minSdk.get().toInt()
+        withHostTestBuilder {}
+        compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
     }
-    defaultConfig { minSdk = libs.versions.minSdk.get().toInt() }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    buildFeatures { compose = true }
-}
 
-dependencies {
-    implementation(project(":core"))
-    debugImplementation(libs.androidx.compose.ui.tooling)
-    testImplementation(libs.junit4)
+    // Cibles iOS : compilées sur Linux pour vérifier le code commun (voir core/build.gradle.kts).
+    iosArm64()
+    iosSimulatorArm64()
+
+    sourceSets {
+        commonMain.dependencies {
+            implementation(project(":core"))
+        }
+        getByName("androidHostTest").dependencies {
+            implementation(libs.junit4)
+        }
+    }
 }
