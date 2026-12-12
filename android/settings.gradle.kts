@@ -24,6 +24,8 @@ rootProject.name = "CessonAuQuotidien"
 include(":app")
 // Écrans partagés (Android et iOS).
 include(":shared")
+// Fenêtre de mise au point des écrans sur Linux (./gradlew :desktop:run).
+include(":desktop")
 // Socle : modèle commun, manifest, cache hors connexion, thème, composants partagés.
 include(":core")
 // Domaine eau : niveau de la Vilaine et vigilance crues.

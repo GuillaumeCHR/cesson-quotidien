@@ -7,7 +7,7 @@ import java.io.IOException
 
 actual val DispatcherES: CoroutineDispatcher = Dispatchers.IO
 
-/** [Dossier] sur des fichiers java.io (Android, et plus tard le bureau). */
+/** [Dossier] sur des fichiers java.io (Android et desktop). */
 class DossierFichiers(private val dossier: File) : Dossier {
     private val images get() = File(dossier, "images")
 

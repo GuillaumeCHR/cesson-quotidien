@@ -22,6 +22,7 @@ kotlin {
     // Cibles iOS : compilées sur Linux pour vérifier le code commun (voir core/build.gradle.kts).
     iosArm64()
     iosSimulatorArm64()
+    jvm("desktop") // fenêtre de mise au point sur Linux (module desktop)
 
     sourceSets {
         commonMain.dependencies {

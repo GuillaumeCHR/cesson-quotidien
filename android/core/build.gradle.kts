@@ -26,6 +26,8 @@ kotlin {
     // vérifier que commonMain n'utilise rien d'Android ni de Java. L'app iOS elle-même se construit sur la CI (macOS).
     iosArm64()
     iosSimulatorArm64()
+    // Cible desktop (JVM) : les écrans dans une fenêtre sur Linux, pour retoucher l'interface sans iPhone (module desktop).
+    jvm("desktop")
 
     sourceSets {
         commonMain.dependencies {
@@ -53,6 +55,18 @@ kotlin {
             api(libs.androidx.compose.material3)
             api(libs.androidx.compose.material.icons)
             api(libs.androidx.compose.ui.tooling.preview)
+        }
+        // Code JVM commun à Android et au desktop (cache sur disque, client OkHttp, verrou), compilé dans les deux.
+        androidMain { kotlin.srcDir("src/jvmCommun/kotlin") }
+        val desktopMain by getting {
+            kotlin.srcDir("src/jvmCommun/kotlin")
+            // Polices de l'app, lues dans le classpath (mêmes fichiers que les ressources Android).
+            resources.srcDir("src/androidMain/res/font")
+            dependencies {
+                api(libs.okhttp)
+                api(libs.ktor.client.okhttp)
+                api(libs.kotlinx.coroutines.swing)
+            }
         }
         getByName("androidHostTest").dependencies {
             implementation(libs.junit4)
