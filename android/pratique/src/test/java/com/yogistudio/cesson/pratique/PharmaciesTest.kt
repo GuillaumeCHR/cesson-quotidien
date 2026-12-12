@@ -1,5 +1,9 @@
 package com.yogistudio.cesson.pratique
 
+import com.yogistudio.cesson.core.temps.*
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
 import com.yogistudio.cesson.core.modele.FichierModule
 import com.yogistudio.cesson.core.modele.JsonCesson
 import com.yogistudio.cesson.equipements.Ouverture
@@ -8,12 +12,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.ZoneId
 
 class PharmaciesTest {
-    private fun a(texte: String) = LocalDateTime.parse(texte).atZone(ZoneId.of("Europe/Paris")).toInstant()
+    private fun a(texte: String) = LocalDateTime.parse(texte).atZone(FuseauParis).toInstant()
 
     @Test
     fun paques() {

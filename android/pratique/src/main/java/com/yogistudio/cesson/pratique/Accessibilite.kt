@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.pratique
 
+import com.yogistudio.cesson.core.temps.*
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.JourCalendaire
@@ -9,7 +10,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.text.Normalizer
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** Miroirs de DonneesAccessibilite (backend/cesson/collecteurs/accessibilite.py). null : non renseigné. */
@@ -110,7 +110,7 @@ fun Acces.pastilles(): List<Pair<String, Ton>> = buildList {
     if (isEmpty()) add("Peu renseigné" to Ton.NEUTRE)
 }
 
-private val DATE = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.FRANCE)
+private val DATE = FormatFr("d MMMM yyyy")
 
 /** Le détail, phrase par phrase, de ce que dit la fiche ; ce qui n'est pas renseigné n'est pas affiché. */
 fun Etablissement.details(): List<Pair<String, String>> = buildList {

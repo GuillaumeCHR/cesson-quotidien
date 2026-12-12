@@ -1,5 +1,8 @@
 package com.yogistudio.cesson.widget
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Clock
+import kotlin.time.Instant
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
@@ -43,7 +46,6 @@ import com.yogistudio.cesson.transport.trains
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
-import java.time.Instant
 
 private val Couleurs = ColorProviders(light = CouleursClaires, dark = CouleursSombres)
 
@@ -68,7 +70,7 @@ class WidgetCesson : GlanceAppWidget() {
         val arret = app.preferences.arretSuivi.first() ?: POLE_VIASILVA
         val departs = withTimeoutOrNull(8_000) { runCatching { app.star.departs(arret) }.getOrNull() }
         return resumer(
-            Instant.now(), donnees(app.depot.meteo()), donnees(app.depot.vigicrues()), donnees(app.depot.vilaine()),
+            Clock.System.now(), donnees(app.depot.meteo()), donnees(app.depot.vigicrues()), donnees(app.depot.vilaine()),
             donnees(app.depot.collecte()), arret, departs, donnees(app.depot.trains()),
         )
     }

@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.pratique
 
+import com.yogistudio.cesson.core.temps.*
+import kotlinx.datetime.LocalDateTime
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -13,8 +15,6 @@ import android.util.Size
 import androidx.core.content.FileProvider
 import com.yogistudio.cesson.core.modele.Coord
 import java.io.File
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
@@ -24,7 +24,7 @@ import java.util.Locale
  */
 object PhotoSignalement {
     private const val DOSSIER = "CessonApp"
-    private val NOM = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss", Locale.ROOT)
+    private val NOM = FormatFr("yyyyMMdd_HHmmss")
 
     fun dansLesPhotos(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 

@@ -1,13 +1,14 @@
 package com.yogistudio.cesson.environnement
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
+import kotlinx.datetime.LocalTime
 import com.yogistudio.cesson.core.modele.FichierModule
 import com.yogistudio.cesson.core.modele.JsonCesson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.time.Instant
-import java.time.LocalTime
 
 /** Fichier réel publié par le backend le 16 nov. 2026 au soir : vigilance jaune le 17 en Ille-et-Vilaine. */
 class VigilanceMeteoTest {

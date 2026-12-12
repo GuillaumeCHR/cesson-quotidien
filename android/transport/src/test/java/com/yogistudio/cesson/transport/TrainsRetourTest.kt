@@ -1,8 +1,9 @@
 package com.yogistudio.cesson.transport
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.Instant
 
 class TrainsRetourTest {
     private val gares = listOf(

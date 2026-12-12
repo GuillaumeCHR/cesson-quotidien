@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.environnement
 
+import com.yogistudio.cesson.core.temps.*
+import kotlinx.datetime.LocalDate
 import com.yogistudio.cesson.core.modele.FichierModule
 import com.yogistudio.cesson.core.modele.JsonCesson
 import kotlinx.serialization.KSerializer
@@ -8,7 +10,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.time.LocalDate
 
 /** Fichiers réels publiés par le backend le 16 nov. 2026 (Atmo Data, Air Breizh). */
 class AirTest {

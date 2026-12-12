@@ -1,8 +1,9 @@
 package com.yogistudio.cesson.environnement
 
-import java.time.Duration
-import java.time.Instant
-import java.time.ZoneId
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Duration
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 import kotlin.math.roundToInt
 
 /**
@@ -12,7 +13,7 @@ import kotlin.math.roundToInt
  */
 data class ResumeMatin(val titre: String, val texte: String)
 
-private val Paris: ZoneId = ZoneId.of("Europe/Paris")
+private val Paris: TimeZone = FuseauParis
 
 /** Une heure compte comme pluvieuse à partir de ce cumul (la bruine la plus faible reste en dessous). */
 const val SEUIL_PLUIE_MM = 0.2

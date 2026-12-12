@@ -1,5 +1,9 @@
 package com.yogistudio.cesson.rappels
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Instant
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -27,8 +31,6 @@ import com.yogistudio.cesson.pratique.collecte
 import com.yogistudio.cesson.pratique.prochainRappel
 import com.yogistudio.cesson.pratique.texteRappel
 import kotlinx.coroutines.flow.first
-import java.time.Duration
-import java.time.Instant
 import java.util.concurrent.TimeUnit
 
 /**
@@ -50,7 +52,7 @@ object RappelsCollecte {
             wm.cancelUniqueWork(TRAVAIL)
             return
         }
-        val maintenant = Instant.now()
+        val maintenant = Clock.System.now()
         val d = (app.depot.collecte().first() as? EtatModule.Disponible)?.fichier?.donnees
         val delai = when {
             d == null -> SANS_DONNEES
@@ -111,7 +113,7 @@ class TravailRappel(context: Context, params: WorkerParameters) : CoroutineWorke
         runCatching { app.depot.rafraichir() } // hors connexion : le calendrier en cache suffit
         val d = (app.depot.collecte().first() as? EtatModule.Disponible)?.fichier?.donnees
         if (d != null && app.preferences.rappelCollecteActif.first()) {
-            RappelsCollecte.envoyerSiBesoin(applicationContext, d, Instant.now())
+            RappelsCollecte.envoyerSiBesoin(applicationContext, d, Clock.System.now())
         }
         RappelsCollecte.planifier(applicationContext)
         return Result.success()

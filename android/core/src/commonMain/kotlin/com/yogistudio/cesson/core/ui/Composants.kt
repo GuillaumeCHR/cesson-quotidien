@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.core.ui
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +34,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.Fraicheur
-import java.time.Instant
 
 /**
  * Carte de donnée commune à tous les modules : titre, contenu, puis la ligne de fraîcheur

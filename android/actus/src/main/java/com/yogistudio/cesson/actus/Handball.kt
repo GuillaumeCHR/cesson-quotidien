@@ -1,5 +1,8 @@
 package com.yogistudio.cesson.actus
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Duration
+import kotlin.time.Instant
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Horodatage
@@ -7,11 +10,6 @@ import com.yogistudio.cesson.core.ui.FuseauCesson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.time.Duration
-import java.time.Instant
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** Miroir de DonneesHandball (backend/cesson/collecteurs/handball.py). */
 @Serializable
@@ -54,7 +52,7 @@ fun prochainsMatchs(d: DonneesHandball, maintenant: Instant): List<Match> =
 /** Les matchs du club repris par l'agenda de la ville (« Cesson Rennes Métropole Handball : match ») : ils ont leur carte. */
 fun estMatchDuClub(e: Evenement): Boolean = e.titre.startsWith("Cesson Rennes Métropole Handball", ignoreCase = true)
 
-private val HEURE = DateTimeFormatter.ofPattern("H'h'mm", Locale.FRENCH)
+private val HEURE = FormatFr("H'h'mm")
 
 /** « 20h30 », « 20h », ou « horaire à confirmer ». */
 fun heureMatch(m: Match): String =

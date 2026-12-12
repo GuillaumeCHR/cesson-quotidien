@@ -1,5 +1,10 @@
 package com.yogistudio.cesson.rappels
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Instant
+import kotlinx.datetime.LocalTime
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -21,9 +26,6 @@ import com.yogistudio.cesson.environnement.meteo
 import com.yogistudio.cesson.environnement.resumeMatin
 import com.yogistudio.cesson.environnement.vigilanceMeteo
 import kotlinx.coroutines.flow.first
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalTime
 import java.util.concurrent.TimeUnit
 
 /**
@@ -48,7 +50,7 @@ object MeteoMatin {
             wm.cancelUniqueWork(TRAVAIL)
             return
         }
-        val maintenant = Instant.now()
+        val maintenant = Clock.System.now()
         val prochaine = prochaineHeure(app, maintenant).let { if (apresEssai && !it.isAfter(maintenant)) maintenant.plus(REESSAI) else it }
         wm.enqueueUniqueWork(
             TRAVAIL, ExistingWorkPolicy.REPLACE,
@@ -114,7 +116,7 @@ class TravailMeteoMatin(context: Context, params: WorkerParameters) : CoroutineW
         val app = applicationContext as CessonApp
         app.depot.chargerCache()
         runCatching { app.depot.rafraichir() } // hors connexion : resumeMatin écarte une prévision trop ancienne
-        if (app.preferences.meteoMatinActive.first()) MeteoMatin.envoyerSiBesoin(applicationContext, Instant.now())
+        if (app.preferences.meteoMatinActive.first()) MeteoMatin.envoyerSiBesoin(applicationContext, Clock.System.now())
         MeteoMatin.planifier(applicationContext, apresEssai = true)
         return Result.success()
     }

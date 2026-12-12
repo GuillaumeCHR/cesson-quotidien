@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.ui
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
 import com.yogistudio.cesson.core.modele.FichierModule
 import com.yogistudio.cesson.core.modele.JsonCesson
 import com.yogistudio.cesson.pratique.DonneesCollecte
@@ -10,7 +12,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.time.Instant
 
 /** Contenu du widget, sur les fichiers réels publiés par le backend (ressources de test des autres modules). */
 class ResumeWidgetTest {

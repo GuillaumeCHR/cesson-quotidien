@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.pratique
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
 import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.Pastille
 import androidx.compose.foundation.background
@@ -35,7 +37,6 @@ import com.yogistudio.cesson.core.ui.LocalCompact
 import com.yogistudio.cesson.core.ui.Palette
 import com.yogistudio.cesson.core.ui.TexteBientot
 import com.yogistudio.cesson.core.ui.rememberMaintenant
-import java.time.Instant
 
 private val BacGris = Color(0xFF7D8480)
 

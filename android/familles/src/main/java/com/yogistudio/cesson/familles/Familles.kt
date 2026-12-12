@@ -1,12 +1,13 @@
 package com.yogistudio.cesson.familles
 
+import com.yogistudio.cesson.core.temps.*
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.JourCalendaire
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
-import java.time.LocalDate
-import java.time.LocalTime
 
 /** Miroir de DonneesFamilles (backend/cesson/collecteurs/familles.py). */
 @Serializable
@@ -96,11 +97,11 @@ fun centreDeLoisirs(menus: List<MenuDuJour>, p: Periode): CentreDeLoisirs? {
     val fin = p.dernierJour()
     val dansLaPeriode = menus.filter { !it.jour.isBefore(p.du) && !it.jour.isAfter(fin) }
     val dernier = dansLaPeriode.filter { it.estUnRepas() }.maxOfOrNull { it.jour } ?: return null
-    val moisPublies = menus.map { java.time.YearMonth.from(it.jour) }.toSet()
+    val moisPublies = menus.map { (it.jour.year to it.jour.month) }.toSet()
     val lignes = dansLaPeriode.map { it.jour }.toSet()
     val fermeDu = generateSequence(dernier.plusDays(1)) { it.plusDays(1) }.takeWhile { !it.isAfter(fin) }
         .firstOrNull { it.dayOfWeek.value <= 5 && it !in lignes }
-        ?.takeIf { java.time.YearMonth.from(it) in moisPublies }
+        ?.takeIf { (it.year to it.month) in moisPublies }
     return CentreDeLoisirs(dernier, fermeDu)
 }
 
@@ -166,7 +167,7 @@ fun texteVacancesEnsuite(p: Periode, centre: CentreDeLoisirs? = null): String {
 fun formaterDateActu(j: LocalDate, aujourdhui: LocalDate): String = when (j) {
     aujourdhui -> "Aujourd'hui"
     aujourdhui.minusDays(1) -> "Hier"
-    else -> "${j.dayOfMonth} ${j.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.FRANCE)}" +
+    else -> "${j.dayOfMonth} ${j.month.nomCourtFr()}" +
         if (j.year != aujourdhui.year) " ${j.year}" else ""
 }
 

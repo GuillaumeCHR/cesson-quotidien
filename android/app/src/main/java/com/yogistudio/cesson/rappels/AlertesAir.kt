@@ -1,5 +1,9 @@
 package com.yogistudio.cesson.rappels
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Instant
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -32,8 +36,6 @@ import com.yogistudio.cesson.environnement.qualiteAir
 import com.yogistudio.cesson.environnement.pollens
 import com.yogistudio.cesson.environnement.prochainControleAir
 import kotlinx.coroutines.flow.first
-import java.time.Duration
-import java.time.Instant
 import java.util.concurrent.TimeUnit
 
 /**
@@ -57,7 +59,7 @@ object AlertesAir {
             wm.cancelUniqueWork(TRAVAIL)
             return
         }
-        val maintenant = Instant.now()
+        val maintenant = Clock.System.now()
         val creneaux = if (p.alerteVigilanceActive.first()) CONTROLES_AIR + CONTROLES_VIGILANCE else CONTROLES_AIR
         val delai = Duration.between(maintenant, prochainControleAir(maintenant, creneaux))
         wm.enqueueUniqueWork(
@@ -77,7 +79,7 @@ object AlertesAir {
     }
 
     /** Vérifie tout de suite, avec les données en cache (à l'activation d'une alerte, par exemple). */
-    suspend fun verifier(context: Context, maintenant: Instant = Instant.now()) {
+    suspend fun verifier(context: Context, maintenant: Instant = Clock.System.now()) {
         val app = context.applicationContext as CessonApp
         val p = app.preferences
         val aujourdhui = maintenant.atZone(FuseauCesson).toLocalDate()

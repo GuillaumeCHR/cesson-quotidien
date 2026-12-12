@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.ui
 
+import com.yogistudio.cesson.core.temps.*
+import kotlinx.datetime.LocalDate
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.selection.selectable
@@ -390,7 +392,7 @@ private fun EtapeSpectacles(app: CessonApp) {
     val portee = rememberCoroutineScope()
     val agenda by remember(app) { app.depot.agenda() }.collectAsStateWithLifecycle(EtatModule.Absent)
     val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle(emptySet())
-    val aujourdhui = java.time.LocalDate.now(FuseauCesson)
+    val aujourdhui = LocalDate.now(FuseauCesson)
     TitreEtape("Vos spectacles réservés")
     Text("Cochez les spectacles de la saison culturelle pour lesquels vous avez des places : un rappel la veille à 18h et 1 h avant, " +
         "et une alerte si la Ville l'annule ou le reporte.", style = MaterialTheme.typography.bodyLarge)
@@ -423,7 +425,7 @@ private fun EtapeSpectacles(app: CessonApp) {
     }
 }
 
-private val JOUR_SPECTACLE_GUIDE = java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.FRENCH)
+private val JOUR_SPECTACLE_GUIDE = FormatFr("EEEE d MMMM")
 
 /** Un interrupteur par carte de l'onglet, dans l'ordre choisi ; masquer une carte l'enregistre aussitôt. */
 @Composable

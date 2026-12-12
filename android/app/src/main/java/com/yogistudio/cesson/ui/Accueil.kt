@@ -1,5 +1,8 @@
 package com.yogistudio.cesson.ui
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Clock
+import kotlin.time.Instant
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -75,7 +78,6 @@ import com.yogistudio.cesson.actus.FLUX_VILLE
 import com.yogistudio.cesson.actus.CarteActus
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.Newspaper
-import java.time.Instant
 import com.yogistudio.cesson.transport.departAViser
 import com.yogistudio.cesson.transport.Direction
 import com.yogistudio.cesson.transport.DELAI_ALERTE_DEFAUT
@@ -445,14 +447,14 @@ fun MonArret(app: CessonApp) {
     fun armer(d: Direction) {
         // Au retour, l'alerte vise l'arrêt de destination d'où part le bus.
         val a = d.departs.firstOrNull()?.arret ?: arret ?: return
-        val bus = departAViser(d.departs, d.ligne, d.destination, delai, Instant.now())
+        val bus = departAViser(d.departs, d.ligne, d.destination, delai, Clock.System.now())
         portee.launch {
             if (bus == null) {
                 messages?.showSnackbar("Aucun ${d.ligne} vers ${d.destination} à plus de $delai min pour l'instant.")
                 return@launch
             }
             AlertesBus.armer(context, AlerteBus(a, d.ligne, d.destination, bus.heure.epochSecond, delai))
-            messages?.showSnackbar("Alerte armée : $delai min avant le ${d.ligne} de ${formaterHeure(bus.heure, Instant.now())}.")
+            messages?.showSnackbar("Alerte armée : $delai min avant le ${d.ligne} de ${formaterHeure(bus.heure, Clock.System.now())}.")
         }
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { accordee ->

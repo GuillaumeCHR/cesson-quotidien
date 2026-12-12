@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.ui
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
 import kotlin.math.tan
 import kotlin.math.log2
 import kotlin.math.asinh
@@ -82,7 +84,6 @@ import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.Marker
 import java.io.File
 import java.net.URLEncoder
-import java.time.Instant
 
 /** Emprise des tuiles servies par le Pi (backend/deploy/raspberry/tuiles.py) : la commune avec une large marge. */
 private val EMPRISE = BoundingBox(48.30, -1.50, 48.05, -1.68)

@@ -1,8 +1,9 @@
 package com.yogistudio.cesson.actus
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Duration
+import kotlin.time.Instant
 import com.yogistudio.cesson.core.ui.FuseauCesson
-import java.time.Duration
-import java.time.Instant
 
 // Favoris : spectacles de la saison culturelle, matchs de handball (« handball:… ») et séances du cinéma
 // (« cinema:… »), dans une seule liste sur le téléphone. Chacun a un rappel 1 h avant son début ; spectacles et matchs

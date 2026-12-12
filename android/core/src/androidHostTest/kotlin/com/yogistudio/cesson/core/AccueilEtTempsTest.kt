@@ -1,11 +1,12 @@
 package com.yogistudio.cesson.core
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
 import com.yogistudio.cesson.core.preferences.deplacer
 import com.yogistudio.cesson.core.preferences.ordonnerTuiles
 import com.yogistudio.cesson.core.ui.formaterDepuis
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.Instant
 
 class AccueilEtTempsTest {
     private val defaut = listOf("vilaine", "collecte", "arrets", "air")

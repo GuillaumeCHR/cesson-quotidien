@@ -1,7 +1,8 @@
 package com.yogistudio.cesson.familles
 
+import com.yogistudio.cesson.core.temps.*
+import kotlinx.datetime.LocalDate
 import androidx.compose.foundation.clickable
-import java.time.LocalDate
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -42,11 +43,9 @@ import com.yogistudio.cesson.core.ui.Pastille
 import com.yogistudio.cesson.core.ui.TexteBientot
 import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.rememberMaintenant
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-private val PUCE_JOUR = DateTimeFormatter.ofPattern("EEE d", Locale.FRENCH)
-private val PUCE_JOUR_MOIS = DateTimeFormatter.ofPattern("EEE d MMM", Locale.FRENCH)
+private val PUCE_JOUR = FormatFr("EEE d")
+private val PUCE_JOUR_MOIS = FormatFr("EEE d MMM")
 
 /** Menus de la cantine : un jour à la fois (puces de la semaine), rubrique par rubrique. */
 @Composable

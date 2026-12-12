@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.core.modele
 
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -8,9 +10,6 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
-import java.time.Instant
-import java.time.LocalDate
-import java.time.OffsetDateTime
 
 /*
  * Miroir Kotlin du modèle commun du backend (backend/cesson/commun/modele.py).
@@ -27,14 +26,11 @@ val JsonCesson = Json {
     coerceInputValues = true // une valeur d'énumération inconnue retombe sur la valeur par défaut
 }
 
-/** Horodatages ISO 8601 du backend, avec « Z » ou un décalage explicite. */
+/** Horodatages ISO 8601 du backend, avec « Z » ou un décalage explicite (Instant.parse accepte les deux). */
 object InstantSerializer : KSerializer<Instant> {
     override val descriptor = PrimitiveSerialDescriptor("Instant", PrimitiveKind.STRING)
     override fun serialize(encoder: Encoder, value: Instant) = encoder.encodeString(value.toString())
-    override fun deserialize(decoder: Decoder): Instant {
-        val s = decoder.decodeString()
-        return if (s.endsWith("Z")) Instant.parse(s) else OffsetDateTime.parse(s).toInstant()
-    }
+    override fun deserialize(decoder: Decoder): Instant = Instant.parse(decoder.decodeString())
 }
 
 typealias Horodatage = @Serializable(with = InstantSerializer::class) Instant

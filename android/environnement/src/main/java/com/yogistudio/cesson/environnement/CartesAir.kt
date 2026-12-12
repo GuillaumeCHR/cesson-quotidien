@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.environnement
 
+import com.yogistudio.cesson.core.temps.*
+import kotlinx.datetime.LocalDate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -47,11 +49,9 @@ import com.yogistudio.cesson.core.ui.Pastille
 import com.yogistudio.cesson.core.ui.TexteBientot
 import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.rememberMaintenant
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val FormatJourSemaine = DateTimeFormatter.ofPattern("EEEE", Locale.FRANCE)
+private val FormatJourSemaine = FormatFr("EEEE")
 
 /** « Aujourd'hui », « Demain », puis le jour de la semaine (« Mercredi »). */
 private fun nomJour(d: LocalDate, aujourdhui: LocalDate): String = when (d) {

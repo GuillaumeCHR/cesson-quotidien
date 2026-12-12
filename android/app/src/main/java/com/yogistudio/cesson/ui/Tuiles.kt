@@ -1,5 +1,8 @@
 package com.yogistudio.cesson.ui
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Duration
+import kotlin.time.Instant
 import com.yogistudio.cesson.core.ui.rememberMaintenant
 import com.yogistudio.cesson.core.ui.LocalCompact
 import com.yogistudio.cesson.core.ui.formaterHeure
@@ -258,10 +261,10 @@ private fun Raccourcis(tuiles: List<Tuile>, modifier: Modifier = Modifier, onCho
 }
 
 /** Le manifest est régénéré toutes les 2 à 3 min : au-delà de 45 min, le serveur ne publie plus. */
-val SERVEUR_FIGE_APRES: java.time.Duration = java.time.Duration.ofMinutes(45)
+val SERVEUR_FIGE_APRES: Duration = Duration.ofMinutes(45)
 
-fun serveurFige(genereLe: java.time.Instant, maintenant: java.time.Instant): Boolean =
-    java.time.Duration.between(genereLe, maintenant) > SERVEUR_FIGE_APRES
+fun serveurFige(genereLe: Instant, maintenant: Instant): Boolean =
+    Duration.between(genereLe, maintenant) > SERVEUR_FIGE_APRES
 
 /** Barre de messages de l'écran courant, pour qu'une carte confirme une action (« Alerte armée… »). */
 val LocalMessages = staticCompositionLocalOf<SnackbarHostState?> { null }

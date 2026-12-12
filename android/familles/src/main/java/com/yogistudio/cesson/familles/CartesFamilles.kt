@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.familles
 
+import com.yogistudio.cesson.core.temps.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.ui.CarteDonnee
 import com.yogistudio.cesson.core.ui.LocalCompact
-import java.time.temporal.ChronoUnit
 import com.yogistudio.cesson.core.ui.FuseauCesson
 import com.yogistudio.cesson.core.ui.Pastille
 import com.yogistudio.cesson.core.ui.TexteBientot
@@ -55,7 +55,7 @@ fun CarteVacances(etat: EtatModule<DonneesVacances>, modifier: Modifier = Modifi
                             Text(s.periode.nomAffiche, style = MaterialTheme.typography.titleMedium)
                             val reprise = s.periode.jourDeReprise()
                             Text(
-                                "Reprise ${dansJours(ChronoUnit.DAYS.between(aujourdhui, reprise))}, ${jourLong(reprise)}",
+                                "Reprise ${dansJours(joursEntre(aujourdhui, reprise))}, ${jourLong(reprise)}",
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }

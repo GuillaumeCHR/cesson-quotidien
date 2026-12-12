@@ -1,8 +1,9 @@
 package com.yogistudio.cesson.transport
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Duration
+import kotlin.time.Instant
 import kotlinx.serialization.Serializable
-import java.time.Duration
-import java.time.Instant
 import kotlin.math.abs
 
 /**

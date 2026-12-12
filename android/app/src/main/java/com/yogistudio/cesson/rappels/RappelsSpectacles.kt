@@ -1,5 +1,10 @@
 package com.yogistudio.cesson.rappels
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Instant
+import kotlinx.datetime.LocalTime
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -32,9 +37,6 @@ import com.yogistudio.cesson.actus.rappelsSpectacles
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.ui.FuseauCesson
 import kotlinx.coroutines.flow.first
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalTime
 import java.util.concurrent.TimeUnit
 
 /**
@@ -75,7 +77,7 @@ object RappelsSpectacles {
         cinema = (app.depot.cinema().first() as? EtatModule.Disponible)?.fichier?.donnees,
     )
 
-    suspend fun planifier(context: Context, maintenant: Instant = Instant.now()) {
+    suspend fun planifier(context: Context, maintenant: Instant = Clock.System.now()) {
         val wm = WorkManager.getInstance(context)
         val app = app(context)
         val favoris = app.preferences.spectaclesFavoris.first()
@@ -96,7 +98,7 @@ object RappelsSpectacles {
     }
 
     /** [silencieux] : favori qu'on vient de choisir ; ses rappels déjà dus sont notés comme envoyés, sans notification. */
-    suspend fun verifier(context: Context, maintenant: Instant = Instant.now(), silencieux: String? = null) {
+    suspend fun verifier(context: Context, maintenant: Instant = Clock.System.now(), silencieux: String? = null) {
         val app = app(context)
         val p = app.preferences
         val favoris = p.spectaclesFavoris.first()

@@ -26,6 +26,7 @@ kotlin {
         commonMain.dependencies {
             api(libs.kotlinx.serialization.json)
             api(libs.kotlinx.coroutines.core)
+            api(libs.kotlinx.datetime)
             api(libs.androidx.datastore.preferences.core)
             api(libs.cmp.runtime)
             api(libs.cmp.foundation)

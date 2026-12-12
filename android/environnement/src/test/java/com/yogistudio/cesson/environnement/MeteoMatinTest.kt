@@ -1,5 +1,10 @@
 package com.yogistudio.cesson.environnement
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Duration
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import com.yogistudio.cesson.core.modele.FichierModule
 import com.yogistudio.cesson.core.modele.JsonCesson
 import com.yogistudio.cesson.core.modele.Lieu
@@ -9,13 +14,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZonedDateTime
 
 class MeteoMatinTest {
-    private val paris = ZoneId.of("Europe/Paris")
+    private val paris = FuseauParis
     private val jour = LocalDate.parse("2026-12-11")
     private val septHeures = ZonedDateTime.of(jour.atTime(7, 0), paris).toInstant()
 
@@ -130,7 +131,7 @@ class MeteoMatinTest {
         val le17 = LocalDate.parse("2026-11-17")
         val sept = ZonedDateTime.of(le17.atTime(7, 0), paris).toInstant()
         val m = meteo().let { d ->
-            val decalage = java.time.Duration.between(septHeures, sept)
+            val decalage = Duration.between(septHeures, sept)
             d.copy(heures = d.heures.map { it.copy(horodatage = it.horodatage.plus(decalage)) },
                 jours = d.jours.map { it.copy(date = le17) })
         }

@@ -1,14 +1,12 @@
 package com.yogistudio.cesson.familles
 
+import com.yogistudio.cesson.core.temps.*
+import kotlinx.datetime.LocalDate
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.JourCalendaire
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
-import java.util.Locale
 
 /** Miroir de DonneesVacances (backend/cesson/collecteurs/vacances_scolaires.py). */
 @Serializable
@@ -38,15 +36,15 @@ fun Periode.dernierJour(): LocalDate = if (pont) du else (reprise?.minusDays(1) 
 
 fun situation(d: DonneesVacances, aujourdhui: LocalDate): SituationScolaire {
     d.periodes.firstOrNull { !aujourdhui.isBefore(it.du) && !aujourdhui.isAfter(it.dernierJour()) }?.let {
-        return SituationScolaire.EnVacances(it, ChronoUnit.DAYS.between(aujourdhui, it.dernierJour()))
+        return SituationScolaire.EnVacances(it, joursEntre(aujourdhui, it.dernierJour()))
     }
     return d.periodes.firstOrNull { it.du.isAfter(aujourdhui) }
-        ?.let { SituationScolaire.AVenir(it, ChronoUnit.DAYS.between(aujourdhui, it.du)) }
+        ?.let { SituationScolaire.AVenir(it, joursEntre(aujourdhui, it.du)) }
         ?: SituationScolaire.Inconnue
 }
 
-private val JOUR = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH)
-private val JOUR_COURT = DateTimeFormatter.ofPattern("d MMM", Locale.FRENCH)
+private val JOUR = FormatFr("EEEE d MMMM")
+private val JOUR_COURT = FormatFr("d MMM")
 
 /** « mercredi 1er septembre », « lundi 4 janvier ». */
 fun jourLong(d: LocalDate): String =

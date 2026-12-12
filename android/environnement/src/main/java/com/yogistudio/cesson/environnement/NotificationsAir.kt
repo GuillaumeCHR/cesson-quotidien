@@ -1,9 +1,10 @@
 package com.yogistudio.cesson.environnement
 
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
 import java.util.Locale
 
 /*
@@ -12,7 +13,7 @@ import java.util.Locale
  * heures de contrôle, relit les fichiers et envoie ce que ces fonctions lui disent d'envoyer.
  */
 
-private val Paris: ZoneId = ZoneId.of("Europe/Paris")
+private val Paris: TimeZone = FuseauParis
 
 /**
  * Heures de contrôle, dix minutes après les collectes du serveur (épisodes à 7h20, 11h20, 16h20 et 18h20 ;

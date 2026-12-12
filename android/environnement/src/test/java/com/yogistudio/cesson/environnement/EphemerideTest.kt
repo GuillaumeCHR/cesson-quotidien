@@ -1,17 +1,19 @@
 package com.yogistudio.cesson.environnement
 
-import java.time.Duration
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Duration
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EphemerideTest {
-    private val paris = ZoneId.of("Europe/Paris")
-    private fun heureLocale(i: java.time.Instant?) = i!!.atZone(paris).toLocalTime()
+    private val paris = FuseauParis
+    private fun heureLocale(i: Instant?) = i!!.atZone(paris).toLocalTime()
     private fun entre(t: LocalTime, de: String, a: String) =
         assertTrue("$t hors de [$de, $a]", t >= LocalTime.parse(de) && t <= LocalTime.parse(a))
 

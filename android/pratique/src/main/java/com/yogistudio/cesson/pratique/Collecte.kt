@@ -1,5 +1,9 @@
 package com.yogistudio.cesson.pratique
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.JourCalendaire
@@ -7,11 +11,6 @@ import com.yogistudio.cesson.core.ui.FuseauCesson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.format.TextStyle
-import java.util.Locale
 
 /** Miroir de DonneesCollecte (backend/cesson/collecteurs/collecte.py). */
 @Serializable
@@ -93,8 +92,8 @@ fun formaterJourCollecte(date: LocalDate, maintenant: Instant): String {
     val aujourdhui = maintenant.atZone(FuseauCesson).toLocalDate()
     return when (date) {
         aujourdhui -> "aujourd'hui"
-        aujourdhui.plusDays(1) -> "demain (${date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.FRANCE)})"
-        else -> "${date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.FRANCE)} ${date.dayOfMonth} " +
-            date.month.getDisplayName(TextStyle.SHORT, Locale.FRANCE)
+        aujourdhui.plusDays(1) -> "demain (${date.dayOfWeek.nomFr()})"
+        else -> "${date.dayOfWeek.nomFr()} ${date.dayOfMonth} " +
+            date.month.nomCourtFr()
     }
 }

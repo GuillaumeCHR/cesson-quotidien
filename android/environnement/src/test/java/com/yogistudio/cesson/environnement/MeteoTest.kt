@@ -1,12 +1,13 @@
 package com.yogistudio.cesson.environnement
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import com.yogistudio.cesson.core.modele.FichierModule
 import com.yogistudio.cesson.core.modele.JsonCesson
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
-import java.time.Instant
-import java.time.LocalDate
 
 class MeteoTest {
     private val fichier = JsonCesson.decodeFromString(

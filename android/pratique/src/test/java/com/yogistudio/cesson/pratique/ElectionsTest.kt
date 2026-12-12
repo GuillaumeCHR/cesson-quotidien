@@ -1,12 +1,13 @@
 package com.yogistudio.cesson.pratique
 
+import com.yogistudio.cesson.core.temps.*
+import kotlinx.datetime.LocalDate
 import com.yogistudio.cesson.core.modele.FichierModule
 import com.yogistudio.cesson.core.modele.JsonCesson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.time.LocalDate
 
 class ElectionsTest {
     // Fichier publié par le serveur le 5 déc. 2026, depuis les fiches de Service-Public.fr.

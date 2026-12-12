@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.widget
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
 import com.yogistudio.cesson.core.ui.FuseauCesson
 import com.yogistudio.cesson.core.ui.formaterHeure
 import com.yogistudio.cesson.eau.DonneesVigicrues
@@ -18,7 +20,6 @@ import com.yogistudio.cesson.transport.StatutTrain
 import com.yogistudio.cesson.transport.departsDeLaDirection
 import com.yogistudio.cesson.transport.departsUtiles
 import com.yogistudio.cesson.transport.regrouper
-import java.time.Instant
 import kotlin.math.roundToInt
 
 /** Une ligne du widget : « Collecte » · « Bac gris demain ». [alerte] la met en évidence. */

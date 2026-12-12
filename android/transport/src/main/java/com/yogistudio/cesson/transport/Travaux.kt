@@ -1,14 +1,13 @@
 package com.yogistudio.cesson.transport
 
+import com.yogistudio.cesson.core.temps.*
+import kotlinx.datetime.LocalDate
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.JourCalendaire
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** Miroir de DonneesTravaux (backend/cesson/collecteurs/travaux.py). */
 @Serializable
@@ -77,9 +76,9 @@ fun resumeTravaux(enCours: List<Chantier>): String {
     ).joinToString(", ").replaceFirstChar { it.uppercase() } + " aujourd'hui."
 }
 
-private val JOUR = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH)
-private val JOUR_SEUL = DateTimeFormatter.ofPattern("d", Locale.FRENCH)
-private val JOUR_MOIS = DateTimeFormatter.ofPattern("d MMMM", Locale.FRENCH)
+private val JOUR = FormatFr("EEEE d MMMM")
+private val JOUR_SEUL = FormatFr("d")
+private val JOUR_MOIS = FormatFr("d MMMM")
 
 private fun premier(texte: String, d: LocalDate) = if (d.dayOfMonth == 1) texte.replaceFirst(Regex("\\b1\\b"), "1er") else texte
 private fun jourLong(d: LocalDate) = premier(JOUR.format(d), d)

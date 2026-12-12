@@ -1,5 +1,8 @@
 package com.yogistudio.cesson.equipements
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Horodatage
@@ -8,10 +11,6 @@ import com.yogistudio.cesson.core.modele.Lieu
 import com.yogistudio.cesson.core.ui.FuseauCesson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
-import java.time.Instant
-import java.time.LocalDate
-import java.time.format.TextStyle
-import java.util.Locale
 
 /** Miroir de DonneesEquipements (backend/cesson/collecteurs/equipements.py). */
 @Serializable
@@ -85,8 +84,8 @@ fun formaterProchaine(instant: Instant, maintenant: Instant): String {
     return when {
         jour == aujourdhui -> "à $h"
         jour == aujourdhui.plusDays(1) -> "demain à $h"
-        jour.isBefore(aujourdhui.plusDays(7)) -> "${jour.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.FRANCE)} à $h"
-        else -> "le ${jour.dayOfMonth} ${jour.month.getDisplayName(TextStyle.SHORT, Locale.FRANCE)} à $h"
+        jour.isBefore(aujourdhui.plusDays(7)) -> "${jour.dayOfWeek.nomFr()} à $h"
+        else -> "le ${jour.dayOfMonth} ${jour.month.nomCourtFr()} à $h"
     }
 }
 
@@ -120,6 +119,6 @@ fun libelleJour(j: JourHoraire): String = when {
 fun nomDuJour(d: LocalDate, aujourdhui: LocalDate): String = when (d) {
     aujourdhui -> "Aujourd'hui"
     aujourdhui.plusDays(1) -> "Demain"
-    else -> d.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.FRANCE).replaceFirstChar { it.uppercase() } +
+    else -> d.dayOfWeek.nomFr().replaceFirstChar { it.uppercase() } +
         " ${d.dayOfMonth}"
 }

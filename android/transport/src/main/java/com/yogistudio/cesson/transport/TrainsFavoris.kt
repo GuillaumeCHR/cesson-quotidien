@@ -1,19 +1,17 @@
 package com.yogistudio.cesson.transport
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Duration
+import kotlin.time.Instant
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import com.yogistudio.cesson.core.modele.JourCalendaire
 import com.yogistudio.cesson.core.modele.JsonCesson
 import com.yogistudio.cesson.core.ui.FuseauCesson
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
-import java.time.DayOfWeek
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.abs
 
 /**
@@ -149,7 +147,7 @@ fun alerteTrain(f: TrainFavori, jour: LocalDate, t: DepartTrain, deja: Set<Strin
 /** Libellé des jours : « du lundi au vendredi », « lundi, mercredi », « tous les jours ». */
 fun libelleJours(jours: List<Int>): String {
     val tries = jours.distinct().sorted()
-    val nom = { j: Int -> DayOfWeek.of(j).getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.FRENCH) }
+    val nom = { j: Int -> DayOfWeek(j).nomFr() }
     return when {
         tries.size == 7 -> "tous les jours"
         tries.isEmpty() -> "aucun jour"
@@ -161,7 +159,7 @@ fun libelleJours(jours: List<Int>): String {
 /** Le favori après prise en compte de la grille SNCF, et la notification à envoyer s'il y a lieu. */
 data class SuiviGrille(val favori: TrainFavori, val alerte: AlerteTrain?)
 
-private val FORMAT_JOUR = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH)
+private val FORMAT_JOUR = FormatFr("EEEE d MMMM")
 
 private fun minutes(heure: String) = heure.split(":").let { (h, m) -> h.toInt() * 60 + m.toInt() }
 

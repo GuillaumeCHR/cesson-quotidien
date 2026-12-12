@@ -1,15 +1,13 @@
 package com.yogistudio.cesson.pratique
 
+import com.yogistudio.cesson.core.temps.*
+import kotlinx.datetime.LocalDate
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.JourCalendaire
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
-import java.util.Locale
 
 /** Miroir de DonneesElections (backend/cesson/collecteurs/elections.py) : fiches de Service-Public.fr. */
 @Serializable
@@ -55,9 +53,9 @@ val Election.nomCourt: String
     get() = nom.replace(Regex("""^[ÉE]lections?\s+"""), "").replace(Regex("""\s*\(.*\)"""), "")
         .replaceFirstChar { it.uppercase() }
 
-private val JOUR = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH)
-private val JOUR_SANS_ANNEE = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH)
-private val MOIS = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.FRENCH)
+private val JOUR = FormatFr("EEEE d MMMM yyyy")
+private val JOUR_SANS_ANNEE = FormatFr("EEEE d MMMM")
+private val MOIS = FormatFr("MMMM yyyy")
 
 /** « dimanche 18 avril 2027 », « vendredi 1er mars ». */
 fun jourElection(d: LocalDate, annee: Boolean = true): String =
@@ -104,7 +102,7 @@ sealed interface EtatInscription {
 }
 
 fun etatInscription(i: InscriptionListes, aujourdhui: LocalDate): EtatInscription = when {
-    !aujourdhui.isAfter(i.dateLimite) -> EtatInscription.Ouverte(i.dateLimite, ChronoUnit.DAYS.between(aujourdhui, i.dateLimite))
+    !aujourdhui.isAfter(i.dateLimite) -> EtatInscription.Ouverte(i.dateLimite, joursEntre(aujourdhui, i.dateLimite))
     i.dateCasParticuliers != null && !aujourdhui.isAfter(i.dateCasParticuliers) -> EtatInscription.CasParticuliers(i.dateCasParticuliers)
     else -> EtatInscription.Close
 }

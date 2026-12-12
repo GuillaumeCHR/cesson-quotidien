@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.transport
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,7 +36,6 @@ import com.yogistudio.cesson.core.ui.TexteBientot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.time.Instant
 
 /** Miroir de DonneesTrainsRetour (backend/cesson/collecteurs/trains_retour.py). */
 @Serializable

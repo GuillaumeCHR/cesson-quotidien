@@ -1,9 +1,9 @@
 package com.yogistudio.cesson.actus
 
+import com.yogistudio.cesson.core.temps.*
+import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.LocalDate
-import java.time.ZonedDateTime
 import com.yogistudio.cesson.core.ui.FuseauCesson
 
 class RappelsSpectaclesTest {

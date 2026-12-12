@@ -1,8 +1,9 @@
 package com.yogistudio.cesson.familles
 
+import com.yogistudio.cesson.core.temps.*
+import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.LocalDate
 
 class MediationsTest {
     private fun rdv(id: String, du: String, au: String = du, niveaux: List<String> = listOf("elementaire"),

@@ -1,5 +1,9 @@
 package com.yogistudio.cesson.rappels
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Instant
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -23,8 +27,6 @@ import com.yogistudio.cesson.transport.ErreurStar
 import com.yogistudio.cesson.transport.decider
 import com.yogistudio.cesson.transport.texteAlerte
 import kotlinx.coroutines.flow.first
-import java.time.Duration
-import java.time.Instant
 import java.util.concurrent.TimeUnit
 
 /**
@@ -38,7 +40,7 @@ object AlertesBus {
 
     suspend fun armer(context: Context, alerte: AlerteBus) {
         app(context).preferences.enregistrerAlerteBus(JsonCesson.encodeToString(AlerteBus.serializer(), alerte))
-        planifier(context, Instant.now())
+        planifier(context, Clock.System.now())
     }
 
     suspend fun annuler(context: Context) {
@@ -50,7 +52,7 @@ object AlertesBus {
         app(context).preferences.alerteBus.first()?.let { runCatching { JsonCesson.decodeFromString(AlerteBus.serializer(), it) }.getOrNull() }
 
     internal fun planifier(context: Context, quand: Instant) {
-        val delai = Duration.between(Instant.now(), quand).toMillis().coerceAtLeast(0)
+        val delai = Duration.between(Clock.System.now(), quand).toMillis().coerceAtLeast(0)
         WorkManager.getInstance(context).enqueueUniqueWork(
             TRAVAIL, ExistingWorkPolicy.REPLACE,
             OneTimeWorkRequestBuilder<TravailAlerteBus>().setInitialDelay(delai, TimeUnit.MILLISECONDS).build(),
@@ -73,7 +75,7 @@ object AlertesBus {
         val notification = NotificationCompat.Builder(context, CANAL)
             .setSmallIcon(R.drawable.ic_notif_bus)
             .setContentTitle(texteAlerte(alerte.ligne, alerte.destination, minutes))
-            .setContentText("À ${alerte.arret}, passage à ${formaterHeure(heure, Instant.now())} (temps réel STAR).")
+            .setContentText("À ${alerte.arret}, passage à ${formaterHeure(heure, Clock.System.now())} (temps réel STAR).")
             .setContentIntent(ouvrir)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -92,7 +94,7 @@ class TravailAlerteBus(context: Context, params: WorkerParameters) : CoroutineWo
     override suspend fun doWork(): Result {
         val app = applicationContext as CessonApp
         val alerte = AlertesBus.alerte(applicationContext) ?: return Result.success()
-        val maintenant = Instant.now()
+        val maintenant = Clock.System.now()
         val departs = try {
             app.star.departs(alerte.arret)
         } catch (_: ErreurStar) {

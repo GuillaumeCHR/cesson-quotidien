@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.pratique
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -35,7 +37,6 @@ import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.equipements.Ouverture
 import com.yogistudio.cesson.equipements.etiquetteOuverture
 import java.net.URLEncoder
-import java.time.Instant
 
 // Garde de jour (dimanche, jours fériés) : la liste de l'Assurance maladie. La nuit, seulement le 3237.
 const val URL_PHARMACIE_GARDE = "https://pharmacie-de-garde.ameli.fr/"

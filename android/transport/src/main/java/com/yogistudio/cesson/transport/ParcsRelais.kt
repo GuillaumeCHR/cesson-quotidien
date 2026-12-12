@@ -1,12 +1,12 @@
 package com.yogistudio.cesson.transport
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
 import com.yogistudio.cesson.core.modele.JsonCesson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import okhttp3.HttpUrl.Companion.toHttpUrl
-import java.time.Instant
-import java.time.OffsetDateTime
 
 /** Parc relais de Cesson, au terminus du métro b. */
 const val PARC_VIASILVA = "CVI"
@@ -34,7 +34,7 @@ data class ParcRelais(
 
     val ouvert: Boolean get() = etatouverture == "OUVERT"
     val complet: Boolean get() = ouvert && (etatremplissage == "COMPLET" || jrdinfosoliste <= 0)
-    val misAJour: Instant? get() = lastupdate?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
+    val misAJour: Instant? get() = lastupdate?.let { runCatching { Instant.parse(it) }.getOrNull() }
     /** Part des places occupées, de 0 à 1 (pour la jauge). */
     val occupation: Float get() =
         if (capacitesoliste <= 0) 0f else (1f - jrdinfosoliste.toFloat() / capacitesoliste).coerceIn(0f, 1f)

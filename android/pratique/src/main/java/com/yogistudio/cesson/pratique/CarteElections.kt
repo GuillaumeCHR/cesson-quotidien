@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.pratique
 
+import com.yogistudio.cesson.core.temps.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -26,7 +27,6 @@ import com.yogistudio.cesson.core.ui.Pastille
 import com.yogistudio.cesson.core.ui.TexteBientot
 import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.rememberMaintenant
-import java.time.temporal.ChronoUnit
 
 private const val TITRE = "Élections"
 
@@ -57,7 +57,7 @@ fun CarteElections(etat: EtatModule<DonneesElections>, modifier: Modifier = Modi
                         val tour = prochainTour(premiere, aujourdhui)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(premiere.nomCourt, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                            tour?.let { (_, jour) -> Pastille(dans(ChronoUnit.DAYS.between(aujourdhui, jour)), Ton.NEUTRE) }
+                            tour?.let { (_, jour) -> Pastille(dans(joursEntre(aujourdhui, jour)), Ton.NEUTRE) }
                         }
                         if (premiere.tours.size > 1) {
                             premiere.tours.forEachIndexed { i, jour ->

@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.eau
 
+import com.yogistudio.cesson.core.temps.*
+import kotlinx.datetime.LocalDate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -26,12 +28,9 @@ import com.yogistudio.cesson.core.ui.Pastille
 import com.yogistudio.cesson.core.ui.TexteBientot
 import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.rememberMaintenant
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 private const val TITRE = "Eau du robinet"
-private val FormatJour = DateTimeFormatter.ofPattern("d MMMM", Locale.FRANCE)
+private val FormatJour = FormatFr("d MMMM")
 private fun jour(d: LocalDate) = FormatJour.format(d).replace(Regex("^1 "), "1er ")
 
 /**

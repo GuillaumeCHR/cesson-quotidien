@@ -1,5 +1,11 @@
 package com.yogistudio.cesson.environnement
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Duration
+import kotlin.time.Instant
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import io.github.cosinekitty.astronomy.Body
 import io.github.cosinekitty.astronomy.Direction
 import io.github.cosinekitty.astronomy.Observer
@@ -10,12 +16,6 @@ import io.github.cosinekitty.astronomy.nextMoonQuarter
 import io.github.cosinekitty.astronomy.searchMoonQuarter
 import io.github.cosinekitty.astronomy.searchRiseSet
 import io.github.cosinekitty.astronomy.seasons
-import java.time.DayOfWeek
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.temporal.TemporalAdjusters
 import kotlin.math.roundToInt
 
 // Éphéméride de Cesson : tout est calculé sur le téléphone (Astronomy Engine, MIT), sans réseau ni donnée envoyée.
@@ -94,10 +94,10 @@ fun paques(annee: Int): LocalDate {
 fun fetesMobiles(jour: LocalDate): List<String> {
     val p = paques(jour.year)
     val pentecote = p.plusDays(49)
-    val dernierDimancheMai = LocalDate.of(jour.year, 5, 31).with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY))
+    val dernierDimancheMai = LocalDate.of(jour.year, 5, 31).precedentOuMeme(DayOfWeek.SUNDAY)
     // Fête des mères : dernier dimanche de mai, reportée au premier dimanche de juin si c'est la Pentecôte.
     val meres = if (dernierDimancheMai == pentecote) dernierDimancheMai.plusWeeks(1) else dernierDimancheMai
-    val peres = LocalDate.of(jour.year, 6, 1).with(TemporalAdjusters.dayOfWeekInMonth(3, DayOfWeek.SUNDAY))
+    val peres = LocalDate.of(jour.year, 6, 1).nemeJourDuMois(3, DayOfWeek.SUNDAY)
     return listOf(
         p.minusDays(47) to "Mardi gras",
         p.minusDays(46) to "Mercredi des Cendres",
@@ -117,7 +117,7 @@ private fun soleil(debut: Instant, fin: Instant): Pair<Instant?, Instant?> {
     return lever to coucher
 }
 
-fun ephemeride(jour: LocalDate, zone: ZoneId = ZoneId.of("Europe/Paris")): Ephemeride {
+fun ephemeride(jour: LocalDate, zone: TimeZone = FuseauParis): Ephemeride {
     val debut = jour.atStartOfDay(zone).toInstant()
     val fin = jour.plusDays(1).atStartOfDay(zone).toInstant()
     val midi = jour.atTime(12, 0).atZone(zone).toInstant()
@@ -157,8 +157,7 @@ fun ephemeride(jour: LocalDate, zone: ZoneId = ZoneId.of("Europe/Paris")): Ephem
             Saison("Solstice d'hiver", s.decemberSolstice.instant()),
         )
     }
-    val transition = zone.rules.nextTransition(debut)
-        ?.takeIf { it.instant < jour.plusDays(8).atStartOfDay(zone).toInstant() }
+    val transition = zone.prochainChangementHeure(debut, jour.plusDays(8).atStartOfDay(zone).toInstant())
 
     return Ephemeride(
         jour = jour,
@@ -168,7 +167,7 @@ fun ephemeride(jour: LocalDate, zone: ZoneId = ZoneId.of("Europe/Paris")): Ephem
         lune = lune,
         saisonDuJour = saisons.firstOrNull { it.le >= debut && it.le < fin },
         prochaineSaison = saisons.first { it.le >= fin },
-        changementHeure = transition?.let { it.instant to (it.offsetAfter.totalSeconds - it.offsetBefore.totalSeconds) / 3600 },
+        changementHeure = transition,
     )
 }
 

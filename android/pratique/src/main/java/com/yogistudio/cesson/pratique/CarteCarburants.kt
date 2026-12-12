@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.pratique
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
 import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.Pastille
 import android.content.ActivityNotFoundException
@@ -36,7 +38,6 @@ import com.yogistudio.cesson.core.ui.TexteBientot
 import com.yogistudio.cesson.core.ui.formaterHeure
 import com.yogistudio.cesson.core.ui.rememberMaintenant
 import java.net.URLEncoder
-import java.time.Instant
 
 /**
  * Prix d'un carburant, choisi par l'utilisateur (le choix reste sur le téléphone), dans les

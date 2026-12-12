@@ -1,5 +1,8 @@
 package com.yogistudio.cesson.transport
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Clock
+import kotlin.time.Instant
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -48,7 +51,6 @@ import com.yogistudio.cesson.core.ui.formaterDepuis
 import com.yogistudio.cesson.core.ui.formaterHeure
 import com.yogistudio.cesson.core.ui.rememberMaintenant
 import kotlinx.coroutines.delay
-import java.time.Instant
 
 /** Intervalle de rafraîchissement tant que la carte est à l'écran. */
 private const val INTERVALLE_MS = 30_000L
@@ -86,7 +88,7 @@ fun CarteDeparts(
         cycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 etat = try {
-                    EtatDeparts(client.departs(nomArret), Instant.now())
+                    EtatDeparts(client.departs(nomArret), Clock.System.now())
                 } catch (_: ErreurStar) {
                     EtatDeparts(etat.departs, etat.recusA, erreur = true)
                 }

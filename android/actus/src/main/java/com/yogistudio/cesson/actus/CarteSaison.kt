@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.actus
 
+import com.yogistudio.cesson.core.temps.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.clickable
@@ -36,8 +37,6 @@ import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.LocalCompact
 import com.yogistudio.cesson.core.ui.FuseauCesson
 import com.yogistudio.cesson.core.ui.rememberMaintenant
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 const val URL_BILLETTERIE = "https://billetterie.ville-cesson-sevigne.fr/"
 const val URL_SAISON = "https://www.ville-cesson-sevigne.fr/saison-culturelle/"
@@ -45,7 +44,7 @@ private const val SPECTACLES_COMPACT = 3
 private const val SPECTACLES_DETAILLE = 6
 private val TAILLE_VIGNETTE = 56.dp
 private val TAILLE_VIGNETTE_COMPACTE = 40.dp
-private val JOUR_SPECTACLE = DateTimeFormatter.ofPattern("EEE d MMM", Locale.FRENCH)
+private val JOUR_SPECTACLE = FormatFr("EEE d MMM")
 
 /**
  * Saison culturelle (Carré Sévigné, Pont des Arts) : les spectacles payants ou sur réservation, avec leur genre et

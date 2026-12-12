@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.transport
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Horodatage
@@ -9,7 +11,6 @@ import com.yogistudio.cesson.core.ui.FuseauCesson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.time.Instant
 
 /** Miroir de DonneesTrains (backend/cesson/collecteurs/trains.py). */
 @Serializable

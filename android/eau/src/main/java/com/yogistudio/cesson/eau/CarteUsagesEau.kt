@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.eau
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,9 +43,6 @@ import com.yogistudio.cesson.core.ui.TexteBientot
 import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.FuseauCesson
 import com.yogistudio.cesson.core.ui.rememberMaintenant
-import java.time.Instant
-import java.time.format.TextStyle
-import java.util.Locale
 
 private const val THEMES_REPLIES = 2
 
@@ -154,5 +153,5 @@ fun PastilleSecheresse(n: NiveauSecheresse) {
 
 private fun jour(i: Instant): String {
     val d = i.atZone(FuseauCesson).toLocalDate()
-    return "${d.dayOfMonth} ${d.month.getDisplayName(TextStyle.FULL, Locale.FRANCE)}"
+    return "${d.dayOfMonth} ${d.month.nomFr()}"
 }

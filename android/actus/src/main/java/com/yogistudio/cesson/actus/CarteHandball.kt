@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.actus
 
+import com.yogistudio.cesson.core.temps.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,12 +34,10 @@ import com.yogistudio.cesson.core.ui.Pastille
 import com.yogistudio.cesson.core.ui.TexteBientot
 import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.rememberMaintenant
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 private const val SUIVANTS_COMPACT = 2
 private const val SUIVANTS_DETAILLE = 5
-private val JOUR_MATCH = DateTimeFormatter.ofPattern("EEE d MMM", Locale.FRENCH)
+private val JOUR_MATCH = FormatFr("EEE d MMM")
 
 /**
  * Matchs à domicile du Cesson Rennes Métropole Handball, à la Glaz Arena (équipe pro : championnat et coupes). Le

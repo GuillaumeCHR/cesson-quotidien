@@ -1,6 +1,7 @@
 package com.yogistudio.cesson.actus
 
-import java.time.LocalDate
+import com.yogistudio.cesson.core.temps.*
+import kotlinx.datetime.LocalDate
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -141,6 +142,6 @@ private fun LigneEvenement(e: Evenement, details: Boolean = true) {
 fun jourCourt(jour: LocalDate, aujourdhui: LocalDate): String = when (jour) {
     aujourdhui -> "Auj."
     aujourdhui.plusDays(1) -> "Demain"
-    else -> java.time.format.DateTimeFormatter.ofPattern("EEE d", java.util.Locale.FRENCH).format(jour)
+    else -> FormatFr("EEE d").format(jour)
         .replaceFirstChar { it.uppercase() }
 }

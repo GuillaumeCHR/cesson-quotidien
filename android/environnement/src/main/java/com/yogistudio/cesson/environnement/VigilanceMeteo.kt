@@ -1,5 +1,9 @@
 package com.yogistudio.cesson.environnement
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Alerte
@@ -7,10 +11,6 @@ import com.yogistudio.cesson.core.modele.Horodatage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZonedDateTime
 import java.util.Locale
 
 /** Miroir de DonneesVigilanceMeteo (backend/cesson/collecteurs/vigilance_meteo.py). */
@@ -65,7 +65,7 @@ private const val PHENOMENE_CRUES = "4"
 fun DepotModules.vigilanceMeteo(): Flow<EtatModule<DonneesVigilanceMeteo>> =
     suivre(MODULE_VIGILANCE_METEO, DonneesVigilanceMeteo.serializer())
 
-private val Paris: ZoneId = ZoneId.of("Europe/Paris")
+private val Paris: TimeZone = FuseauParis
 
 fun CouleurVigilance.nom(): String = when (this) {
     CouleurVigilance.VERT -> "verte"
@@ -125,10 +125,10 @@ fun PhenomeneVigilance.description(): String =
 fun nomJourVigilance(d: LocalDate, aujourdhui: LocalDate): String = when (d) {
     aujourdhui -> "aujourd'hui"
     aujourdhui.plusDays(1) -> "demain"
-    else -> java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRANCE).format(d)
+    else -> FormatFr("EEEE d MMMM").format(d)
 }
 
-private val FormatBulletin = java.time.format.DateTimeFormatter.ofPattern("dd/MM 'à' H'h'mm", Locale.FRANCE)
+private val FormatBulletin = FormatFr("dd/MM 'à' H'h'mm")
 
 /**
  * Mention exigée par la licence de l'API Vigilance (Licence Ouverte 2.0 et article L. 322-1 du CRPA) : la source

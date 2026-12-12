@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.actus
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Horodatage
@@ -7,9 +9,6 @@ import com.yogistudio.cesson.core.ui.FuseauCesson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.time.Instant
-import java.time.format.TextStyle
-import java.util.Locale
 
 /** Miroir de DonneesActus (backend/cesson/collecteurs/actus.py). */
 @Serializable
@@ -40,7 +39,7 @@ fun formaterDateArticle(date: Instant, maintenant: Instant): String {
     return when {
         j == auj -> "Aujourd'hui"
         j == auj.minusDays(1) -> "Hier"
-        else -> "${j.dayOfMonth} ${j.month.getDisplayName(TextStyle.SHORT, Locale.FRANCE)}" + if (j.year != auj.year) " ${j.year}" else ""
+        else -> "${j.dayOfMonth} ${j.month.nomCourtFr()}" + if (j.year != auj.year) " ${j.year}" else ""
     }
 }
 

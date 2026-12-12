@@ -1,13 +1,14 @@
 package com.yogistudio.cesson.equipements
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import com.yogistudio.cesson.core.modele.FichierModule
 import com.yogistudio.cesson.core.modele.JsonCesson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.time.Instant
-import java.time.LocalDate
 
 /** Fichier publié par le backend le dimanche 15 nov. 2026 (14 jours à partir de ce jour). */
 class EquipementsTest {
@@ -54,7 +55,7 @@ class EquipementsTest {
 
     @Test
     fun jourFerieAVerifier() {
-        val ferie = JourHoraire(java.time.LocalDate.of(2027, 3, 29), connu = false, motif = "Jour férié (Lundi de Pâques)")
+        val ferie = JourHoraire(LocalDate.of(2027, 3, 29), connu = false, motif = "Jour férié (Lundi de Pâques)")
         assertEquals("jour férié (Lundi de Pâques) : à vérifier", libelleJour(ferie))
         assertEquals("Jour férié (Lundi de Pâques) : horaires à vérifier",
             libelleOuverture(Ouverture.Inconnu(ferie.motif), a("2027-03-29T08:00:00Z")))

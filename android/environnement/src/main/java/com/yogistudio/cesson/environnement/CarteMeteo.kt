@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.environnement
 
+import com.yogistudio.cesson.core.temps.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,12 +44,11 @@ import com.yogistudio.cesson.core.ui.FuseauCesson
 import com.yogistudio.cesson.core.ui.StyleChiffres
 import com.yogistudio.cesson.core.ui.TexteBientot
 import com.yogistudio.cesson.core.ui.rememberMaintenant
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private val FormatHeure = DateTimeFormatter.ofPattern("HH'h'", Locale.FRANCE)
-private val FormatHeureMinute = DateTimeFormatter.ofPattern("H'h'mm", Locale.FRANCE)
+private val FormatHeure = FormatFr("HH'h'")
+private val FormatHeureMinute = FormatFr("H'h'mm")
 
 @Composable
 fun CarteMeteo(

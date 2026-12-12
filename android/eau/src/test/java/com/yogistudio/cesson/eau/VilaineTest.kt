@@ -1,12 +1,13 @@
 package com.yogistudio.cesson.eau
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
 import com.yogistudio.cesson.core.modele.FichierModule
 import com.yogistudio.cesson.core.modele.JsonCesson
 import com.yogistudio.cesson.core.modele.Tendance
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
-import java.time.Instant
 
 class VilaineTest {
     /** Le fichier publié par le backend se décode tel quel : le contrat est tenu des deux côtés. */

@@ -1,5 +1,8 @@
 package com.yogistudio.cesson.transport
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
+import kotlinx.datetime.LocalTime
 import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.Pastille
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +55,6 @@ import com.yogistudio.cesson.core.ui.TexteBientot
 import com.yogistudio.cesson.core.ui.formaterHeure
 import com.yogistudio.cesson.core.ui.rememberMaintenant
 import kotlinx.coroutines.delay
-import java.time.Instant
 
 /** Le backend publie toutes les 2 min : la carte redemande le manifest au même rythme. */
 private const val INTERVALLE_TRAINS_MS = 120_000L
@@ -78,7 +80,7 @@ fun CarteTrains(
     var choixGare by rememberSaveable { mutableStateOf(false) }
     // Trajet pendulaire : l'aller part de la halte de Cesson, le retour de la gare de destination. Le matin l'aller,
     // l'après-midi le retour.
-    var sensRetour by rememberSaveable(gare) { mutableStateOf(gare != null && java.time.LocalTime.now().hour >= 13) }
+    var sensRetour by rememberSaveable(gare) { mutableStateOf(gare != null && LocalTime.now().hour >= 13) }
     val gareRetour = retour?.gares?.firstOrNull { it.id == gare }
     val nomGare = gareRetour?.nom ?: gare?.let { "Gare choisie" }
     if (choixGare && retour != null) {

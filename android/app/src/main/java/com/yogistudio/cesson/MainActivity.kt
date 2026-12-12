@@ -1,5 +1,7 @@
 package com.yogistudio.cesson
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Clock
 import androidx.glance.appwidget.updateAll
 import com.yogistudio.cesson.widget.WidgetCesson
 import android.content.ActivityNotFoundException
@@ -47,7 +49,7 @@ class MainActivity : ComponentActivity() {
             // Version de test : `adb shell am start -n com.yogistudio.cesson.debug/com.yogistudio.cesson.MainActivity
             // --ez forcer_meteo_matin true` envoie la météo du matin tout de suite.
             if (BuildConfig.DEBUG && intent.getBooleanExtra("forcer_meteo_matin", false)) {
-                com.yogistudio.cesson.rappels.MeteoMatin.envoyerSiBesoin(app, java.time.Instant.now(), forcer = true)
+                com.yogistudio.cesson.rappels.MeteoMatin.envoyerSiBesoin(app, Clock.System.now(), forcer = true)
             }
             // Alertes pollens et pollution : prochain contrôle recalé, et vérification avec les données fraîches.
             com.yogistudio.cesson.rappels.AlertesAir.planifier(app)

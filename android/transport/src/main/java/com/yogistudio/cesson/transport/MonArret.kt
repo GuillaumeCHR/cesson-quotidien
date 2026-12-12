@@ -1,5 +1,9 @@
 package com.yogistudio.cesson.transport
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.datetime.LocalTime
 import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
@@ -77,7 +81,7 @@ fun CarteMonArret(
     var choixDestination by rememberSaveable { mutableStateOf(false) }
     var choix by rememberSaveable { mutableStateOf(false) }
     // Trajet pendulaire : l'aller part de Cesson, le retour de la destination. Le matin l'aller, l'après-midi le retour.
-    var retour by rememberSaveable(destination) { mutableStateOf(destination != null && java.time.LocalTime.now().hour >= 13) }
+    var retour by rememberSaveable(destination) { mutableStateOf(destination != null && LocalTime.now().hour >= 13) }
     val arrets = lignes?.arrets.orEmpty()
     val reseauPret = !lignes?.reseau.isNullOrEmpty()
     val compact = LocalCompact.current
@@ -274,7 +278,7 @@ fun ChoixArret(
 private fun PiedAlerte(alerte: AlerteBus?, delai: Int, onAnnuler: () -> Unit, onDelai: (Int) -> Unit, reglage: Boolean = true) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (alerte != null) {
-            val heure = com.yogistudio.cesson.core.ui.formaterHeure(java.time.Instant.ofEpochSecond(alerte.heureVisee), java.time.Instant.now())
+            val heure = com.yogistudio.cesson.core.ui.formaterHeure(Instant.ofEpochSecond(alerte.heureVisee), Clock.System.now())
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp))

@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.equipements
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,7 +55,6 @@ import com.yogistudio.cesson.core.ui.Pastille
 import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.TexteBientot
 import com.yogistudio.cesson.core.ui.rememberMaintenant
-import java.time.Instant
 
 /**
  * « Mes équipements » : ouvert ou fermé maintenant, et jusqu'à quand. Un appui sur un équipement
@@ -216,7 +217,7 @@ private fun DetailEquipement(e: Equipement, maintenant: Instant, onFermer: () ->
             e.remarque?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             Text(
                 "Horaires recopiés du site de la ville, vérifiés le ${e.verifieLe.dayOfMonth} " +
-                    "${e.verifieLe.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.FRANCE)} " +
+                    "${e.verifieLe.month.nomFr()} " +
                     "${e.verifieLe.year}. En cas de doute, la page officielle fait foi.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

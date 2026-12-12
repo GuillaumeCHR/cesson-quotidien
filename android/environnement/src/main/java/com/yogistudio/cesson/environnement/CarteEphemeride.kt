@@ -1,5 +1,8 @@
 package com.yogistudio.cesson.environnement
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -28,22 +31,16 @@ import com.yogistudio.cesson.core.ui.LocalCompact
 import com.yogistudio.cesson.core.ui.Pastille
 import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.rememberMaintenant
-import java.time.Instant
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
-import java.time.temporal.IsoFields
-import java.util.Locale
 
-private val FormatJour = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRANCE)
-private val FormatHeure = DateTimeFormatter.ofPattern("H'h'mm", Locale.FRANCE)
+private val FormatJour = FormatFr("EEEE d MMMM")
+private val FormatHeure = FormatFr("H'h'mm")
 
 private fun heure(i: Instant) = FormatHeure.format(i.atZone(FuseauCesson))
 
 /** « mercredi 23 décembre à 6h12 », « demain à 6h12 ». */
 private fun quand(i: Instant, aujourdhui: LocalDate): String {
     val z = i.atZone(FuseauCesson)
-    val jour = when (ChronoUnit.DAYS.between(aujourdhui, z.toLocalDate())) {
+    val jour = when (joursEntre(aujourdhui, z.toLocalDate())) {
         0L -> "aujourd'hui"
         1L -> "demain"
         else -> FormatJour.format(z)
@@ -91,19 +88,19 @@ fun CarteEphemeride(modifier: Modifier = Modifier) {
                 val local = instant.atZone(FuseauCesson)
                 val avant = local.minusSeconds(1).hour + 1
                 val apres = avant + decalage
-                val dans = ChronoUnit.DAYS.between(jour, local.toLocalDate())
+                val dans = joursEntre(jour, local.toLocalDate())
                 val detail = when (dans) {
                     0L -> "Cette nuit, les horloges ont ${if (decalage > 0) "avancé" else "reculé"} d'une heure."
                     1L -> "Cette nuit, à ${avant}h il sera ${apres}h."
                     else -> "Dans la nuit de ${FormatJour.format(local.minusDays(1))} à " +
-                        "${DateTimeFormatter.ofPattern("EEEE", Locale.FRANCE).format(local)}, à ${avant}h il sera ${apres}h."
+                        "${FormatFr("EEEE").format(local)}, à ${avant}h il sera ${apres}h."
                 }
                 Ligne(Icons.Rounded.Schedule, "Passage à l'heure ${if (decalage > 0) "d'été" else "d'hiver"}", detail)
             }
 
             if (!compact) {
                 Detail("${e.prochaineSaison.nom} ${quand(e.prochaineSaison.le, jour)}")
-                Detail("Semaine ${jour.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)}, jour ${jour.dayOfYear} de l'année")
+                Detail("Semaine ${jour.semaineIso()}, jour ${jour.dayOfYear} de l'année")
             }
         }
     }

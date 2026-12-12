@@ -1,14 +1,13 @@
 package com.yogistudio.cesson.familles
 
+import com.yogistudio.cesson.core.temps.*
+import kotlinx.datetime.LocalDate
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.JourCalendaire
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** Miroir de DonneesMediations (backend/cesson/collecteurs/mediations.py). */
 @Serializable
@@ -58,8 +57,8 @@ fun libelleNiveau(id: String): String = NIVEAUX_SCOLAIRES.firstOrNull { it.first
 fun prochainesMediations(d: DonneesMediations, niveau: String?, aujourdhui: LocalDate): List<RendezVousScolaire> =
     d.rendezVous.filter { !it.au.isBefore(aujourdhui) && (niveau == null || niveau in it.niveaux) }
 
-private val JOUR = DateTimeFormatter.ofPattern("EEE d MMM", Locale.FRENCH)
-private val JOUR_COURT = DateTimeFormatter.ofPattern("d MMM", Locale.FRENCH)
+private val JOUR = FormatFr("EEE d MMM")
+private val JOUR_COURT = FormatFr("d MMM")
 
 /** « 11 et 12 mars », « 26 nov. et 3 déc. » : le mois n'est répété que quand il change. */
 private fun jours(liste: List<LocalDate>): String {

@@ -1,9 +1,11 @@
 package com.yogistudio.cesson.actus
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.time.Instant
 
 class MediathequeTest {
     private fun seance(debut: String, fin: String? = null) = SeanceAnimation(Instant.parse(debut), fin?.let { Instant.parse(it) })
@@ -42,8 +44,8 @@ class MediathequeTest {
 
     @Test
     fun `doublons de l'agenda retires, le reste de la mediatheque garde`() {
-        val jour = java.time.LocalDate.of(2026, 12, 8)
-        fun ev(id: String, titre: String, du: java.time.LocalDate = jour, au: java.time.LocalDate = du) =
+        val jour = LocalDate.of(2026, 12, 8)
+        fun ev(id: String, titre: String, du: LocalDate = jour, au: LocalDate = du) =
             Evenement(id = id, titre = titre, du = du, au = au, lien = "https://openagenda.com/$id", famille = "mediatheque",
                 lieu = "Médiathèque de la ville de Cesson-Sévigné Pont des Arts")
         val atelier = ev("1", "Atelier d'écriture")

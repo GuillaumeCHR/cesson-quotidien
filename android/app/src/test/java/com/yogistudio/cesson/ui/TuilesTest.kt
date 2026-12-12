@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.ui
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
 import com.yogistudio.cesson.core.preferences.ConfigAccueil
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,7 +26,7 @@ class TuilesTest {
 
     @Test
     fun serveurFigeApres45Minutes() {
-        val t = java.time.Instant.parse("2026-11-15T12:00:00Z")
+        val t = Instant.parse("2026-11-15T12:00:00Z")
         assertTrue(!serveurFige(t, t.plusSeconds(10 * 60)))
         assertTrue(serveurFige(t, t.plusSeconds(46 * 60)))
     }

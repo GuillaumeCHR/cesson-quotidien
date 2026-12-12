@@ -1,5 +1,8 @@
 package com.yogistudio.cesson.actus
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Duration
+import kotlin.time.Instant
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Horodatage
@@ -7,10 +10,6 @@ import com.yogistudio.cesson.core.ui.FuseauCesson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.time.Duration
-import java.time.Instant
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** Miroir de DonneesMediatheque (backend/cesson/collecteurs/mediatheque.py). */
 @Serializable
@@ -45,9 +44,9 @@ fun prochainesAnimations(d: DonneesMediatheque, maintenant: Instant): List<Anima
         if (seances.isEmpty()) null else a.copy(seances = seances)
     }.sortedBy { it.seances.first().debut }
 
-private val JOUR = DateTimeFormatter.ofPattern("EEE d MMM", Locale.FRENCH)
-private val JOUR_COURT = DateTimeFormatter.ofPattern("d MMM", Locale.FRENCH)
-private val HEURE = DateTimeFormatter.ofPattern("H'h'mm", Locale.FRENCH)
+private val JOUR = FormatFr("EEE d MMM")
+private val JOUR_COURT = FormatFr("d MMM")
+private val HEURE = FormatFr("H'h'mm")
 
 private fun heure(i: Instant) = HEURE.format(i.atZone(FuseauCesson)).removeSuffix("00")
 

@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.transport
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Instant
 import com.yogistudio.cesson.core.modele.FichierModule
 import com.yogistudio.cesson.core.modele.JsonCesson
 import kotlinx.coroutines.test.runTest
@@ -13,7 +15,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.time.Instant
 
 /** Réponses réelles de data.explore.star.fr, dimanche 15 nov. 2026 vers 8h30 à Cesson-ViaSilva. */
 class StarTest {

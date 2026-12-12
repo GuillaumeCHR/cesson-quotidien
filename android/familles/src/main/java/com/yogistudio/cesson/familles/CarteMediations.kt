@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.familles
 
+import com.yogistudio.cesson.core.temps.*
+import kotlinx.datetime.LocalDate
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -121,7 +123,7 @@ fun CarteMediations(etat: EtatModule<DonneesMediations>, modifier: Modifier = Mo
 }
 
 @Composable
-private fun LigneMediation(r: RendezVousScolaire, aujourdhui: java.time.LocalDate, compact: Boolean) {
+private fun LigneMediation(r: RendezVousScolaire, aujourdhui: LocalDate, compact: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(quandMediation(r), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Text(r.titre, style = MaterialTheme.typography.titleSmall, maxLines = if (compact) 2 else Int.MAX_VALUE,

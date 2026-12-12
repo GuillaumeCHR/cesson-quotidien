@@ -1,5 +1,10 @@
 package com.yogistudio.cesson.rappels
 
+import com.yogistudio.cesson.core.temps.*
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -28,9 +33,6 @@ import com.yogistudio.cesson.transport.prochainReveil
 import com.yogistudio.cesson.transport.suivreGrille
 import com.yogistudio.cesson.transport.trains
 import kotlinx.coroutines.flow.first
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
 /**
@@ -62,7 +64,7 @@ object AlertesTrains {
     }
 
     /** Prochain réveil : dans 5 min si un favori est surveillé, sinon une heure avant le prochain départ d'un favori. */
-    suspend fun planifier(context: Context, maintenant: Instant = Instant.now()) {
+    suspend fun planifier(context: Context, maintenant: Instant = Clock.System.now()) {
         val wm = WorkManager.getInstance(context)
         val donnees = trains(context)
         val quand = prochainReveil(favoris(context), maintenant, donnees?.horaires.orEmpty(), donnees?.departs.orEmpty(), ::estFerie)
@@ -78,7 +80,7 @@ object AlertesTrains {
     }
 
     /** Compare les trains favoris du jour (dans l'heure qui précède leur départ) aux trains publiés. */
-    suspend fun verifier(context: Context, maintenant: Instant = Instant.now()) {
+    suspend fun verifier(context: Context, maintenant: Instant = Clock.System.now()) {
         val app = app(context)
         if (favoris(context).isEmpty()) return
         suivreLaGrille(context, maintenant)
