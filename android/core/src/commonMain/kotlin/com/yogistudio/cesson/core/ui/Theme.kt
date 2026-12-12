@@ -10,10 +10,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.yogistudio.cesson.core.R
@@ -86,19 +83,11 @@ private val Sombre = darkColorScheme(
     error = Color(0xFFFFB4AB),
 )
 
-/** Atkinson Hyperlegible, conçue pour la lisibilité par les personnes malvoyantes. */
-val Atkinson = FontFamily(
-    Font(R.font.atkinson_regular, FontWeight.Normal),
-    Font(R.font.atkinson_italic, FontWeight.Normal, FontStyle.Italic),
-    Font(R.font.atkinson_bold, FontWeight.Bold),
-)
+/** Atkinson Hyperlegible, conçue pour la lisibilité par les personnes malvoyantes. Fichiers fournis par chaque plateforme. */
+expect val Atkinson: FontFamily
 
 /** Roboto Flex (police variable) pour les chiffres d'horaires et de mesures. */
-val RobotoFlex = FontFamily(
-    Font(R.font.roboto_flex, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
-    Font(R.font.roboto_flex, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
-    Font(R.font.roboto_flex, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
-)
+expect val RobotoFlex: FontFamily
 
 /** Style des chiffres : Roboto Flex à chasse fixe, pour que les valeurs ne « dansent » pas. */
 val StyleChiffres = TextStyle(fontFamily = RobotoFlex, fontFeatureSettings = "tnum")

@@ -35,12 +35,6 @@ import com.yogistudio.cesson.core.donnees.Fraicheur
 import java.time.Instant
 
 /**
- * Cartes compactes (réglage « Cartes », par défaut) : chaque carte ne garde que l'essentiel, et la ligne
- * « Mis à jour… » ne s'affiche que si les données sont anciennes. Fourni par les écrans à onglets (EcranTuiles).
- */
-val LocalCompact = staticCompositionLocalOf { false }
-
-/**
  * Carte de donnée commune à tous les modules : titre, contenu, puis la ligne de fraîcheur
  * (« Mis à jour il y a 12 min · source »). Les signalements passent par le menu « Vos idées ».
  */

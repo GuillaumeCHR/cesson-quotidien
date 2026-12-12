@@ -1,12 +1,12 @@
 package com.yogistudio.cesson.core.preferences
 
-import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -15,8 +15,6 @@ import kotlinx.coroutines.flow.map
  * Cartes de chaque onglet (ordre et cartes masquées), guide de démarrage, carburant, arrêt et équipements suivis,
  * rappel de collecte.
  */
-private val Context.preferencesCesson by preferencesDataStore(name = "preferences")
-
 data class CoordonneesSignalement(val prenom: String, val nom: String, val courriel: String, val telephone: String)
 
 data class ConfigAccueil(val ordre: List<String>, val masquees: Set<String>)
@@ -30,12 +28,16 @@ const val AFFICHAGE_SOMBRE = "sombre"
 const val HEURE_METEO_MATIN_DEFAUT = 7 * 60
 val HEURES_METEO_MATIN: List<Int> = listOf(6 * 60, 6 * 60 + 30, 7 * 60, 7 * 60 + 30, 8 * 60)
 
-class PreferencesLocales(private val context: Context) {
+/**
+ * [preferencesCesson] est le magasin de la plateforme : sur Android, le fichier « preferences » de toujours
+ * (voir PreferencesLocalesAndroid.kt), pour que les réglages de chacun survivent à la mise à jour.
+ */
+class PreferencesLocales(private val preferencesCesson: DataStore<Preferences>) {
     private val guideVu = booleanPreferencesKey("guide_demarrage_vu")
     private val cleAffichage = stringPreferencesKey("affichage")
     private val cleIntroDemarrage = booleanPreferencesKey("intro_demarrage")
     private val cleAlerteBus = stringPreferencesKey("alerte_bus")
-    private val cleDelaiAlerte = androidx.datastore.preferences.core.intPreferencesKey("alerte_bus_delai")
+    private val cleDelaiAlerte = intPreferencesKey("alerte_bus_delai")
     private val cleEquipementsMasques = stringSetPreferencesKey("equipements_masques")
     private val carburant = stringPreferencesKey("carburant_suivi")
     private val arret = stringPreferencesKey("arret_suivi")
@@ -76,7 +78,7 @@ class PreferencesLocales(private val context: Context) {
         stringSetPreferencesKey(if (onglet == ACCUEIL) "accueil_masquees" else "onglet_${onglet}_masquees")
 
     /** Ordre et cartes masquées d'un onglet (« accueil », « bouger », « sortir », « pratique »). */
-    fun configOnglet(onglet: String): Flow<ConfigAccueil> = context.preferencesCesson.data.map { p ->
+    fun configOnglet(onglet: String): Flow<ConfigAccueil> = preferencesCesson.data.map { p ->
         ConfigAccueil(
             ordre = p[cleOrdre(onglet)]?.split(',')?.filter { it.isNotBlank() } ?: emptyList(),
             masquees = p[cleMasquees(onglet)] ?: emptySet(),
@@ -84,7 +86,7 @@ class PreferencesLocales(private val context: Context) {
     }
 
     suspend fun enregistrerOnglet(onglet: String, config: ConfigAccueil) {
-        context.preferencesCesson.edit {
+        preferencesCesson.edit {
             it[cleOrdre(onglet)] = config.ordre.joinToString(",")
             it[cleMasquees(onglet)] = config.masquees
         }
@@ -95,192 +97,192 @@ class PreferencesLocales(private val context: Context) {
     suspend fun enregistrerAccueil(config: ConfigAccueil) = enregistrerOnglet(ACCUEIL, config)
 
     /** Thème : « telephone » (par défaut, suit le réglage d'Android), « clair » ou « sombre ». */
-    val affichage: Flow<String> = context.preferencesCesson.data.map { it[cleAffichage] ?: AFFICHAGE_TELEPHONE }
+    val affichage: Flow<String> = preferencesCesson.data.map { it[cleAffichage] ?: AFFICHAGE_TELEPHONE }
 
     suspend fun enregistrerAffichage(mode: String) {
-        context.preferencesCesson.edit { it[cleAffichage] = mode }
+        preferencesCesson.edit { it[cleAffichage] = mode }
     }
 
     /** Animation d'ouverture au lancement ; par défaut jouée. Désactivée, l'app s'ouvre directement sur l'accueil. */
-    val introDemarrage: Flow<Boolean> = context.preferencesCesson.data.map { it[cleIntroDemarrage] ?: true }
+    val introDemarrage: Flow<Boolean> = preferencesCesson.data.map { it[cleIntroDemarrage] ?: true }
 
     suspend fun enregistrerIntroDemarrage(active: Boolean) {
-        context.preferencesCesson.edit { it[cleIntroDemarrage] = active }
+        preferencesCesson.edit { it[cleIntroDemarrage] = active }
     }
 
     /** Cartes détaillées sur tous les écrans ; par défaut compactes (l'essentiel). Clé d'origine conservée. */
-    val cartesDetaillees: Flow<Boolean> = context.preferencesCesson.data.map { it[cleAccueilDetaille] ?: false }
+    val cartesDetaillees: Flow<Boolean> = preferencesCesson.data.map { it[cleAccueilDetaille] ?: false }
 
     suspend fun enregistrerCartesDetaillees(detaille: Boolean) {
-        context.preferencesCesson.edit { it[cleAccueilDetaille] = detaille }
+        preferencesCesson.edit { it[cleAccueilDetaille] = detaille }
     }
 
     /** Alerte de passage armée (JSON d'AlerteBus), null sans alerte. */
-    val alerteBus: Flow<String?> = context.preferencesCesson.data.map { it[cleAlerteBus] }
+    val alerteBus: Flow<String?> = preferencesCesson.data.map { it[cleAlerteBus] }
 
     suspend fun enregistrerAlerteBus(json: String?) {
-        context.preferencesCesson.edit { if (json == null) it.remove(cleAlerteBus) else it[cleAlerteBus] = json }
+        preferencesCesson.edit { if (json == null) it.remove(cleAlerteBus) else it[cleAlerteBus] = json }
     }
 
     /** Délai de prévenance des alertes de passage, en minutes (5 par défaut). */
-    val delaiAlerteBus: Flow<Int> = context.preferencesCesson.data.map { it[cleDelaiAlerte] ?: 5 }
+    val delaiAlerteBus: Flow<Int> = preferencesCesson.data.map { it[cleDelaiAlerte] ?: 5 }
 
     suspend fun enregistrerDelaiAlerteBus(minutes: Int) {
-        context.preferencesCesson.edit { it[cleDelaiAlerte] = minutes }
+        preferencesCesson.edit { it[cleDelaiAlerte] = minutes }
     }
 
     /** Guide de démarrage : montré au premier lancement, puis accessible depuis le menu. */
-    val guideDemarrageVu: Flow<Boolean> = context.preferencesCesson.data.map { it[guideVu] ?: false }
+    val guideDemarrageVu: Flow<Boolean> = preferencesCesson.data.map { it[guideVu] ?: false }
 
     suspend fun marquerGuideVu() {
-        context.preferencesCesson.edit { it[guideVu] = true }
+        preferencesCesson.edit { it[guideVu] = true }
     }
 
     /** Équipements retirés de la carte « Mes équipements » (identifiants « equipement:… »). */
-    val equipementsMasques: Flow<Set<String>> = context.preferencesCesson.data.map { it[cleEquipementsMasques] ?: emptySet() }
+    val equipementsMasques: Flow<Set<String>> = preferencesCesson.data.map { it[cleEquipementsMasques] ?: emptySet() }
 
     suspend fun enregistrerEquipementsMasques(ids: Set<String>) {
-        context.preferencesCesson.edit { it[cleEquipementsMasques] = ids }
+        preferencesCesson.edit { it[cleEquipementsMasques] = ids }
     }
 
     /** Code du carburant affiché sur la carte Carburants (gazole, e10…), null tant qu'aucun n'est choisi. */
-    val carburantSuivi: Flow<String?> = context.preferencesCesson.data.map { it[carburant] }
+    val carburantSuivi: Flow<String?> = preferencesCesson.data.map { it[carburant] }
 
     suspend fun enregistrerCarburant(code: String) {
-        context.preferencesCesson.edit { it[carburant] = code }
+        preferencesCesson.edit { it[carburant] = code }
     }
 
     /** Nom STAR de l'arrêt de la carte « Mon trajet réseau Star », null tant qu'aucun n'est choisi. */
-    val arretSuivi: Flow<String?> = context.preferencesCesson.data.map { it[arret] }
+    val arretSuivi: Flow<String?> = preferencesCesson.data.map { it[arret] }
 
     suspend fun enregistrerArret(nom: String) {
-        context.preferencesCesson.edit { it[arret] = nom }
+        preferencesCesson.edit { it[arret] = nom }
     }
 
     /** Nom STAR de la destination de « Mon trajet réseau Star » (tout le réseau, départs du retour), null sans. */
-    val destinationSuivie: Flow<String?> = context.preferencesCesson.data.map { it[cleDestination] }
+    val destinationSuivie: Flow<String?> = preferencesCesson.data.map { it[cleDestination] }
 
     suspend fun enregistrerDestination(nom: String?) {
-        context.preferencesCesson.edit { if (nom == null) it.remove(cleDestination) else it[cleDestination] = nom }
+        preferencesCesson.edit { if (nom == null) it.remove(cleDestination) else it[cleDestination] = nom }
     }
 
     /** Code UIC de la gare de destination de « Mon trajet en train » (départs du retour), null sans. */
-    val gareDestination: Flow<String?> = context.preferencesCesson.data.map { it[cleGareDestination] }
+    val gareDestination: Flow<String?> = preferencesCesson.data.map { it[cleGareDestination] }
 
     suspend fun enregistrerGareDestination(uic: String?) {
-        context.preferencesCesson.edit { if (uic == null) it.remove(cleGareDestination) else it[cleGareDestination] = uic }
+        preferencesCesson.edit { if (uic == null) it.remove(cleGareDestination) else it[cleGareDestination] = uic }
     }
 
     /** Ligne affichée en premier sur la carte « Mon trajet réseau Star » (nom court : « C2 », « 64 »), null sans préférence. */
-    val lignePreferee: Flow<String?> = context.preferencesCesson.data.map { it[cleLignePreferee] }
+    val lignePreferee: Flow<String?> = preferencesCesson.data.map { it[cleLignePreferee] }
 
     suspend fun enregistrerLignePreferee(ligne: String?) {
-        context.preferencesCesson.edit { if (ligne == null) it.remove(cleLignePreferee) else it[cleLignePreferee] = ligne }
+        preferencesCesson.edit { if (ligne == null) it.remove(cleLignePreferee) else it[cleLignePreferee] = ligne }
     }
 
     /** Rappel de collecte la veille au soir : désactivé tant que l'utilisateur ne l'a pas demandé. */
-    val rappelCollecteActif: Flow<Boolean> = context.preferencesCesson.data.map { it[rappelCollecte] ?: false }
+    val rappelCollecteActif: Flow<Boolean> = preferencesCesson.data.map { it[rappelCollecte] ?: false }
 
     suspend fun activerRappelCollecte(actif: Boolean) {
-        context.preferencesCesson.edit { it[rappelCollecte] = actif }
+        preferencesCesson.edit { it[rappelCollecte] = actif }
     }
 
     /** Date (AAAA-MM-JJ) du dernier rappel envoyé : jamais deux rappels le même soir. */
-    val dernierRappelCollecte: Flow<String?> = context.preferencesCesson.data.map { it[dernierRappel] }
+    val dernierRappelCollecte: Flow<String?> = preferencesCesson.data.map { it[dernierRappel] }
 
     suspend fun noterRappelCollecte(jour: String) {
-        context.preferencesCesson.edit { it[dernierRappel] = jour }
+        preferencesCesson.edit { it[dernierRappel] = jour }
     }
 
     /** Météo du matin : désactivée tant que l'utilisateur ne l'a pas demandée. */
-    val meteoMatinActive: Flow<Boolean> = context.preferencesCesson.data.map { it[cleMeteoMatin] ?: false }
+    val meteoMatinActive: Flow<Boolean> = preferencesCesson.data.map { it[cleMeteoMatin] ?: false }
 
     suspend fun activerMeteoMatin(actif: Boolean) {
-        context.preferencesCesson.edit { it[cleMeteoMatin] = actif }
+        preferencesCesson.edit { it[cleMeteoMatin] = actif }
     }
 
     /** Heure de la météo du matin, en minutes après minuit (7 h par défaut). */
-    val heureMeteoMatin: Flow<Int> = context.preferencesCesson.data.map { it[cleHeureMeteoMatin] ?: HEURE_METEO_MATIN_DEFAUT }
+    val heureMeteoMatin: Flow<Int> = preferencesCesson.data.map { it[cleHeureMeteoMatin] ?: HEURE_METEO_MATIN_DEFAUT }
 
     suspend fun enregistrerHeureMeteoMatin(minutes: Int) {
-        context.preferencesCesson.edit { it[cleHeureMeteoMatin] = minutes }
+        preferencesCesson.edit { it[cleHeureMeteoMatin] = minutes }
     }
 
     /** Date (AAAA-MM-JJ) de la dernière météo du matin envoyée : une seule par jour. */
-    val derniereMeteoMatin: Flow<String?> = context.preferencesCesson.data.map { it[cleDerniereMeteoMatin] }
+    val derniereMeteoMatin: Flow<String?> = preferencesCesson.data.map { it[cleDerniereMeteoMatin] }
 
     suspend fun noterMeteoMatin(jour: String) {
-        context.preferencesCesson.edit { it[cleDerniereMeteoMatin] = jour }
+        preferencesCesson.edit { it[cleDerniereMeteoMatin] = jour }
     }
 
     /** Alerte pollens : désactivée tant que l'utilisateur ne l'a pas demandée. */
-    val alertePollensActive: Flow<Boolean> = context.preferencesCesson.data.map { it[cleAlertePollens] ?: false }
+    val alertePollensActive: Flow<Boolean> = preferencesCesson.data.map { it[cleAlertePollens] ?: false }
 
     suspend fun activerAlertePollens(actif: Boolean) {
-        context.preferencesCesson.edit { it[cleAlertePollens] = actif }
+        preferencesCesson.edit { it[cleAlertePollens] = actif }
     }
 
     /** Niveau de l'indice pollen à partir duquel prévenir (3 modéré, 4 élevé, 5 très élevé). */
-    val seuilPollens: Flow<Int> = context.preferencesCesson.data.map { it[cleSeuilPollens] ?: SEUIL_POLLENS_DEFAUT }
+    val seuilPollens: Flow<Int> = preferencesCesson.data.map { it[cleSeuilPollens] ?: SEUIL_POLLENS_DEFAUT }
 
     suspend fun enregistrerSeuilPollens(seuil: Int) {
-        context.preferencesCesson.edit { it[cleSeuilPollens] = seuil }
+        preferencesCesson.edit { it[cleSeuilPollens] = seuil }
     }
 
     /** Alerte épisodes de pollution : désactivée tant que l'utilisateur ne l'a pas demandée. */
-    val alerteEpisodesActive: Flow<Boolean> = context.preferencesCesson.data.map { it[cleAlerteEpisodes] ?: false }
+    val alerteEpisodesActive: Flow<Boolean> = preferencesCesson.data.map { it[cleAlerteEpisodes] ?: false }
 
     suspend fun activerAlerteEpisodes(actif: Boolean) {
-        context.preferencesCesson.edit { it[cleAlerteEpisodes] = actif }
+        preferencesCesson.edit { it[cleAlerteEpisodes] = actif }
     }
 
     /** Alertes air déjà envoyées (« pollens:2026-04-12 », « episode:2026-07-03:alerte ») : jamais deux fois la même. */
-    val alertesAirEnvoyees: Flow<Set<String>> = context.preferencesCesson.data.map { it[cleAlertesAirEnvoyees] ?: emptySet() }
+    val alertesAirEnvoyees: Flow<Set<String>> = preferencesCesson.data.map { it[cleAlertesAirEnvoyees] ?: emptySet() }
 
     suspend fun enregistrerAlertesAirEnvoyees(cles: Set<String>) {
-        context.preferencesCesson.edit { it[cleAlertesAirEnvoyees] = cles }
+        preferencesCesson.edit { it[cleAlertesAirEnvoyees] = cles }
     }
 
     /** Alerte vigilance météo : désactivée tant que l'utilisateur ne l'a pas demandée. */
-    val alerteVigilanceActive: Flow<Boolean> = context.preferencesCesson.data.map { it[cleAlerteVigilance] ?: false }
+    val alerteVigilanceActive: Flow<Boolean> = preferencesCesson.data.map { it[cleAlerteVigilance] ?: false }
 
     suspend fun activerAlerteVigilance(actif: Boolean) {
-        context.preferencesCesson.edit { it[cleAlerteVigilance] = actif }
+        preferencesCesson.edit { it[cleAlerteVigilance] = actif }
     }
 
     /** Couleur à partir de laquelle prévenir : « JAUNE » (par défaut), « ORANGE » ou « ROUGE ». */
-    val seuilVigilance: Flow<String> = context.preferencesCesson.data.map { it[cleSeuilVigilance] ?: SEUIL_VIGILANCE_DEFAUT }
+    val seuilVigilance: Flow<String> = preferencesCesson.data.map { it[cleSeuilVigilance] ?: SEUIL_VIGILANCE_DEFAUT }
 
     suspend fun enregistrerSeuilVigilance(seuil: String) {
-        context.preferencesCesson.edit { it[cleSeuilVigilance] = seuil }
+        preferencesCesson.edit { it[cleSeuilVigilance] = seuil }
     }
 
     /** Alerte qualité de l'air (indice ATMO) : désactivée tant que l'utilisateur ne l'a pas demandée. */
-    val alerteQualiteAirActive: Flow<Boolean> = context.preferencesCesson.data.map { it[cleAlerteQualiteAir] ?: false }
+    val alerteQualiteAirActive: Flow<Boolean> = preferencesCesson.data.map { it[cleAlerteQualiteAir] ?: false }
 
     suspend fun activerAlerteQualiteAir(actif: Boolean) {
-        context.preferencesCesson.edit { it[cleAlerteQualiteAir] = actif }
+        preferencesCesson.edit { it[cleAlerteQualiteAir] = actif }
     }
 
     /** Indice ATMO à partir duquel prévenir (3 dégradé, 4 mauvais, 5 très mauvais). */
-    val seuilQualiteAir: Flow<Int> = context.preferencesCesson.data.map { it[cleSeuilQualiteAir] ?: SEUIL_QUALITE_AIR_DEFAUT }
+    val seuilQualiteAir: Flow<Int> = preferencesCesson.data.map { it[cleSeuilQualiteAir] ?: SEUIL_QUALITE_AIR_DEFAUT }
 
     suspend fun enregistrerSeuilQualiteAir(seuil: Int) {
-        context.preferencesCesson.edit { it[cleSeuilQualiteAir] = seuil }
+        preferencesCesson.edit { it[cleSeuilQualiteAir] = seuil }
     }
 
     /** Trains favoris (liste JSON de TrainFavori, module transport) : prévenir d'un retard ou d'une suppression. */
-    val trainsFavoris: Flow<String?> = context.preferencesCesson.data.map { it[cleTrainsFavoris] }
+    val trainsFavoris: Flow<String?> = preferencesCesson.data.map { it[cleTrainsFavoris] }
 
     suspend fun enregistrerTrainsFavoris(json: String) {
-        context.preferencesCesson.edit { it[cleTrainsFavoris] = json }
+        preferencesCesson.edit { it[cleTrainsFavoris] = json }
     }
 
     /** Alertes de train déjà envoyées (« 2026-11-19|07:08|rennes|retard:8 ») : jamais deux fois la même. */
-    val alertesTrainsEnvoyees: Flow<Set<String>> = context.preferencesCesson.data.map { it[cleAlertesTrainsEnvoyees] ?: emptySet() }
+    val alertesTrainsEnvoyees: Flow<Set<String>> = preferencesCesson.data.map { it[cleAlertesTrainsEnvoyees] ?: emptySet() }
 
     suspend fun enregistrerAlertesTrainsEnvoyees(cles: Set<String>) {
-        context.preferencesCesson.edit { it[cleAlertesTrainsEnvoyees] = cles }
+        preferencesCesson.edit { it[cleAlertesTrainsEnvoyees] = cles }
     }
 
     /**
@@ -288,50 +290,50 @@ class PreferencesLocales(private val context: Context) {
      * (veille) et séances de cinéma (le jour même). Actives par défaut ; les éteindre garde les étoiles. Il reprend
      * l'ancien réglage des spectacles, puis celui des matchs, s'ils avaient été changés.
      */
-    val rappelsFavorisActifs: Flow<Boolean> = context.preferencesCesson.data.map {
+    val rappelsFavorisActifs: Flow<Boolean> = preferencesCesson.data.map {
         it[cleRappelsFavorisActifs] ?: it[cleRappelsSpectaclesActifs] ?: it[cleRappelsMatchsActifs] ?: true
     }
 
     suspend fun activerRappelsFavoris(actif: Boolean) {
-        context.preferencesCesson.edit { it[cleRappelsFavorisActifs] = actif }
+        preferencesCesson.edit { it[cleRappelsFavorisActifs] = actif }
     }
 
     /** Spectacles, matchs (« handball:… ») et séances de cinéma (« cinema:… ») mis en favori. */
-    val spectaclesFavoris: Flow<Set<String>> = context.preferencesCesson.data.map { it[cleSpectaclesFavoris] ?: emptySet() }
+    val spectaclesFavoris: Flow<Set<String>> = preferencesCesson.data.map { it[cleSpectaclesFavoris] ?: emptySet() }
 
     suspend fun basculerSpectacleFavori(id: String) {
-        context.preferencesCesson.edit {
+        preferencesCesson.edit {
             val actuels = it[cleSpectaclesFavoris] ?: emptySet()
             it[cleSpectaclesFavoris] = if (id in actuels) actuels - id else actuels + id
         }
     }
 
     suspend fun enregistrerSpectaclesFavoris(ids: Set<String>) {
-        context.preferencesCesson.edit { it[cleSpectaclesFavoris] = ids }
+        preferencesCesson.edit { it[cleSpectaclesFavoris] = ids }
     }
 
     /** Rappels de spectacle déjà envoyés (« openagenda:70693599|veille|2026-11-19 », « …|Annulé ») : jamais deux fois. */
-    val rappelsSpectaclesEnvoyes: Flow<Set<String>> = context.preferencesCesson.data.map { it[cleRappelsSpectaclesEnvoyes] ?: emptySet() }
+    val rappelsSpectaclesEnvoyes: Flow<Set<String>> = preferencesCesson.data.map { it[cleRappelsSpectaclesEnvoyes] ?: emptySet() }
 
     /** Modes de déplacement choisis dans le guide (« voiture », « star », « train ») : vide tant que rien n'est choisi. */
-    val deplacements: Flow<Set<String>> = context.preferencesCesson.data.map { it[cleDeplacements] ?: emptySet() }
+    val deplacements: Flow<Set<String>> = preferencesCesson.data.map { it[cleDeplacements] ?: emptySet() }
 
     suspend fun enregistrerDeplacements(modes: Set<String>) {
-        context.preferencesCesson.edit { it[cleDeplacements] = modes }
+        preferencesCesson.edit { it[cleDeplacements] = modes }
     }
 
     /** Motorisation de la voiture : « thermique », « hybride » ou « electrique » ; null si non précisée. */
-    val motorisation: Flow<String?> = context.preferencesCesson.data.map { it[cleMotorisation] }
+    val motorisation: Flow<String?> = preferencesCesson.data.map { it[cleMotorisation] }
 
     suspend fun enregistrerMotorisation(m: String) {
-        context.preferencesCesson.edit { it[cleMotorisation] = m }
+        preferencesCesson.edit { it[cleMotorisation] = m }
     }
 
     /**
      * Coordonnées du signalant, retenues seulement si la personne le demande : elles pré-remplissent le formulaire de
      * la ville et ne partent que vers lui, à l'envoi d'un signalement.
      */
-    val coordonneesSignalement: Flow<CoordonneesSignalement?> = context.preferencesCesson.data.map { p ->
+    val coordonneesSignalement: Flow<CoordonneesSignalement?> = preferencesCesson.data.map { p ->
         val courriel = p[cleSignalementCourriel] ?: return@map null
         CoordonneesSignalement(p[cleSignalementPrenom].orEmpty(), p[cleSignalementNom].orEmpty(), courriel,
             p[cleSignalementTelephone].orEmpty())
@@ -339,7 +341,7 @@ class PreferencesLocales(private val context: Context) {
 
     /** Retient les coordonnées, ou les efface avec null. */
     suspend fun enregistrerCoordonneesSignalement(c: CoordonneesSignalement?) {
-        context.preferencesCesson.edit {
+        preferencesCesson.edit {
             if (c == null) {
                 it.remove(cleSignalementPrenom); it.remove(cleSignalementNom)
                 it.remove(cleSignalementCourriel); it.remove(cleSignalementTelephone)
@@ -351,7 +353,7 @@ class PreferencesLocales(private val context: Context) {
     }
 
     suspend fun enregistrerRappelsSpectaclesEnvoyes(cles: Set<String>) {
-        context.preferencesCesson.edit { it[cleRappelsSpectaclesEnvoyes] = cles }
+        preferencesCesson.edit { it[cleRappelsSpectaclesEnvoyes] = cles }
     }
 
 }

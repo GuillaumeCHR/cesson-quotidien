@@ -1,7 +1,7 @@
 // Socle partagé par tous les domaines : modèle commun (miroir de backend/cesson/commun/modele.py),
 // lecture du manifest, cache disque hors connexion, préférences locales, thème et composants.
-// Module Kotlin Multiplatform : pour l'instant la seule cible est Android (portage iOS, étape 1) ;
-// le code passera dans commonMain à l'étape 2.
+// Module Kotlin Multiplatform : pour l'instant la seule cible est Android. commonMain reçoit le code
+// sans dépendance à Android ni à java.time ; le reste suit (dates à l'étape 2b, réseau à l'étape 2c).
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kmp.library)
@@ -23,6 +23,16 @@ kotlin {
     }
 
     sourceSets {
+        commonMain.dependencies {
+            api(libs.kotlinx.serialization.json)
+            api(libs.kotlinx.coroutines.core)
+            api(libs.androidx.datastore.preferences.core)
+            api(libs.cmp.runtime)
+            api(libs.cmp.foundation)
+            api(libs.cmp.ui)
+            api(libs.cmp.material3)
+            api(libs.cmp.material.icons)
+        }
         androidMain.dependencies {
             api(libs.kotlinx.serialization.json)
             api(libs.kotlinx.coroutines.android)
