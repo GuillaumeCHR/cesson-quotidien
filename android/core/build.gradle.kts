@@ -22,6 +22,11 @@ kotlin {
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
     }
 
+    // Cibles iOS : sur Linux, Kotlin compile le code commun pour iOS (klib) sans pouvoir lier l'app, ce qui suffit à
+    // vérifier que commonMain n'utilise rien d'Android ni de Java. L'app iOS elle-même se construit sur la CI (macOS).
+    iosArm64()
+    iosSimulatorArm64()
+
     sourceSets {
         commonMain.dependencies {
             api(libs.kotlinx.serialization.json)

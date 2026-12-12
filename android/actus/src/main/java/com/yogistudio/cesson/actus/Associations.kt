@@ -1,12 +1,11 @@
 package com.yogistudio.cesson.actus
 
+import com.yogistudio.cesson.core.texte.sansAccents
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.text.Normalizer
-import java.util.Locale
 
 /** Miroir de DonneesAssociations (backend/cesson/collecteurs/associations.py) : sans aucune coordonnée de contact. */
 @Serializable
@@ -39,20 +38,20 @@ fun libellePublic(p: String): String = when {
     else -> p
 }
 
-private fun sansAccents(s: String): String =
-    Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase(Locale.FRANCE)
+private fun normaliser(s: String): String =
+    sansAccents(s).lowercase()
 
 /** Associations dont le nom, une activité ou la présentation contient chaque mot cherché, pour un public (null = tous). */
 fun filtrerAssociations(liste: List<Association>, recherche: String, public: String?): List<Association> {
-    val mots = sansAccents(recherche).split(Regex("\\s+")).filter { it.isNotBlank() }
+    val mots = normaliser(recherche).split(Regex("\\s+")).filter { it.isNotBlank() }
     return liste.filter { a ->
         (public == null || public in a.publics) &&
-            sansAccents(listOf(a.nom, a.activites.joinToString(" "), a.presentation.orEmpty()).joinToString(" ")).let { t ->
+            normaliser(listOf(a.nom, a.activites.joinToString(" "), a.presentation.orEmpty()).joinToString(" ")).let { t ->
                 mots.all { it in t }
             }
     }.sortedBy { a ->
         // Le nom et l'activité passent avant un mot trouvé dans la présentation.
-        if (mots.isEmpty() || mots.all { it in sansAccents(a.nom + " " + a.activites.joinToString(" ")) }) 0 else 1
+        if (mots.isEmpty() || mots.all { it in normaliser(a.nom + " " + a.activites.joinToString(" ")) }) 0 else 1
     }
 }
 

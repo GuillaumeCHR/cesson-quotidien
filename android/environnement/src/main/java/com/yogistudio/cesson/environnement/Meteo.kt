@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.environnement
 
+import com.yogistudio.cesson.core.texte.decimales
 import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -11,7 +12,6 @@ import com.yogistudio.cesson.core.modele.Lieu
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Miroir de DonneesMeteo (backend/cesson/collecteurs/meteo.py). */
@@ -71,7 +71,7 @@ const val SEUIL_RAFALES_KMH = 50.0
 
 fun degres(t: Double) = "${t.roundToInt()}°"
 
-fun millimetres(mm: Double) = String.format(Locale.FRANCE, "%.1f mm", mm)
+fun millimetres(mm: Double) = decimales(mm, 1) + " mm"
 
 /**
  * Créneaux affichés : à partir de l'heure en cours (les données peuvent dater de quelques heures),

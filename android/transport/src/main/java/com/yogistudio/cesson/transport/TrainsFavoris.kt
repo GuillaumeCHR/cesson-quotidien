@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.transport
 
+import com.yogistudio.cesson.core.texte.deuxChiffres
 import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -62,7 +63,7 @@ fun heureLisible(heure: String): String = heure.split(":").let { (h, m) -> "${h.
 
 fun TrainFavori.estLe(t: DepartTrain): Boolean {
     val local = t.heureTheorique.atZone(FuseauCesson)
-    return t.direction == direction && "%02d:%02d".format(local.hour, local.minute) == heureLe(local.toLocalDate())
+    return t.direction == direction && "${deuxChiffres(local.hour)}:${deuxChiffres(local.minute)}" == heureLe(local.toLocalDate())
 }
 
 fun TrainFavori.depart(jour: LocalDate): ZonedDateTime = LocalTime.parse(heureLe(jour)).atDate(jour).atZone(FuseauCesson)
@@ -136,7 +137,7 @@ fun alerteTrain(f: TrainFavori, jour: LocalDate, t: DepartTrain, deja: Set<Strin
             // Une nouvelle alerte seulement si le retard s'aggrave d'au moins 5 min depuis la dernière.
             val dernier = deja.filter { it.startsWith("$base|retard:") }.maxOfOrNull { it.substringAfterLast(":").toInt() }
             if (dernier != null && retard < dernier + RETARD_SIGNALE_MIN) return null
-            val reel = t.heureReelle?.atZone(FuseauCesson)?.let { "${it.hour}h%02d".format(it.minute) }
+            val reel = t.heureReelle?.atZone(FuseauCesson)?.let { "${it.hour}h${deuxChiffres(it.minute)}" }
             AlerteTrain("$base|retard:$retard", "Train de $heure : +$retard min",
                 "Le TER de $heure vers ${t.destination} part ${reel?.let { "vers $it" } ?: "en retard"} (SNCF, temps réel).")
         }

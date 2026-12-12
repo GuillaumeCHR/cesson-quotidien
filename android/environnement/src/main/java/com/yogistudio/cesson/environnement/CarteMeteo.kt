@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.environnement
 
+import com.yogistudio.cesson.core.texte.decimales
 import com.yogistudio.cesson.core.temps.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,7 +45,6 @@ import com.yogistudio.cesson.core.ui.FuseauCesson
 import com.yogistudio.cesson.core.ui.StyleChiffres
 import com.yogistudio.cesson.core.ui.TexteBientot
 import com.yogistudio.cesson.core.ui.rememberMaintenant
-import java.util.Locale
 import kotlin.math.roundToInt
 
 private val FormatHeure = FormatFr("HH'h'")
@@ -182,7 +182,7 @@ private fun Creneau(h: MeteoHeure) {
             tint = MaterialTheme.colorScheme.secondary)
         Text(degres(h.temperature), style = StyleChiffres.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium))
         Text(
-            if (h.precipitationMm >= 0.1) String.format(Locale.FRANCE, "%.1f", h.precipitationMm) else " ",
+            if (h.precipitationMm >= 0.1) decimales(h.precipitationMm, 1) else " ",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.secondary,
         )

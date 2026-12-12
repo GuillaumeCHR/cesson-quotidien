@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.environnement
 
+import com.yogistudio.cesson.core.texte.deuxChiffres
 import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -178,7 +179,7 @@ fun souhait(prenoms: List<String>): String? = when (prenoms.size) {
 }
 
 /** « 8 h 21 », « 15 h 02 » : une durée du jour. */
-fun formaterDuree(d: Duration): String = "${d.toHours()} h ${"%02d".format(d.toMinutesPart())}"
+fun formaterDuree(d: Duration): String = "${d.toHours()} h ${deuxChiffres(d.toMinutesPart())}"
 
 /** « +2 min », « −1 min », « stable » par rapport à la veille (arrondi à la minute). */
 fun formaterEcart(d: Duration): String {

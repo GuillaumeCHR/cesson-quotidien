@@ -49,7 +49,6 @@ import com.yogistudio.cesson.core.ui.Pastille
 import com.yogistudio.cesson.core.ui.TexteBientot
 import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.rememberMaintenant
-import java.util.Locale
 
 private val FormatJourSemaine = FormatFr("EEEE")
 
@@ -58,7 +57,7 @@ private fun nomJour(d: LocalDate, aujourdhui: LocalDate): String = when (d) {
     aujourdhui -> "Aujourd'hui"
     aujourdhui.plusDays(1) -> "Demain"
     aujourdhui.minusDays(1) -> "Hier"
-    else -> FormatJourSemaine.format(d).replaceFirstChar { it.titlecase(Locale.FRANCE) }
+    else -> FormatJourSemaine.format(d).replaceFirstChar { it.titlecase() }
 }
 
 @Composable
@@ -140,7 +139,7 @@ fun CarteQualiteAir(etat: EtatModule<DonneesQualiteAir>, modifier: Modifier = Mo
 @Composable
 private fun JourQualiteAir(j: JourAtmo, nom: String, principal: Boolean) {
     val cause = j.responsables.takeIf { j.code >= 2 && it.isNotEmpty() }?.joinToString(" et ") { nomPolluant(it) }
-    val description = "$nom : qualité de l'air ${j.libelle.lowercase(Locale.FRANCE)}" + (cause?.let { ", à cause de $it" } ?: "")
+    val description = "$nom : qualité de l'air ${j.libelle.lowercase()}" + (cause?.let { ", à cause de $it" } ?: "")
     if (principal) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) {
             contentDescription = description
@@ -209,7 +208,7 @@ private fun SousIndices(j: JourAtmo) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                     modifier = Modifier.semantics(mergeDescendants = true) {
-                        contentDescription = "${s.nom} : ${libelleAtmo(s.code).lowercase(Locale.FRANCE)}"
+                        contentDescription = "${s.nom} : ${libelleAtmo(s.code).lowercase()}"
                     },
                 ) {
                     Text(s.nom, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
@@ -281,7 +280,7 @@ private fun LigneJourPollen(j: JourPollen, nom: String, secondaire: Boolean = fa
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.semantics(mergeDescendants = true) {
-            contentDescription = "$nom : risque pollinique ${j.libelle.lowercase(Locale.FRANCE)}" +
+            contentDescription = "$nom : risque pollinique ${j.libelle.lowercase()}" +
                 (if (especes.isNotEmpty()) ", surtout ${especes.joinToString(", ")}" else "")
         },
     ) {
@@ -395,7 +394,7 @@ fun BandeauPollution(etat: EtatModule<DonneesEpisodes>) {
     // Compact : « Pollution PM10 demain · Information et recommandation » et la source.
     BandeauAlerte(
         couleurEpisode(pire.etat),
-        "Pollution ${pire.polluantsVises()} ${nomJour(pire.date, aujourdhui).lowercase(Locale.FRANCE)} · ${pire.etat.libelle()}",
+        "Pollution ${pire.polluantsVises()} ${nomJour(pire.date, aujourdhui).lowercase()} · ${pire.etat.libelle()}",
         mention = "$MENTION_ATMO.",
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

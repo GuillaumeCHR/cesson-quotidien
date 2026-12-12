@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.pratique
 
+import com.yogistudio.cesson.core.texte.decimales
 import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -10,7 +11,6 @@ import com.yogistudio.cesson.core.modele.Lieu
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.util.Locale
 
 /** Miroir de DonneesCarburants (backend/cesson/collecteurs/carburants.py). */
 @Serializable
@@ -84,4 +84,4 @@ fun classer(d: DonneesCarburants, carburant: String, maintenant: Instant): List<
 }
 
 /** « 1,918 € » : les stations affichent trois décimales. */
-fun formaterPrix(prix: Double): String = String.format(Locale.FRANCE, "%.3f €", prix)
+fun formaterPrix(prix: Double): String = decimales(prix, 3) + " €"

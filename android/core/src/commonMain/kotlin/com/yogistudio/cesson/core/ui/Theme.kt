@@ -13,7 +13,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import com.yogistudio.cesson.core.R
 
 /*
  * Palette propre à l'app (« ville-jardin » au bord de la Vilaine), distincte de la charte

@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.pratique
 
+import kotlin.math.PI
+import com.yogistudio.cesson.core.texte.decimales
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Coord
@@ -51,11 +53,11 @@ fun DepotModules.bornes(): Flow<EtatModule<DonneesBornes>> = suivre(MODULE_BORNE
 
 /** Distance à vol d'oiseau en mètres (assez précise à l'échelle d'une commune). */
 fun distanceM(a: Coord, b: Coord): Double =
-    hypot((b.lon - a.lon) * 111_320 * cos(Math.toRadians(a.lat)), (b.lat - a.lat) * 110_540)
+    hypot((b.lon - a.lon) * 111_320 * cos((a.lat * (PI / 180))), (b.lat - a.lat) * 110_540)
 
 /** « 350 m », « 1,2 km ». */
 fun formaterDistance(m: Double): String =
-    if (m < 1000) "${(m / 10).roundToInt() * 10} m" else String.format(java.util.Locale.FRANCE, "%.1f km", m / 1000)
+    if (m < 1000) "${(m / 10).roundToInt() * 10} m" else decimales(m / 1000, 1) + " km"
 
 /** Trie par distance si la position est connue, sinon garde l'ordre du backend. */
 fun <T> parProximite(liste: List<T>, position: Coord?, lieu: (T) -> Lieu): List<Pair<T, Double?>> =
@@ -67,4 +69,4 @@ val Defibrillateur.toujoursAccessible: Boolean get() = exterieur && libreAcces
 
 /** « 300 kW », « 22 kW », « 7,4 kW ». */
 fun formaterPuissance(kw: Double): String =
-    if (kw % 1.0 == 0.0 || kw >= 50) "${kw.roundToInt()} kW" else String.format(java.util.Locale.FRANCE, "%.1f kW", kw)
+    if (kw % 1.0 == 0.0 || kw >= 50) "${kw.roundToInt()} kW" else decimales(kw, 1) + " kW"

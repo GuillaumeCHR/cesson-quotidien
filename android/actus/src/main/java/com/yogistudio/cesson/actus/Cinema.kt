@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.actus
 
+import com.yogistudio.cesson.core.texte.deuxChiffres
 import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
@@ -53,7 +54,7 @@ data class Fiche(
 )
 
 /** « 1h54 », « 52 min ». */
-fun duree(minutes: Int): String = if (minutes < 60) "$minutes min" else "${minutes / 60}h%02d".format(minutes % 60)
+fun duree(minutes: Int): String = if (minutes < 60) "$minutes min" else "${minutes / 60}h${deuxChiffres(minutes % 60)}"
 
 /** Ligne sous le titre : « Martin Scorsese · 1h54 · Crime ». */
 fun ligneFiche(f: Fiche): String = listOfNotNull(

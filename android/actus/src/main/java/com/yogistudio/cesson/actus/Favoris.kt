@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.actus
 
+import com.yogistudio.cesson.core.texte.deuxChiffres
 import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -39,7 +40,7 @@ fun debutSpectacle(e: Evenement): Instant? {
 /** Un favori daté, et le rappel qu'on enverra 1 h avant. */
 data class Echeance(val id: String, val debut: Instant, val titre: String, val texte: String)
 
-private fun heure(i: Instant) = i.atZone(FuseauCesson).let { "${it.hour}h%02d".format(it.minute) }
+private fun heure(i: Instant) = i.atZone(FuseauCesson).let { "${it.hour}h${deuxChiffres(it.minute)}" }
 
 /** Favoris à venir qui ont une heure de début connue : spectacles (pas annulés), matchs (horaire confirmé), séances. */
 fun echeancesFavoris(

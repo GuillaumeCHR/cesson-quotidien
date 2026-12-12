@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.pratique
 
+import com.yogistudio.cesson.core.texte.sansAccents
 import com.yogistudio.cesson.core.temps.*
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
@@ -9,8 +10,6 @@ import com.yogistudio.cesson.core.ui.Ton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.text.Normalizer
-import java.util.Locale
 
 /** Miroirs de DonneesAccessibilite (backend/cesson/collecteurs/accessibilite.py). null : non renseigné. */
 @Serializable
@@ -61,15 +60,15 @@ enum class FamilleLieu(val code: String?, val libelle: String) {
     Commerces("commerces", "Commerces et services"),
 }
 
-private fun sansAccents(s: String): String =
-    Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase(Locale.FRANCE)
+private fun normaliser(s: String): String =
+    sansAccents(s).lowercase()
 
 /** Recherche sur le nom, l'activité et l'adresse, sans tenir compte des accents ni de la casse. */
 fun filtrerEtablissements(liste: List<Etablissement>, recherche: String, famille: FamilleLieu): List<Etablissement> {
-    val mots = sansAccents(recherche).split(Regex("[\\s,'’-]+")).filter { it.isNotBlank() }
+    val mots = normaliser(recherche).split(Regex("[\\s,'’-]+")).filter { it.isNotBlank() }
     return liste.filter { e ->
         (famille.code == null || e.famille == famille.code) &&
-            (mots.isEmpty() || sansAccents(listOfNotNull(e.lieu.nom, e.activite, e.lieu.adresse).joinToString(" ")).let { t ->
+            (mots.isEmpty() || normaliser(listOfNotNull(e.lieu.nom, e.activite, e.lieu.adresse).joinToString(" ")).let { t ->
                 mots.all { it in t }
             })
     }

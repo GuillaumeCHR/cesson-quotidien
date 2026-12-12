@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.environnement
 
+import com.yogistudio.cesson.core.texte.deuxChiffres
 import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
@@ -11,7 +12,6 @@ import com.yogistudio.cesson.core.modele.Horodatage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.util.Locale
 
 /** Miroir de DonneesVigilanceMeteo (backend/cesson/collecteurs/vigilance_meteo.py). */
 @Serializable
@@ -102,7 +102,7 @@ fun DonneesVigilanceMeteo.aSignaler(maintenant: Instant): List<JourVigilance> =
 fun EtatModule<DonneesVigilanceMeteo>.enVigilance(maintenant: Instant): Boolean =
     (this as? EtatModule.Disponible)?.fichier?.donnees?.aSignaler(maintenant)?.isNotEmpty() == true
 
-private fun heure(z: ZonedDateTime): String = if (z.minute == 0) "${z.hour}h" else "${z.hour}h%02d".format(z.minute)
+private fun heure(z: ZonedDateTime): String = if (z.minute == 0) "${z.hour}h" else "${z.hour}h${deuxChiffres(z.minute)}"
 
 /** « de 15h à 20h », « jusqu'à 8h », « à partir de 14h », « toute la journée ». */
 fun PlageVigilance.texte(): String {
@@ -151,7 +151,7 @@ fun notificationsVigilance(d: DonneesVigilanceMeteo, maintenant: Instant, seuil:
         if (retenus.isEmpty()) return@mapNotNull null
         val couleur = retenus.couleurMax()
         NotificationAir(
-            cle = "vigilance:${j.date()}:${couleur.name.lowercase(Locale.ROOT)}:${retenus.map { it.id }.sorted().joinToString("-")}",
+            cle = "vigilance:${j.date()}:${couleur.name.lowercase()}:${retenus.map { it.id }.sorted().joinToString("-")}",
             titre = "Vigilance ${couleur.nom()} ${nomJourVigilance(j.date(), aujourdhui)} en ${d.departement}",
             texte = retenus.joinToString(" ; ") { it.description() }.replaceFirstChar { it.uppercase() } + ". " + couleur.consigne() +
                 " " + d.mentionSource() + ".",

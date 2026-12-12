@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.transport
 
+import com.yogistudio.cesson.core.texte.sansAccents
 import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -25,7 +26,6 @@ import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
 import kotlinx.io.IOException
-import java.text.Normalizer
 
 // --- Lignes de Cesson (module lignes_star du backend) -------------------------------------------
 
@@ -123,7 +123,7 @@ private const val TEMPS_REEL = "Temps réel"
 
 /** « Cesson - Viasilva » et « Cesson-Viasilva » désignent le même lieu. */
 internal fun normaliser(nom: String): String =
-    Normalizer.normalize(nom, Normalizer.Form.NFD).replace(Regex("[^A-Za-z0-9]"), "").lowercase()
+    sansAccents(nom).replace(Regex("[^A-Za-z0-9]"), "").lowercase()
 
 fun decoderBus(json: String): List<Depart> =
     JsonCesson.decodeFromString(Reponse.serializer(PassageBus.serializer()), json).results

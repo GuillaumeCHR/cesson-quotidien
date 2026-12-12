@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.actus
 
+import com.yogistudio.cesson.core.texte.deuxChiffres
 import com.yogistudio.cesson.core.temps.*
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.selection.toggleable
@@ -44,7 +45,7 @@ import com.yogistudio.cesson.core.ui.rememberMaintenant
 private const val JOURS_PROPOSES = 7
 
 /** « 20h30 », « 14h00 ». */
-private fun heure(s: Seance) = s.debut.atZone(FuseauCesson).let { "${it.hour}h%02d".format(it.minute) }
+private fun heure(s: Seance) = s.debut.atZone(FuseauCesson).let { "${it.hour}h${deuxChiffres(it.minute)}" }
 
 /**
  * Cinéma Le Sévigné : séances jour par jour (aujourd'hui d'abord), d'après la grille mensuelle de la salle.

@@ -5,7 +5,6 @@ import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
-import java.util.Locale
 
 /*
  * Décisions des notifications « air », calculées sur le téléphone à partir des fichiers en cache :
@@ -57,11 +56,11 @@ fun notificationsPollens(d: DonneesPollens, aujourdhui: LocalDate, seuil: Int, d
             val especes = j.nomsResponsables()
             NotificationAir(
                 cle = "pollens:${j.date}",
-                titre = (if (j.alerte) "Alerte pollens" else "Pollens : risque ${j.libelle.lowercase(Locale.FRANCE)}") +
+                titre = (if (j.alerte) "Alerte pollens" else "Pollens : risque ${j.libelle.lowercase()}") +
                     " ${quand(j.date, aujourdhui)} à ${d.commune}",
                 texte = buildString {
-                    append("Indice ${j.libelle.lowercase(Locale.FRANCE)}")
-                    if (especes.isNotEmpty()) append(", surtout ${especes.joinToString(", ").lowercase(Locale.FRANCE)}")
+                    append("Indice ${j.libelle.lowercase()}")
+                    if (especes.isNotEmpty()) append(", surtout ${especes.joinToString(", ").lowercase()}")
                     append(". Source : Atmo France / AASQA.")
                 },
             )
@@ -81,7 +80,7 @@ fun notificationsQualiteAir(d: DonneesQualiteAir, aujourdhui: LocalDate, seuil: 
             j.code > dejaSignale
         }
         .map { j ->
-            val niveau = libelleAtmo(j.code).lowercase(Locale.FRANCE)
+            val niveau = libelleAtmo(j.code).lowercase()
             val cause = j.responsables.joinToString(" et ") { nomPolluant(it) }
             NotificationAir(
                 cle = "air:${j.date}:${j.code}",
@@ -101,7 +100,7 @@ fun notificationsQualiteAir(d: DonneesQualiteAir, aujourdhui: LocalDate, seuil: 
 fun notificationsEpisodes(d: DonneesEpisodes, aujourdhui: LocalDate, dejaEnvoyees: Set<String>): List<NotificationAir> =
     d.aVenir(aujourdhui).map { j ->
         NotificationAir(
-            cle = "episode:${j.date}:${j.etat.name.lowercase(Locale.ROOT)}",
+            cle = "episode:${j.date}:${j.etat.name.lowercase()}",
             titre = "Pollution ${j.polluantsVises()} ${quand(j.date, aujourdhui)} en ${d.zone}",
             texte = "${j.etat.libelle()}. ${j.etat.definition()}",
         )

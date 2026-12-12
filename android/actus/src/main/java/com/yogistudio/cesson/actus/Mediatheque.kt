@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.actus
 
+import com.yogistudio.cesson.core.texte.sansAccents
 import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -67,7 +68,7 @@ fun autresSeances(a: Animation, max: Int = 3): String? {
 }
 
 private fun cleTitre(t: String): String =
-    java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase()
+    sansAccents(t).lowercase()
         .replace(Regex("[^a-z0-9]+"), " ").trim()
 
 /**
