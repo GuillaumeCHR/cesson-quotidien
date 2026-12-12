@@ -33,8 +33,25 @@ const val SEUIL_BONNET = 7.0
 const val SEUIL_CANICULE = 30.0
 
 /** Identifiants des phénomènes de vigilance Météo-France. */
+private const val PHENOMENE_VENT = "1"
 private const val PHENOMENE_CANICULE = "6"
 private const val PHENOMENE_GRAND_FROID = "7"
+
+/** Vagues-submersion : la côte (Saint-Malo, Cancale), pas Cesson. Le collecteur l'écarte déjà, par sécurité. */
+private const val PHENOMENE_VAGUES_SUBMERSION = "9"
+
+/**
+ * En orange ou rouge, le conseil Météo-France le plus utile pour sortir de chez soi (pages « Conséquences et
+ * conseils » de vigilance.meteofrance.fr). En jaune, Météo-France ne donne pas de conseil : les nôtres suffisent.
+ * Canicule : la phrase « Fortes chaleurs » les reprend déjà.
+ */
+private val CONSEILS_ORANGE = mapOf(
+    PHENOMENE_VENT to "limitez vos déplacements, attention aux chutes d'arbres",
+    "2" to "ne vous engagez pas sur une route inondée",
+    "3" to "abritez-vous dans un bâtiment, loin des arbres",
+    "5" to "limitez vos déplacements",
+    PHENOMENE_GRAND_FROID to "habillez-vous en plusieurs couches",
+)
 
 private val CODES_NEIGE = setOf(71, 73, 75, 77, 85, 86)
 private val CODES_ORAGE = setOf(95, 96, 99)
@@ -81,7 +98,9 @@ fun resumeMatin(meteo: DonneesMeteo, vigilance: DonneesVigilanceMeteo?, maintena
 
     // Vigilance Météo-France du jour (jaune ou plus, hors crues qui ont leur bandeau).
     val vigJour = vigilance?.jours?.firstOrNull { it.date() == aujourdhui && it.fin.isAfter(maintenant) }
-    val phenomenes = vigJour?.aSignaler().orEmpty()
+    val phenomenes = vigJour?.aSignaler().orEmpty().filter { it.id != PHENOMENE_VAGUES_SUBMERSION }
+    val orange = phenomenes.filter { it.couleur in CouleurVigilance.ORANGE..CouleurVigilance.ROUGE }
+    val conseils = orange.mapNotNull { CONSEILS_ORANGE[it.id] }.distinct()
     val canicule = max >= SEUIL_CANICULE || phenomenes.any { it.id == PHENOMENE_CANICULE }
     val grandFroid = phenomenes.any { it.id == PHENOMENE_GRAND_FROID }
 
@@ -104,8 +123,9 @@ fun resumeMatin(meteo: DonneesMeteo, vigilance: DonneesVigilanceMeteo?, maintena
         // Matin frais, après-midi chaud : les deux, chacun à son moment.
         if (chaud != null) add(if (leger != null) "$chaud le matin" else chaud)
         if (leger != null) add(if (chaud != null) "$leger l'après-midi" else leger)
-        // Vent fort : un coupe-vent, imperméable s'il pleut aussi.
-        if (rafales >= SEUIL_VENT_MATIN_KMH) add(if (pluvieuses.isNotEmpty()) "coupe-vent imperméable" else "coupe-vent")
+        // Vent fort : un coupe-vent, imperméable s'il pleut aussi. Pas en vigilance vent orange : on conseille de
+        // ne pas sortir.
+        if (rafales >= SEUIL_VENT_MATIN_KMH && orange.none { it.id == PHENOMENE_VENT }) add(if (pluvieuses.isNotEmpty()) "coupe-vent imperméable" else "coupe-vent")
         if (canicule) add("chapeau, crème solaire, lunettes de soleil et de l'eau")
         else if (ensoleille && max >= 18) add("lunettes de soleil")
     }
@@ -135,7 +155,8 @@ fun resumeMatin(meteo: DonneesMeteo, vigilance: DonneesVigilanceMeteo?, maintena
         if (canicule) add("Fortes chaleurs : buvez souvent et restez à l'ombre aux heures les plus chaudes.")
         if (aPrevoir.isNotEmpty()) add("À prévoir : ${aPrevoir.joinToString(", ")}.")
         if (phenomenes.isNotEmpty() && vigilance != null) {
-            add("Vigilance ${phenomenes.couleurMax().nom()} : ${phenomenes.joinToString(" ; ") { it.description() }}. ${vigilance.mentionSource()}.")
+            val conseil = if (conseils.isEmpty()) "" else conseils.joinToString(", ").replaceFirstChar { it.uppercase() } + ". "
+            add("Vigilance ${phenomenes.couleurMax().nom()} : ${phenomenes.joinToString(" ; ") { it.description() }}. $conseil${vigilance.mentionSource()}.")
         }
     }.joinToString(" ")
     return ResumeMatin(titre, texte)

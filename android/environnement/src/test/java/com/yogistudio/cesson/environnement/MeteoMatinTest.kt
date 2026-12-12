@@ -141,6 +141,40 @@ class MeteoMatinTest {
         assertFalse(resumeMatin(meteo(), vigilance, septHeures)!!.texte.contains("Vigilance"))
     }
 
+    /** Vigilance du jour sur [phenomenes] (id, couleur), de 6 h à minuit. */
+    private fun vigilance(vararg phenomenes: Pair<String, CouleurVigilance>) = DonneesVigilanceMeteo(
+        departement = "35",
+        misAJour = heure(6),
+        jours = listOf(
+            JourVigilance(
+                "J", ZonedDateTime.of(jour.atStartOfDay(), paris).toInstant(), ZonedDateTime.of(jour.plusDays(1).atStartOfDay(), paris).toInstant(),
+                phenomenes.maxOf { it.second },
+                phenomenes.map { (id, c) -> PhenomeneVigilance(id, mapOf("1" to "vent violent", "3" to "orages", "9" to "vagues-submersion")[id]!!, c) },
+            ),
+        ),
+    )
+
+    @Test
+    fun vigilanceOrangeVentConseilEtPasDeCoupeVent() {
+        val r = resumeMatin(meteo(ressenti = { 12.0 }, rafales = { 90.0 }), vigilance("1" to CouleurVigilance.ORANGE), septHeures)!!
+        assertTrue(r.texte, r.texte.contains("À prévoir : veste ou pull. "))
+        assertTrue(r.texte, r.texte.contains("Vigilance orange : vent violent. Limitez vos déplacements, attention aux chutes d'arbres. Source"))
+    }
+
+    @Test
+    fun vigilanceJauneSansConseil() {
+        val r = resumeMatin(meteo(ressenti = { 12.0 }, rafales = { 60.0 }), vigilance("1" to CouleurVigilance.JAUNE, "3" to CouleurVigilance.JAUNE), septHeures)!!
+        assertTrue(r.texte, r.texte.contains("coupe-vent."))
+        assertTrue(r.texte, r.texte.contains("Vigilance jaune : vent violent ; orages. Source"))
+    }
+
+    @Test
+    fun vaguesSubmersionIgnoree() {
+        val r = resumeMatin(meteo(), vigilance("9" to CouleurVigilance.ORANGE), septHeures)!!
+        assertFalse(r.texte, r.texte.contains("Vigilance"))
+        assertTrue(r.titre, r.titre.startsWith("Aujourd'hui"))
+    }
+
     @Test
     fun plages() {
         assertEquals(listOf(14 to 17, 19 to 20), plagesHoraires(listOf(16, 14, 15, 19)))

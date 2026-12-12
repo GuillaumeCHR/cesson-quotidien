@@ -71,9 +71,15 @@ l'onglet Se déplacer ; cartes compactes ou détaillées ; cartes de l'accueil ;
 équipements, vos spectacles réservés) ; votre environnement (cartes, rappel de collecte et alertes). Tout se change
 ensuite dans Réglages ou avec le bouton de réglage de chaque onglet.
 
+## Prochaine version
+
+- **Météo du matin** : bonnet et gants seulement sous 7° au thermomètre le matin. En vigilance orange ou rouge, le
+  conseil Météo-France le plus utile (vent, pluie-inondation, orages, neige-verglas, grand froid), et plus de
+  coupe-vent en vigilance vent orange.
+
 ## Nouveautés de la 1.0.2
 
-- **Météo du matin**, « À prévoir » plus complet : bonnet et gants sous 7° le matin, coupe-vent par vent
+- **Météo du matin**, « À prévoir » plus complet : bonnet et gants dès 8° de ressenti le matin, coupe-vent par vent
   fort (imperméable s'il pleut), vêtements légers et protection du soleil (chapeau, crème solaire, lunettes, eau) en
   cas de canicule, et les deux tenues quand le matin est frais et l'après-midi chaud.
 
