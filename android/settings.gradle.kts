@@ -22,6 +22,8 @@ dependencyResolutionManagement {
 
 rootProject.name = "CessonAuQuotidien"
 include(":app")
+// Écrans partagés (Android et iOS).
+include(":shared")
 // Socle : modèle commun, manifest, cache hors connexion, thème, composants partagés.
 include(":core")
 // Domaine eau : niveau de la Vilaine et vigilance crues.

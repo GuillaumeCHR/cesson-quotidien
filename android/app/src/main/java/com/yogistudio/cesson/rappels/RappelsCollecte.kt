@@ -76,9 +76,7 @@ object RappelsCollecte {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(canal)
     }
 
-    fun notificationsAutorisees(context: Context): Boolean =
-        Build.VERSION.SDK_INT < 33 ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    fun notificationsAutorisees(context: Context): Boolean = com.yogistudio.cesson.ui.notificationsAutorisees(context)
 
     internal suspend fun envoyerSiBesoin(context: Context, d: DonneesCollecte, maintenant: Instant) {
         val app = context.applicationContext as CessonApp

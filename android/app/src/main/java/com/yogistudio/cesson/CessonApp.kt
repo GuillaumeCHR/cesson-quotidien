@@ -1,5 +1,6 @@
 package com.yogistudio.cesson
 
+import com.yogistudio.cesson.rappels.RappelsAndroid
 import android.app.Application
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.DossierFichiers
@@ -40,4 +41,12 @@ class CessonApp : Application() {
         com.yogistudio.cesson.pratique.EnvoiSignalement(com.yogistudio.cesson.pratique.clientSignalement(okHttp))
     }
     val star: ClientStar by lazy { ClientStar(client, cle = BuildConfig.STAR_CLE) }
+
+    /** Ce que les écrans partagés (module shared) utilisent. */
+    val services: ServicesCesson by lazy {
+        ServicesCesson(
+            depot, preferences, star, envoiSignalement, RappelsAndroid(this),
+            InfosApp(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, BuildConfig.DEBUG, BuildConfig.CONTACT, BuildConfig.DONNEES_URL),
+        )
+    }
 }

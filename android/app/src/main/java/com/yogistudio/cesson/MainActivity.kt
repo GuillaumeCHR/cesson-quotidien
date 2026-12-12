@@ -13,25 +13,11 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.lifecycleScope
 import com.yogistudio.cesson.core.signalement.ContexteSignalement
-import com.yogistudio.cesson.core.signalement.LocalSignaleur
 import com.yogistudio.cesson.core.signalement.Signaleur
-import com.yogistudio.cesson.core.ui.CessonTheme
-import com.yogistudio.cesson.core.preferences.AFFICHAGE_CLAIR
-import com.yogistudio.cesson.core.preferences.AFFICHAGE_SOMBRE
-import com.yogistudio.cesson.core.preferences.AFFICHAGE_TELEPHONE
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yogistudio.cesson.rappels.RappelsCollecte
-import com.yogistudio.cesson.ui.AppCesson
-import com.yogistudio.cesson.ui.intro.IntroCesson
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import com.yogistudio.cesson.ui.RacineCesson
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -62,29 +48,7 @@ class MainActivity : ComponentActivity() {
             // Données fraîches : le widget d'écran d'accueil en profite aussitôt.
             runCatching { WidgetCesson().updateAll(app) }
         }
-        setContent {
-            val affichage by app.preferences.affichage.collectAsStateWithLifecycle(AFFICHAGE_TELEPHONE)
-            val sombre = when (affichage) {
-                AFFICHAGE_CLAIR -> false
-                AFFICHAGE_SOMBRE -> true
-                else -> isSystemInDarkTheme()
-            }
-            CessonTheme(sombre) {
-                CompositionLocalProvider(LocalSignaleur provides Signaleur(::ouvrirMail)) {
-                    // L'intro se joue pendant que le cache et les données se chargent (lancés plus haut) ;
-                    // elle ne rejoue pas après une rotation de l'écran. Désactivée dans les Réglages, l'app s'ouvre
-                    // sur l'accueil ; le temps de lire ce réglage, la fenêtre garde le fond du démarrage.
-                    val intro by app.preferences.introDemarrage.collectAsStateWithLifecycle(null)
-                    var introVue by rememberSaveable { mutableStateOf(false) }
-                    // Ouverte sans intro, l'app ne la joue pas en cours de route si on la réactive dans les Réglages.
-                    LaunchedEffect(intro) { if (intro == false) introVue = true }
-                    when {
-                        introVue || intro == false -> AppCesson(app)
-                        intro == true -> IntroCesson(onFinished = { introVue = true })
-                    }
-                }
-            }
-        }
+        setContent { RacineCesson(app.services, Signaleur(::ouvrirMail)) }
     }
 
     /** Ouvre l'application mail avec un message pré-rempli. Rien ne part sans action de l'utilisateur. */

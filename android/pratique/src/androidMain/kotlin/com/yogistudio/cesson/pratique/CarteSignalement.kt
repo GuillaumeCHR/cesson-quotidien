@@ -74,22 +74,17 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.yogistudio.cesson.core.preferences.CoordonneesSignalement
 import kotlinx.coroutines.launch
 
-/**
- * Signaler un problème sur l'espace public : photo prise depuis l'app, lieu (position GPS ajoutée d'un geste), puis
- * envoi direct par le formulaire en ligne de la ville, rempli ici. Photo, lieu et coordonnées partent du téléphone
- * vers le site de la ville seulement, quand la personne appuie sur « Envoyer ». Pour ce qui relève de Rennes Métropole
- * (voirie, éclairage, eau, déchets), la carte renvoie vers son guichet.
- */
+/** Carte de signalement sur Android (voir la déclaration commune) : appareil photo, MediaStore, presse-papiers. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CarteSignalement(
+actual fun CarteSignalement(
     position: Coord?,
     rechercheEnCours: Boolean,
     onDemanderPosition: () -> Unit,
     envoi: EnvoiSignalement,
     coordonnees: CoordonneesSignalement?,
     retenirCoordonnees: suspend (CoordonneesSignalement?) -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier,
 ) {
     val context = LocalContext.current
     val compact = LocalCompact.current
