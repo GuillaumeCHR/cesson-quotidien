@@ -73,7 +73,7 @@ ensuite dans Réglages ou avec le bouton de réglage de chaque onglet.
 
 ## Nouveautés de la 1.0.2
 
-- **Météo du matin**, « À prévoir » plus complet : bonnet et gants dès 8° de ressenti le matin, coupe-vent par vent
+- **Météo du matin**, « À prévoir » plus complet : bonnet et gants sous 7° le matin, coupe-vent par vent
   fort (imperméable s'il pleut), vêtements légers et protection du soleil (chapeau, crème solaire, lunettes, eau) en
   cas de canicule, et les deux tenues quand le matin est frais et l'après-midi chaud.
 

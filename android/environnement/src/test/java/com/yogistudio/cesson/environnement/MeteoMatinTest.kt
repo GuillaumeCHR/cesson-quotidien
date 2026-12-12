@@ -58,7 +58,7 @@ class MeteoMatinTest {
         assertEquals("Aujourd'hui 9° → 15° · pluie de 14h à 17h et vers 19h", r.titre)
         assertEquals(
             "Ce matin 9° (ressenti 5°), jusqu'à 15° l'après-midi. Pluie de 14h à 17h et vers 19h, environ 3,5 mm. " +
-                "Vent jusqu'à 45 km/h. À prévoir : parapluie, manteau, bonnet et gants, coupe-vent imperméable.",
+                "Vent jusqu'à 45 km/h. À prévoir : parapluie, manteau, coupe-vent imperméable.",
             r.texte,
         )
     }
@@ -74,6 +74,15 @@ class MeteoMatinTest {
         val r = resumeMatin(meteo(temp = { if (it < 11) 0.0 else 3.0 }, ressenti = { -3.0 }, pluie = { if (it == 8) 0.4 else 0.0 }), null, septHeures)!!
         assertTrue(r.texte, r.texte.contains("Risque de verglas."))
         assertTrue(r.texte, r.texte.contains("À prévoir : parapluie, manteau, bonnet et gants."))
+    }
+
+    @Test
+    fun bonnetSeulementSousSeptDegres() {
+        // Matin du 12/12 : 8,5° au thermomètre, 7° ressentis, 10° l'après-midi : le manteau suffit.
+        val doux = resumeMatin(meteo(temp = { if (it < 12) 8.5 else 10.0 }, ressenti = { 6.8 }), null, septHeures)!!
+        assertTrue(doux.texte, doux.texte.endsWith("À prévoir : manteau."))
+        val froid = resumeMatin(meteo(temp = { if (it < 12) 6.0 else 10.0 }), null, septHeures)!!
+        assertTrue(froid.texte, froid.texte.endsWith("À prévoir : manteau, bonnet et gants."))
     }
 
     @Test
