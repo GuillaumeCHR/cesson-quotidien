@@ -65,6 +65,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -130,6 +131,7 @@ fun EcranTuiles(
     val cfg = config ?: return
     val visibles = cartesVisibles(onglet, cfg)
     val premiereTuile = remember { mutableIntStateOf(0) }
+    val hauteurRaccourcis = remember { mutableIntStateOf(0) }
 
     // Actualisation « tirer vers le bas » : elle ne lit souvent que le manifest et dure une fraction de seconde. On garde
     // l'indicateur au moins 0,7 s et on dit toujours ce qui s'est passé, sinon le geste semble ne rien faire.
@@ -160,7 +162,10 @@ fun EcranTuiles(
             var rang = 0
             if (visibles.size >= 2) {
                 stickyHeader("raccourcis") {
-                    Raccourcis(visibles) { i -> portee.launch { liste.animateScrollToItem(premiereTuile.intValue + i) } }
+                    // La barre reste collée en haut : on arrête la carte juste dessous, sinon son titre passe sous les puces.
+                    Raccourcis(visibles, Modifier.onSizeChanged { hauteurRaccourcis.intValue = it.height }) { i ->
+                        portee.launch { liste.animateScrollToItem(premiereTuile.intValue + i, -hauteurRaccourcis.intValue) }
+                    }
                 }
                 rang++
             } else {
@@ -234,8 +239,8 @@ fun EcranTuiles(
  * en haut pendant le défilement.
  */
 @Composable
-private fun Raccourcis(tuiles: List<Tuile>, onChoisir: (Int) -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth()) {
+private fun Raccourcis(tuiles: List<Tuile>, modifier: Modifier = Modifier, onChoisir: (Int) -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.background, modifier = modifier.fillMaxWidth()) {
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(vertical = 8.dp),
