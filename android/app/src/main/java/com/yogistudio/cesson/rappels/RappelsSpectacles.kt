@@ -22,9 +22,10 @@ import com.yogistudio.cesson.MainActivity
 import com.yogistudio.cesson.R
 import com.yogistudio.cesson.actus.Echeance
 import com.yogistudio.cesson.actus.PREFIXE_FAVORI_MATCH
-import com.yogistudio.cesson.actus.PREFIXE_FAVORI_SEANCE
 import com.yogistudio.cesson.actus.cinema
 import com.yogistudio.cesson.actus.debutSeanceFavorite
+import com.yogistudio.cesson.actus.estFavoriDate
+import com.yogistudio.cesson.actus.mediatheque
 import com.yogistudio.cesson.actus.echeancesFavoris
 import com.yogistudio.cesson.actus.prochainRappelUneHeureAvant
 import com.yogistudio.cesson.actus.rappelsUneHeureAvant
@@ -43,7 +44,7 @@ import java.util.concurrent.TimeUnit
  * Rappels des favoris, un seul réglage (Réglages → Notifications → Mes favoris) :
  * - spectacles de la saison culturelle : la veille à 18h, 1 h avant, et dès que la Ville l'annonce annulé ou reporté ;
  * - matchs de handball (préfixe « handball: ») : la veille à 18h et 1 h avant ;
- * - séances du cinéma (préfixe « cinema: ») : 1 h avant.
+ * - séances du cinéma (préfixe « cinema: ») et animations de la médiathèque (« mediatheque: ») : 1 h avant.
  * Contrôles à 9h, 13h et 18h, plus un réveil 1 h avant chaque favori (à quelques minutes près : WorkManager), sur le
  * téléphone.
  */
@@ -64,7 +65,8 @@ object RappelsSpectacles {
 
     fun creerCanal(context: Context) {
         val canal = NotificationChannel(CANAL, "Favoris : spectacles, matchs et séances", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "La veille et 1 h avant un spectacle ou un match mis en favori, 1 h avant une séance de cinéma, " +
+            description = "La veille et 1 h avant un spectacle ou un match mis en favori, 1 h avant une séance de cinéma ou une animation de " +
+                "la médiathèque, " +
                 "et si un spectacle est annulé ou reporté."
         }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(canal)
@@ -75,6 +77,7 @@ object RappelsSpectacles {
         agenda = (app.depot.agenda().first() as? EtatModule.Disponible)?.fichier?.donnees,
         handball = (app.depot.handball().first() as? EtatModule.Disponible)?.fichier?.donnees,
         cinema = (app.depot.cinema().first() as? EtatModule.Disponible)?.fichier?.donnees,
+        mediatheque = (app.depot.mediatheque().first() as? EtatModule.Disponible)?.fichier?.donnees,
     )
 
     suspend fun planifier(context: Context, maintenant: Instant = Clock.System.now()) {
@@ -108,7 +111,7 @@ object RappelsSpectacles {
         val actifs = p.rappelsFavorisActifs.first()
         val rappels = mutableListOf<RappelSpectacle>()
         val matchs = favoris.filter { it.startsWith(PREFIXE_FAVORI_MATCH) }.toSet()
-        val seances = favoris.filter { it.startsWith(PREFIXE_FAVORI_SEANCE) }.toSet()
+        val seances = favoris.filter(::estFavoriDate).toSet()  // cinéma et médiathèque
         val spectacles = favoris - matchs - seances
         // Favoris passés ou retirés de leur source : on les oublie (seulement avec une source à jour).
         var gardes = favoris - seances.filter { debutSeanceFavorite(it)?.isBefore(maintenant) != false }.toSet()

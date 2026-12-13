@@ -12,8 +12,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.LocalLibrary
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,13 +42,15 @@ private val TAILLE_VIGNETTE_COMPACTE = 48.dp
 /**
  * Animations de la médiathèque du Pont des Arts (ateliers, lectures, heures du conte), publiées sur Billetweb : la
  * vignette, la prochaine séance, le titre et, en détaillé, la présentation et les séances suivantes. Le bouton
- * Réserver ouvre sa page Billetweb.
+ * Réserver ouvre sa page Billetweb. L'étoile met la prochaine séance en favori : rappel 1 h avant.
  */
 @Composable
 fun CarteMediatheque(
     etat: EtatModule<DonneesMediatheque>,
     modifier: Modifier = Modifier,
     image: suspend (String) -> ByteArray? = { null },
+    favoris: Set<String> = emptySet(),
+    basculerFavori: (String) -> Unit = {},
 ) {
     val maintenant = rememberMaintenant()
     val uri = LocalUriHandler.current
@@ -82,7 +87,13 @@ fun CarteMediatheque(
                             }
                         }
                     }
-                    Spacer(Modifier.width(8.dp))
+                    val cle = cleFavoriAnimation(a, a.seances.first())
+                    val favori = cle in favoris
+                    IconToggleButton(checked = favori, onCheckedChange = { basculerFavori(cle) }) {
+                        Icon(if (favori) Icons.Rounded.Star else Icons.Rounded.StarOutline,
+                            contentDescription = if (favori) "Retirer des favoris" else "Mettre en favori : rappel 1 h avant",
+                            tint = if (favori) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     FilledTonalButton(onClick = { ouvrir(a.lien) }, contentPadding = PaddingValues(horizontal = 12.dp)) {
                         Text("Réserver")
                     }

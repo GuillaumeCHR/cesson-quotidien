@@ -168,7 +168,7 @@ fun EcranReglages(app: ServicesCesson) {
 
 /**
  * Les notifications de l'app, calculées sur le téléphone : météo du matin, rappel de collecte la veille, vigilance météo, trains
- * favoris, favoris (spectacles, matchs de handball, séances de cinéma), qualité de l'air, pollens et épisodes de pollution. L'alerte de passage du bus n'est pas ici : elle s'arme ligne par ligne sur la carte « Mon trajet réseau Star ».
+ * favoris, favoris (spectacles, matchs de handball, séances de cinéma, animations de la médiathèque), qualité de l'air, pollens et épisodes de pollution. L'alerte de passage du bus n'est pas ici : elle s'arme ligne par ligne sur la carte « Mon trajet réseau Star ».
  */
 @Composable
 private fun CarteNotifications(app: ServicesCesson) {

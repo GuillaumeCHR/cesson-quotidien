@@ -6,8 +6,8 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 import com.yogistudio.cesson.core.ui.FuseauCesson
 
-// Favoris : spectacles de la saison culturelle, matchs de handball (« handball:… ») et séances du cinéma
-// (« cinema:… »), dans une seule liste sur le téléphone. Chacun a un rappel 1 h avant son début ; spectacles et matchs
+// Favoris : spectacles de la saison culturelle, matchs de handball (« handball:… »), séances du cinéma
+// (« cinema:… ») et animations de la médiathèque (« mediatheque:… »), dans une seule liste sur le téléphone. Chacun a un rappel 1 h avant son début ; spectacles et matchs
 // ont aussi le rappel de la veille à 18h (Agenda.kt, Handball.kt).
 
 /** Rappel des favoris, avant leur début. */
@@ -20,9 +20,19 @@ const val PREFIXE_FAVORI_SEANCE = "cinema:"
 fun cleFavoriSeance(film: Film, s: Seance): String =
     PREFIXE_FAVORI_SEANCE + s.debut.epochSecond + "@" + film.titre.replace("|", " ")
 
-/** Heure de la séance d'une clé de favori, ou null si la clé n'en est pas une. */
+/** Les séances d'animation de la médiathèque favorites, même liste, avec ce préfixe. */
+const val PREFIXE_FAVORI_ANIMATION = "mediatheque:"
+
+/** « mediatheque:1765051200@Heure du conte » : l'heure de la séance, puis l'animation. */
+fun cleFavoriAnimation(a: Animation, s: SeanceAnimation): String =
+    PREFIXE_FAVORI_ANIMATION + s.debut.epochSecond + "@" + a.titre.replace("|", " ")
+
+/** Favoris datés par leur clé (séance de cinéma, séance d'animation) : on les oublie une fois commencés. */
+fun estFavoriDate(cle: String): Boolean = cle.startsWith(PREFIXE_FAVORI_SEANCE) || cle.startsWith(PREFIXE_FAVORI_ANIMATION)
+
+/** Heure de la séance (cinéma ou médiathèque) d'une clé de favori, ou null si la clé n'en est pas une. */
 fun debutSeanceFavorite(cle: String): Instant? =
-    cle.takeIf { it.startsWith(PREFIXE_FAVORI_SEANCE) }?.removePrefix(PREFIXE_FAVORI_SEANCE)?.substringBefore("@")
+    cle.takeIf(::estFavoriDate)?.substringAfter(":")?.substringBefore("@")
         ?.toLongOrNull()?.let(Instant::ofEpochSecond)
 
 private val HEURE_SPECTACLE = Regex("""^(\d{1,2})h(\d{2})?""")
@@ -42,12 +52,14 @@ data class Echeance(val id: String, val debut: Instant, val titre: String, val t
 
 private fun heure(i: Instant) = i.atZone(FuseauCesson).let { "${it.hour}h${deuxChiffres(it.minute)}" }
 
-/** Favoris à venir qui ont une heure de début connue : spectacles (pas annulés), matchs (horaire confirmé), séances. */
+/** Favoris à venir qui ont une heure de début connue : spectacles (pas annulés), matchs (horaire confirmé), séances de
+ * cinéma et d'animation. */
 fun echeancesFavoris(
     favoris: Set<String>,
     agenda: DonneesAgenda? = null,
     handball: DonneesHandball? = null,
     cinema: DonneesCinema? = null,
+    mediatheque: DonneesMediatheque? = null,
 ): List<Echeance> = buildList {
     agenda?.evenements?.filter { it.id in favoris && it.statut == null }?.forEach { e ->
         val debut = debutSpectacle(e) ?: return@forEach
@@ -63,6 +75,12 @@ fun echeancesFavoris(
         f.seances.filter { cleFavoriSeance(f, it) in favoris }.forEach { s ->
             add(Echeance(cleFavoriSeance(f, s), s.debut, "À ${heure(s.debut)} : ${f.titre}",
                 "${cinema.salle}${s.version?.let { ", en $it" }.orEmpty()}. Bonne séance !"))
+        }
+    }
+    mediatheque?.animations?.forEach { a ->
+        a.seances.filter { cleFavoriAnimation(a, it) in favoris }.forEach { s ->
+            add(Echeance(cleFavoriAnimation(a, s), s.debut, "À ${heure(s.debut)} : ${a.titre}",
+                "Médiathèque du Pont des Arts. Bonne animation !"))
         }
     }
 }
