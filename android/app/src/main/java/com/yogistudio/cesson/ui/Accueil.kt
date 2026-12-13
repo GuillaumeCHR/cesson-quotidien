@@ -263,7 +263,11 @@ private val HANDBALL = Tuile("handball", "Handball à la Glaz Arena", Icons.Roun
 }
 private val MEDIATHEQUE = Tuile("mediatheque", "Animations de la médiathèque", Icons.Rounded.LocalLibrary) { app ->
     val etat by remember(app) { app.depot.mediatheque() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    CarteMediatheque(etat, image = { app.depot.image(it) })
+    val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle(emptySet())
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val portee = androidx.compose.runtime.rememberCoroutineScope()
+    CarteMediatheque(etat, image = { app.depot.image(it) }, favoris = favoris,
+        basculerFavori = { id -> portee.launch { com.yogistudio.cesson.rappels.RappelsSpectacles.basculer(context, id) } })
 }
 private val ASSOCIATIONS = Tuile("associations", "Associations", Icons.Rounded.Groups) { app ->
     val etat by remember(app) { app.depot.associations() }.collectAsStateWithLifecycle(EtatModule.Absent)

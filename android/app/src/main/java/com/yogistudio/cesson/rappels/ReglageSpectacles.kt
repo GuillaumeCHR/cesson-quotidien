@@ -10,7 +10,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Notifications des favoris, en un seul réglage : spectacles et matchs (la veille à 18h et 1 h avant, annulation d'un
- * spectacle), séances de cinéma (1 h avant). Les éteindre garde les étoiles.
+ * spectacle), séances de cinéma et animations de la médiathèque (1 h avant). Les éteindre garde les étoiles.
  */
 @Composable
 fun ReglageRappelsFavoris(app: CessonApp) {
@@ -20,7 +20,7 @@ fun ReglageRappelsFavoris(app: CessonApp) {
     InterrupteurNotification(
         "Me prévenir pour mes favoris",
         "Spectacles et matchs de handball étoilés : la veille à 18h et 1 h avant, et si la Ville annule ou reporte un " +
-            "spectacle. Séances de cinéma étoilées : 1 h avant. Éteint, les étoiles restent.",
+            "spectacle. Séances de cinéma et animations de la médiathèque étoilées : 1 h avant. Éteint, les étoiles restent.",
         actif,
     ) { valeur ->
         portee.launch {

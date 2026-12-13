@@ -32,6 +32,18 @@ class FavorisTest {
         assertNull(debutSeanceFavorite("openagenda:1"))
     }
 
+    @Test fun animationsDeLaMediatheque() {
+        val conte = Animation("bw:1", "Heure du conte", seances = listOf(SeanceAnimation(a(21, 10, 30)), SeanceAnimation(a(28, 10, 30))),
+            lien = "https://x")
+        val cle = cleFavoriAnimation(conte, conte.seances[0])
+        assertTrue(cle.startsWith(PREFIXE_FAVORI_ANIMATION) && "|" !in cle)
+        assertEquals(a(21, 10, 30), debutSeanceFavorite(cle))
+        val e = echeancesFavoris(setOf(cle), mediatheque = DonneesMediatheque(listOf(conte))).single()
+        assertEquals(a(21, 10, 30), e.debut)
+        assertEquals("À 10h30 : Heure du conte", e.titre)
+        assertEquals(1, rappelsUneHeureAvant(listOf(e), a(21, 9, 45), emptySet()).size)
+    }
+
     @Test fun uneHeureAvant() {
         val seance = cleFavoriSeance(film, film.seances[0])
         val e = echeancesFavoris(setOf(suzane.id, seance), agenda = agenda, cinema = cinema)

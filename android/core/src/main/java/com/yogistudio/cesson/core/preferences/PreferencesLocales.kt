@@ -296,7 +296,7 @@ class PreferencesLocales(private val context: Context) {
         context.preferencesCesson.edit { it[cleRappelsFavorisActifs] = actif }
     }
 
-    /** Spectacles, matchs (« handball:… ») et séances de cinéma (« cinema:… ») mis en favori. */
+    /** Spectacles, matchs (« handball:… »), séances de cinéma (« cinema:… ») et animations (« mediatheque:… ») en favori. */
     val spectaclesFavoris: Flow<Set<String>> = context.preferencesCesson.data.map { it[cleSpectaclesFavoris] ?: emptySet() }
 
     suspend fun basculerSpectacleFavori(id: String) {
