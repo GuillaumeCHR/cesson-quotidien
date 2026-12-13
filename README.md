@@ -3,7 +3,7 @@
 Cesson'App (« Cesson au quotidien ») : app Android libre et non officielle (Yogi Studio) qui regroupe l'information
 pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucune publicité, aucune donnée collectée.
 
-- **Android** : APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (1.0.5, 13 décembre 2026).
+- **Android** : APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (1.0.6, 13 décembre 2026).
 - **iPhone et ordinateur** : [version web](https://guillaumechr.github.io/cesson-quotidien/), installable, avec les
   mêmes onglets, sans les notifications ni le widget.
 - Architecture : voir « Cesson au quotidien — Document d'architecture.md ».
@@ -70,6 +70,15 @@ Au premier lancement (et depuis le menu) : vos déplacements (voiture, bus et m�
 l'onglet Se déplacer ; cartes compactes ou détaillées ; cartes de l'accueil ; vos sorties (cartes de Sortir, vos
 équipements, vos spectacles réservés) ; votre environnement (cartes, rappel de collecte et alertes). Tout se change
 ensuite dans Réglages ou avec le bouton de réglage de chaque onglet.
+
+## Nouveautés de la 1.0.6
+
+- **Onglet Environnement et santé** : carte « Maladies virales » (grippe et Covid-19 aux urgences d'Ille-et-Vilaine
+  et dans les eaux usées de Rennes, Santé publique France), avec une alerte facultative par maladie.
+- **Délibérations du conseil municipal** dans Pratique (Mégalis Bretagne).
+- **Cartes détaillées plus courtes** : contenu résumé, « Tout voir » ouvre la carte entière en plein écran.
+- **Favoris** : les animations de la médiathèque, avec un rappel 1 h avant.
+- Pratique : fin du défilement sans fin vers le haut.
 
 ## Nouveautés de la 1.0.5
 
