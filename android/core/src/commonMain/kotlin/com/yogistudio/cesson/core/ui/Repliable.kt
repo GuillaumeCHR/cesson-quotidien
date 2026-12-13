@@ -46,9 +46,11 @@ fun ContenuRepliable(
     contenu: @Composable () -> Unit,
 ) {
     var etendu by rememberSaveable { mutableStateOf(false) }
-    var hauteurTotale by remember { mutableIntStateOf(0) }
+    // Gardée au défilement (état sauvegardé de la liste) : une carte qui revient à l'écran sait d'emblée qu'elle se replie.
+    var hauteurTotale by rememberSaveable { mutableIntStateOf(0) }
     val maxPx = with(LocalDensity.current) { hauteurMax.roundToPx() }
-    val depasse = hauteurTotale > maxPx + with(LocalDensity.current) { 48.dp.roundToPx() } // pas pour quelques lignes
+    val seuil = maxPx + with(LocalDensity.current) { 48.dp.roundToPx() } // pas pour quelques lignes
+    val depasse = hauteurTotale > seuil
     val cible = if (depasse && !etendu) maxPx else Int.MAX_VALUE
     val limite by animateIntAsState(if (cible == Int.MAX_VALUE) hauteurTotale.coerceAtLeast(maxPx) else cible,
         tween(260), label = "repli")
@@ -57,7 +59,9 @@ fun ContenuRepliable(
             Layout(contenu) { mesurables, c ->
                 val p = mesurables.first().measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity))
                 if (p.height != hauteurTotale) hauteurTotale = p.height
-                val h = if (depasse) minOf(p.height, limite) else p.height
+                // Décidé sur la mesure de cette image, pas sur l'état : sinon la carte s'affiche dépliée une image, et
+                // une carte qui entre par le haut de la liste la fait sauter (défilement sans fin vers le haut).
+                val h = if (p.height > seuil) minOf(p.height, limite) else p.height
                 layout(p.width, h) { p.place(0, 0) }
             }
             if (depasse && !etendu) {

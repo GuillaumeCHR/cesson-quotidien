@@ -168,8 +168,9 @@ actual fun CarteSignalement(
         }
     }
 
-    // Compact : le formulaire se replie avec « Étendre », comme les autres cartes longues.
-    CarteDonnee("Signaler un problème", Icons.Rounded.ReportProblem, modifier, repliable = compact) {
+    // Compact : le formulaire se replie avec « Étendre », plus court que les autres cartes longues (la photo seulement).
+    CarteDonnee("Signaler un problème", Icons.Rounded.ReportProblem, modifier, repliable = compact,
+        hauteurRepliee = HAUTEUR_REPLIEE_SIGNALEMENT) {
         val envoye = resultat as? ResultatEnvoi.Envoye
         if (envoye != null) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -304,6 +305,8 @@ actual fun CarteSignalement(
         }
     }
 }
+
+private val HAUTEUR_REPLIEE_SIGNALEMENT = 120.dp
 
 private fun courrielValide(c: String) = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$").matches(c.trim())
 
