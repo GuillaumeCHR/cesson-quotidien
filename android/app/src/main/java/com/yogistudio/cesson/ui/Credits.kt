@@ -95,6 +95,14 @@ private val CREDITS = listOf(
     Bloc("Élections", "Service-Public.fr (Direction de l'information légale et administrative)",
         "Calendrier des élections et dates limites d'inscription sur les listes électorales, tirés des fiches " +
             "de Service-Public.fr, sous Licence Ouverte."),
+    Bloc("Maladies virales", "Santé publique France, portail Odissé",
+        "Grippe et Covid-19 : « Grippe : Passages aux urgences et Actes SOS Médecins (Département) » et « COVID-19 : " +
+            "Passages aux urgences et Actes SOS Médecins (Département) » (réseau OSCOUR®), « SUM'eau : Surveillance du " +
+            "COVID-19 dans les eaux usées » (station de Rennes), sous Licence Ouverte 2.0. Information à titre " +
+            "indicatif : pour toute question de santé, consultez un professionnel."),
+    Bloc("Délibérations du conseil municipal", "Mégalis Bretagne, via data.gouv.fr",
+        "« Délibérations des organismes adhérents de Mégalis Bretagne », sous Licence Ouverte 2.0. L'app ne montre " +
+            "que l'objet et le lien vers le PDF officiel ; le nom des particuliers est masqué."),
     Bloc("Qualité de l'air et pollens", "Source : Atmo France / AASQA",
         "Qualité de l'air, pollens et épisodes de pollution mesurés et prévus par Air Breizh, l'observatoire de l'air en Bretagne, " +
             "sous licence ODbL. Ils surveillent l'air de Cesson ; nous, on se contente de vous le dire."),
@@ -133,7 +141,7 @@ private val CREDITS = listOf(
 private val REMERCIEMENTS = listOf(
     "Aux bénévoles d'OpenStreetMap, qui ont dessiné Cesson-Sévigné bien avant nous.",
     "Aux services de la Ville et de Rennes Métropole, qui publient horaires, calendriers et données ouvertes.",
-    "À STAR, à la SNCF, à Hub'Eau, à l'ARS Bretagne, à Vigicrues, à Météo-France, à Open-Meteo, à Air Breizh, à acceslibre, à TMDB et à Wikidata, dont les " +
+    "À STAR, à la SNCF, à Hub'Eau, à l'ARS Bretagne, à Santé publique France, à Mégalis Bretagne, à Vigicrues, à Météo-France, à Open-Meteo, à Air Breizh, à acceslibre, à TMDB et à Wikidata, dont les " +
         "données ouvertes font tout le travail.",
     "À celles et ceux qui sortent leur bac la veille au soir.",
 )
@@ -210,7 +218,7 @@ private fun LigneTerminal(libelle: String, valeur: String) {
 @Composable
 private fun Statistiques() {
     val lignes = listOf(
-        "Sources de données publiques" to "31",  // fournisseurs du manifeste (SNCF une fois) + TMDB et Wikidata
+        "Sources de données publiques" to "33",  // sources des collecteurs (SNCF une fois) + TMDB et Wikidata ; 13/12 : + Santé publique France, Mégalis
         "Serveurs Cesson'App" to "un Raspberry Pi, qui ne publie que des données publiques",
     )
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {

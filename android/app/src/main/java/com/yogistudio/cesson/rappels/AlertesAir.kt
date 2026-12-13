@@ -31,13 +31,16 @@ import com.yogistudio.cesson.environnement.notificationsQualiteAir
 import com.yogistudio.cesson.environnement.qualiteAir
 import com.yogistudio.cesson.environnement.pollens
 import com.yogistudio.cesson.environnement.prochainControleAir
+import com.yogistudio.cesson.environnement.NiveauEpidemie
+import com.yogistudio.cesson.environnement.epidemies
+import com.yogistudio.cesson.environnement.notificationsEpidemies
 import kotlinx.coroutines.flow.first
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 
 /**
- * Alertes qualité de l'air, pollens, épisodes de pollution et vigilance météo, décidées sur le téléphone (voir environnement/NotificationsAir.kt) :
+ * Alertes qualité de l'air, pollens, épisodes de pollution, vigilance météo et maladies virales (grippe, Covid-19), décidées sur le téléphone (voir environnement/NotificationsAir.kt) :
  * aucun serveur de notification, aucun identifiant d'appareil. WorkManager réveille l'app aux heures de contrôle
  * (7h30, 11h30, 16h30, 18h30, et chaque heure de 7h35 à 22h35 si l'alerte de vigilance est active, à quelques
  * minutes près) ; chaque passage planifie le suivant.
@@ -46,13 +49,14 @@ object AlertesAir {
     private const val TRAVAIL = "alertes_air"
     const val CANAL = "air"
     const val CANAL_VIGILANCE = "vigilance_meteo"
+    const val CANAL_MALADIES = "maladies_virales"
 
     suspend fun planifier(context: Context) {
         val app = context.applicationContext as CessonApp
         val wm = WorkManager.getInstance(context)
         val p = app.preferences
         if (!p.alerteQualiteAirActive.first() && !p.alertePollensActive.first() && !p.alerteEpisodesActive.first() &&
-            !p.alerteVigilanceActive.first()
+            !p.alerteVigilanceActive.first() && p.alertesMaladiesVirales.first().isEmpty()
         ) {
             wm.cancelUniqueWork(TRAVAIL)
             return
@@ -73,7 +77,10 @@ object AlertesAir {
         val vigilance = NotificationChannel(CANAL_VIGILANCE, "Vigilance météo", NotificationManager.IMPORTANCE_HIGH).apply {
             description = "Vigilance jaune, orange ou rouge de Météo-France en Ille-et-Vilaine, aujourd'hui ou demain."
         }
-        context.getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(canal, vigilance))
+        val maladies = NotificationChannel(CANAL_MALADIES, "Maladies virales", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = "Grippe et Covid-19 : circulation forte en Ille-et-Vilaine, au plus une fois par semaine."
+        }
+        context.getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(canal, vigilance, maladies))
     }
 
     /** Vérifie tout de suite, avec les données en cache (à l'activation d'une alerte, par exemple). */
@@ -105,18 +112,37 @@ object AlertesAir {
                 }
             }
         }
+        // Maladies virales (grippe, Covid-19) : données hebdomadaires, contrôlées aux mêmes heures ; état à part.
+        val maladies = p.alertesMaladiesVirales.first()
+        var etatMaladies: Set<String>? = null
+        if (maladies.isNotEmpty() && RappelsCollecte.notificationsAutorisees(context)) {
+            (app.depot.epidemies().first() as? EtatModule.Disponible)?.takeIf { !it.fraicheur.estPerimee(maintenant) }?.let {
+                val seuil = runCatching { NiveauEpidemie.valueOf(p.seuilMaladiesVirales.first()) }.getOrDefault(NiveauEpidemie.TRES_ELEVE)
+                val decision = notificationsEpidemies(it.fichier.donnees, maladies, seuil, p.etatMaladiesVirales.first())
+                decision.notifications.forEach { n -> envoyer(context, n) }
+                etatMaladies = decision.etat
+            }
+        }
+        etatMaladies?.let { p.enregistrerEtatMaladiesVirales(it) }
         if (aEnvoyer.isEmpty() || !RappelsCollecte.notificationsAutorisees(context)) return
         val envoyees = aEnvoyer.filter { envoyer(context, it) }.map { it.cle }
         p.enregistrerAlertesAirEnvoyees(clesAirAGarder(deja + envoyees, aujourdhui))
     }
 
     private fun envoyer(context: Context, n: NotificationAir): Boolean {
+        val maladie = n.cle.startsWith("epidemie:")
+        // Une alerte maladie virale ouvre l'onglet « Env. / Santé », où se trouve la carte et son détail.
+        val intention = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if (maladie) intention.putExtra(MainActivity.EXTRA_ONGLET, MainActivity.ONGLET_ENVIRONNEMENT)
         val ouvrir = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            context, if (maladie) 7 else 0, intention, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val vigilance = n.cle.startsWith("vigilance:")
-        val notification = NotificationCompat.Builder(context, if (vigilance) CANAL_VIGILANCE else CANAL)
+        val notification = NotificationCompat.Builder(context, when {
+            vigilance -> CANAL_VIGILANCE
+            maladie -> CANAL_MALADIES
+            else -> CANAL
+        })
             .setSmallIcon(R.drawable.ic_notif_air)
             .setContentTitle(n.titre)
             .setContentText(n.texte)

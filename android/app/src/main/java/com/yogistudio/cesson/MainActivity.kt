@@ -33,9 +33,24 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        /** Onglet à ouvrir, depuis une notification (alerte maladies virales). */
+        const val EXTRA_ONGLET = "onglet"
+        const val ONGLET_ENVIRONNEMENT = "environnement"
+    }
+
+    /** Onglet demandé par la dernière notification touchée, consommé par AppCesson. */
+    private var ongletDemande by mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(EXTRA_ONGLET)?.let { ongletDemande = it }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) ongletDemande = intent.getStringExtra(EXTRA_ONGLET)
         val app = application as CessonApp
         lifecycleScope.launch {
             app.depot.chargerCache()
@@ -77,7 +92,7 @@ class MainActivity : ComponentActivity() {
                     // Ouverte sans intro, l'app ne la joue pas en cours de route si on la réactive dans les Réglages.
                     LaunchedEffect(intro) { if (intro == false) introVue = true }
                     when {
-                        introVue || intro == false -> AppCesson(app)
+                        introVue || intro == false -> AppCesson(app, ongletDemande) { ongletDemande = null }
                         intro == true -> IntroCesson(onFinished = { introVue = true })
                     }
                 }

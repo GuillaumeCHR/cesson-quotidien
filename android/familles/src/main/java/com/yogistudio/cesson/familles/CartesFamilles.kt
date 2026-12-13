@@ -26,7 +26,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.EtatModule
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.TextButton
 import com.yogistudio.cesson.core.ui.CarteDonnee
+import com.yogistudio.cesson.core.ui.LocalPleinEcran
 import com.yogistudio.cesson.core.ui.LocalCompact
 import java.time.temporal.ChronoUnit
 import com.yogistudio.cesson.core.ui.FuseauCesson
@@ -109,14 +113,22 @@ fun CartePortailFamilles(modifier: Modifier = Modifier) {
     CarteDonnee("Portail familles", Icons.Rounded.FamilyRestroom, modifier) {
         val compact = LocalCompact.current  // compact : le bouton du portail seulement
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (!compact) Text("Inscriptions à la cantine, au périscolaire et à l'accueil de loisirs, réservations et factures : " +
-                "tout se fait sur le portail de la ville, avec votre compte.", style = MaterialTheme.typography.bodyMedium)
+            if (!compact) Text("Cantine, périscolaire, accueil de loisirs : inscriptions, réservations et factures, avec votre compte.",
+                style = MaterialTheme.typography.bodyMedium)
             Button(onClick = { ouvrir(URL_PORTAIL_FAMILLES) }) {
                 Text("Ouvrir le portail familles")
                 Spacer(Modifier.width(6.dp))
                 Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
             }
-            if (!compact) LIENS_FAMILLES.forEach { (nom, lien) ->
+            // Carte détaillée : les pages utiles en une rangée de liens courts ; la liste complète en écran plein.
+            if (!compact && !LocalPleinEcran.current) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                LIENS_FAMILLES.forEach { (nom, lien) ->
+                    TextButton(onClick = { ouvrir(lien) }, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                        Text(nom.substringBefore(" (").substringBefore(" et "))
+                    }
+                }
+            }
+            if (LocalPleinEcran.current) LIENS_FAMILLES.forEach { (nom, lien) ->
                 Row(
                     Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Ouvrir") { ouvrir(lien) }
                         .padding(vertical = 8.dp),

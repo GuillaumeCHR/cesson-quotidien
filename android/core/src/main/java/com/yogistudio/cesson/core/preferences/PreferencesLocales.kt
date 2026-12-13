@@ -56,6 +56,9 @@ class PreferencesLocales(private val context: Context) {
     private val cleSeuilVigilance = stringPreferencesKey("alerte_vigilance_seuil")
     private val cleAlerteQualiteAir = booleanPreferencesKey("alerte_qualite_air")
     private val cleSeuilQualiteAir = intPreferencesKey("alerte_qualite_air_seuil")
+    private val cleMaladiesVirales = stringSetPreferencesKey("alerte_maladies_virales")
+    private val cleSeuilMaladiesVirales = stringPreferencesKey("alerte_maladies_virales_seuil")
+    private val cleEtatMaladiesVirales = stringSetPreferencesKey("alerte_maladies_virales_etat")
     private val cleTrainsFavoris = stringPreferencesKey("trains_favoris")
     private val cleAlertesTrainsEnvoyees = stringSetPreferencesKey("alertes_trains_envoyees")
     private val cleSpectaclesFavoris = stringSetPreferencesKey("spectacles_favoris")
@@ -269,6 +272,32 @@ class PreferencesLocales(private val context: Context) {
         context.preferencesCesson.edit { it[cleSeuilQualiteAir] = seuil }
     }
 
+    /**
+     * Maladies virales suivies en notification (« grippe », « covid ») : aucune tant que l'utilisateur n'en a pas
+     * choisi. Le seuil est un nom de NiveauEpidemie (module environnement) : « TRES_ELEVE » par défaut.
+     */
+    val alertesMaladiesVirales: Flow<Set<String>> = context.preferencesCesson.data.map { it[cleMaladiesVirales] ?: emptySet() }
+
+    suspend fun suivreMaladieVirale(id: String, suivie: Boolean) {
+        context.preferencesCesson.edit {
+            val actuelles = it[cleMaladiesVirales] ?: emptySet()
+            it[cleMaladiesVirales] = if (suivie) actuelles + id else actuelles - id
+        }
+    }
+
+    val seuilMaladiesVirales: Flow<String> = context.preferencesCesson.data.map { it[cleSeuilMaladiesVirales] ?: SEUIL_MALADIES_VIRALES_DEFAUT }
+
+    suspend fun enregistrerSeuilMaladiesVirales(seuil: String) {
+        context.preferencesCesson.edit { it[cleSeuilMaladiesVirales] = seuil }
+    }
+
+    /** État des alertes maladies virales (« envoye:grippe:2026-S49 », « au-dessus:grippe ») : une par semaine au plus. */
+    val etatMaladiesVirales: Flow<Set<String>> = context.preferencesCesson.data.map { it[cleEtatMaladiesVirales] ?: emptySet() }
+
+    suspend fun enregistrerEtatMaladiesVirales(etat: Set<String>) {
+        context.preferencesCesson.edit { it[cleEtatMaladiesVirales] = etat }
+    }
+
     /** Trains favoris (liste JSON de TrainFavori, module transport) : prévenir d'un retard ou d'une suppression. */
     val trainsFavoris: Flow<String?> = context.preferencesCesson.data.map { it[cleTrainsFavoris] }
 
@@ -361,6 +390,7 @@ const val SEUIL_POLLENS_DEFAUT = 4
 
 /** Par défaut, on prévient dès un indice ATMO « dégradé ». */
 const val SEUIL_QUALITE_AIR_DEFAUT = 3
+const val SEUIL_MALADIES_VIRALES_DEFAUT = "TRES_ELEVE"
 
 /** Par défaut, on prévient dès la vigilance météo jaune. */
 const val SEUIL_VIGILANCE_DEFAUT = "JAUNE"

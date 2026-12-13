@@ -29,6 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.EtatModule
+import com.yogistudio.cesson.core.ui.LocalPleinEcran
+import com.yogistudio.cesson.core.ui.BoutonToutVoir
 import com.yogistudio.cesson.core.ui.CarteDonnee
 import com.yogistudio.cesson.core.ui.LocalCompact
 import com.yogistudio.cesson.core.ui.Pastille
@@ -37,7 +39,7 @@ import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.rememberMaintenant
 import java.time.Instant
 
-private const val NB_REPLIE = 4
+private const val NB_REPLIE = 3
 
 /**
  * Fil d'actualités de la ville : date, titre, extrait. Un appui ouvre l'article sur le site
@@ -60,16 +62,13 @@ fun CarteActus(etat: EtatModule<DonneesActus>, flux: String, modifier: Modifier 
                 val compact = LocalCompact.current
                 Column {
                     if (articles.isEmpty()) TexteBientot("Aucune actualité pour le moment.")
-                    val visibles = if (compact) articles.take(3) else if (tout) articles else articles.take(NB_REPLIE)
+                    val plein = LocalPleinEcran.current
+                    val visibles = if (compact) articles.take(3) else if (tout || plein) articles else articles.take(NB_REPLIE)
                     visibles.forEachIndexed { i, a ->
                         if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         LigneArticle(a, maintenant, extrait = !compact)
                     }
-                    if (!compact && articles.size > NB_REPLIE) {
-                        TextButton(onClick = { tout = !tout }) {
-                            Text(if (tout) "Afficher moins" else "Afficher les ${articles.size} articles")
-                        }
-                    }
+                    if (!compact && !plein && articles.size > NB_REPLIE) BoutonToutVoir("Les ${articles.size} articles")
                 }
             }
         }

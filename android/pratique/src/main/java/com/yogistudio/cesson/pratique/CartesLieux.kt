@@ -43,7 +43,9 @@ import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Coord
 import com.yogistudio.cesson.core.modele.Lieu
+import com.yogistudio.cesson.core.ui.BoutonToutVoir
 import com.yogistudio.cesson.core.ui.CarteDonnee
+import com.yogistudio.cesson.core.ui.LocalPleinEcran
 import com.yogistudio.cesson.core.ui.LocalCompact
 import com.yogistudio.cesson.core.ui.Pastille
 import com.yogistudio.cesson.core.ui.TexteBientot
@@ -55,7 +57,14 @@ private const val NB_REPLIE = 5
 
 /** Compact : les 3 premiers, sans adresse ni détail. */
 @Composable
-private fun nbReplie() = if (LocalCompact.current) 3 else NB_REPLIE
+private fun nbReplie() = if (LocalCompact.current) 3 else if (LocalPleinEcran.current) NB_REPLIE else 3
+
+/** Sur la carte, « Tout voir » ouvre l'écran plein ; dans l'écran plein, la liste s'allonge sur place. */
+@Composable
+internal fun ToutVoirOuBascule(tout: Boolean, basculer: () -> Unit, texte: String) {
+    if (LocalPleinEcran.current) TextButton(onClick = basculer) { Text(if (tout) "Afficher moins" else texte) }
+    else BoutonToutVoir(texte)
+}
 
 /** Bouton « Les plus proches de moi » : la position reste sur le téléphone et ne sert qu'à trier la liste. */
 @Composable
@@ -156,7 +165,7 @@ fun CarteDefibrillateurs(
                         return@Column
                     }
                     BoutonProximite(position, rechercheEnCours, onDemanderPosition)
-                    (if (tout) liste else liste.take(nbReplie())).forEachIndexed { i, (d, dist) ->
+                    (if (tout && LocalPleinEcran.current) liste else liste.take(nbReplie())).forEachIndexed { i, (d, dist) ->
                         if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         LigneLieu(d.lieu, dist, itineraire) {
                             when {
@@ -166,11 +175,7 @@ fun CarteDefibrillateurs(
                             }
                         }
                     }
-                    if (liste.size > nbReplie()) {
-                        TextButton(onClick = { tout = !tout }) {
-                            Text(if (tout) "Afficher moins" else "Tous les défibrillateurs (${liste.size})")
-                        }
-                    }
+                    if (liste.size > nbReplie()) ToutVoirOuBascule(tout, { tout = !tout }, "Tous les défibrillateurs (${liste.size})")
                 }
             }
         }
@@ -222,7 +227,7 @@ fun CarteBornes(
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     BoutonProximite(position, rechercheEnCours, onDemanderPosition)
-                    (if (tout) liste else liste.take(nbReplie())).forEachIndexed { i, (s, dist) ->
+                    (if (tout && LocalPleinEcran.current) liste else liste.take(nbReplie())).forEachIndexed { i, (s, dist) ->
                         if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         LigneLieu(s.lieu, dist, itineraire, sousTitre = listOfNotNull(
                             s.enseigne?.takeIf { e -> !s.lieu.nom.contains(e, ignoreCase = true) },
@@ -234,12 +239,8 @@ fun CarteBornes(
                             if (s.gratuit) Pastille("Gratuit", Ton.OUVERT)
                         }
                     }
-                    if (liste.size > nbReplie()) {
-                        TextButton(onClick = { tout = !tout }) {
-                            Text(if (tout) "Afficher moins" else "Toutes les stations (${liste.size})")
-                        }
-                    }
-                    if (!LocalCompact.current) Text("Disponibilité en temps réel non publiée en open data : vérifiez dans l'app de l'opérateur.",
+                    if (liste.size > nbReplie()) ToutVoirOuBascule(tout, { tout = !tout }, "Toutes les stations (${liste.size})")
+                    if (LocalPleinEcran.current) Text("Disponibilité en temps réel non publiée en open data : vérifiez dans l'app de l'opérateur.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -256,11 +257,12 @@ internal fun LigneLieu(
     sousTitre: String? = null,
     pastilles: @Composable () -> Unit,
 ) {
+    val plein = LocalPleinEcran.current
     Column(
         Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClickLabel = "Itinéraire vers ${lieu.nom}") { itineraire(lieu) }
-            .padding(vertical = 8.dp)
+            .padding(vertical = if (plein) 8.dp else 4.dp)
             .semantics(mergeDescendants = true) {
                 contentDescription = listOfNotNull(lieu.nom, distance?.let { "à ${formaterDistance(it)}" }, lieu.adresse, sousTitre)
                     .joinToString(", ")
@@ -268,10 +270,21 @@ internal fun LigneLieu(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(lieu.nom, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(lieu.nom, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f),
+                maxLines = if (plein) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis)
             distance?.let { Text(formaterDistance(it), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
         }
         val compact = LocalCompact.current
+        // Carte détaillée : deux lignes par lieu, les pastilles puis l'adresse et le détail à la suite ; écran plein : tout.
+        if (!plein && !compact) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                pastilles()
+                Text(listOfNotNull(lieu.adresse?.takeIf { it != lieu.nom }, sousTitre?.takeIf { it.isNotBlank() }).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            }
+            return@Column
+        }
         if (!compact) lieu.adresse?.takeIf { it != lieu.nom }?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

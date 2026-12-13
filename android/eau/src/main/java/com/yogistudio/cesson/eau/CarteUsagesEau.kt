@@ -33,7 +33,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.EtatModule
+import androidx.compose.ui.text.style.TextOverflow
+import com.yogistudio.cesson.core.ui.BoutonToutVoir
 import com.yogistudio.cesson.core.ui.CarteDonnee
+import com.yogistudio.cesson.core.ui.LocalPleinEcran
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import com.yogistudio.cesson.core.ui.LocalCompact
 import com.yogistudio.cesson.core.ui.Palette
 import com.yogistudio.cesson.core.ui.Pastille
@@ -45,7 +51,6 @@ import java.time.Instant
 import java.time.format.TextStyle
 import java.util.Locale
 
-private const val THEMES_REPLIES = 2
 
 /**
  * Usage de l'eau : niveau de restriction sécheresse à Cesson (VigiEau, d'après l'arrêté préfectoral), les
@@ -55,7 +60,6 @@ private const val THEMES_REPLIES = 2
 fun CarteUsagesEau(etat: EtatModule<DonneesUsagesEau>, modifier: Modifier = Modifier) {
     val maintenant = rememberMaintenant()
     val uri = LocalUriHandler.current
-    var tout by rememberSaveable { mutableStateOf(false) }
     when (etat) {
         EtatModule.Absent -> CarteDonnee("Usage de l'eau", Icons.Rounded.WaterDrop, modifier, maintenant = maintenant) {
             TexteBientot("Restrictions pas encore reçues. Tirez vers le bas pour actualiser.")
@@ -87,17 +91,21 @@ fun CarteUsagesEau(etat: EtatModule<DonneesUsagesEau>, modifier: Modifier = Modi
                     } else {
                         Text("Restrictions pour les particuliers (eau du robinet) :", style = MaterialTheme.typography.bodyMedium)
                         val themes = parTheme(d.usages)
-                        (if (tout) themes else themes.take(THEMES_REPLIES)).forEach { (theme, usages) ->
+                        val plein = LocalPleinEcran.current
+                        if (plein) themes.forEach { (theme, usages) ->
                             Text(theme, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
                             usages.forEach { LigneUsage(it) }
+                        } else themes.forEach { (theme, usages) ->
+                            // Carte détaillée : un thème par ligne, ses usages à la suite ; le détail des règles en écran plein.
+                            Text(buildAnnotatedString {
+                                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(theme) }
+                                append(" : ")
+                                append(usages.joinToString(", ") { it.nom.replaceFirstChar { c -> c.lowercase() } })
+                            }, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
-                        if (themes.size > THEMES_REPLIES) {
-                            TextButton(onClick = { tout = !tout }) {
-                                Text(if (tout) "Afficher moins" else "Toutes les restrictions (${d.usages.size})")
-                            }
-                        }
+                        if (!plein) BoutonToutVoir("Le détail des ${d.usages.size} restrictions et les consignes")
                     }
-                    if (d.consignes.isNotEmpty()) {
+                    if (d.consignes.isNotEmpty() && (LocalPleinEcran.current || d.niveau == NiveauSecheresse.AUCUNE)) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Text("Consignes d'Eau du Bassin Rennais", style = MaterialTheme.typography.titleSmall,
                             modifier = Modifier.semantics { heading() })
@@ -130,11 +138,15 @@ fun CarteUsagesEau(etat: EtatModule<DonneesUsagesEau>, modifier: Modifier = Modi
 
 @Composable
 private fun LigneUsage(u: UsageEau) {
-    Column(Modifier.fillMaxWidth().padding(start = 4.dp).semantics(mergeDescendants = true) { }) {
-        Text(u.nom, style = MaterialTheme.typography.bodyMedium)
-        Text(u.regle, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-            color = if (u.regle.startsWith("Interdit")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-    }
+    // « Arrosage des pelouses : interdit de 8 h à 20 h » sur une ligne qui se poursuit, plutôt que l'usage seul au-dessus.
+    Text(buildAnnotatedString {
+        append(u.nom)
+        append(" : ")
+        withStyle(SpanStyle(fontWeight = FontWeight.Bold,
+            color = if (u.regle.startsWith("Interdit")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)) {
+            append(u.regle.replaceFirstChar { it.lowercase() })
+        }
+    }, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth().padding(start = 4.dp))
 }
 
 @Composable

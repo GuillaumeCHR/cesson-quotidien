@@ -139,7 +139,35 @@ function carte(titre, contenu, fichier = null, { classe = "", source = null } = 
   } else if (source) {
     pied.push(el("p", { classe: "fraicheur" }, source));
   }
-  return el("section", { classe: `carte ${classe}`, "aria-label": titre }, el("h2", {}, titre), contenu, pied);
+  // Pages du menu (larges, sans fichier de données) et bandeaux : jamais repliés.
+  if (classe.includes("bandeau") || (classe.includes("large") && !fichier)) return el("section", { classe: `carte ${classe}`, "aria-label": titre }, el("h2", {}, titre), contenu, pied);
+  // Comme dans l'app : une carte ne dépasse pas HAUTEUR_CARTE ; au-delà, un fondu et « Tout voir » ouvre la carte
+  // entière en plein écran. Réévalué quand le contenu change (un <details> ouvert, des données arrivées).
+  const corps = el("div", { classe: "corps" }, contenu);
+  const bouton = el("button", { type: "button", classe: "tout-voir", hidden: true, onclick: () => pleinEcran(titre, corps, pied) }, "Tout voir →");
+  if ("ResizeObserver" in window) new ResizeObserver(() => {
+    if (corps.closest("dialog")) return;
+    const deborde = corps.scrollHeight > HAUTEUR_CARTE + 48;  // pas pour quelques lignes
+    corps.classList.toggle("repliee", deborde);
+    bouton.hidden = !deborde;
+  }).observe(corps);
+  return el("section", { classe: `carte ${classe}`, "aria-label": titre }, el("h2", {}, titre), corps, bouton, pied);
+}
+
+/** Hauteur maximale du contenu d'une carte (px CSS) : avec le titre et la ligne de fraîcheur, environ 560. */
+const HAUTEUR_CARTE = 440;
+
+/** La carte entière en plein écran (élément <dialog>) : son contenu y est déplacé, puis rendu à la carte à la fermeture. */
+function pleinEcran(titre, corps, pied) {
+  const enfants = [...corps.childNodes];
+  const fermer = el("button", { type: "button", classe: "bouton-icone", "aria-label": "Retour", onclick: () => d.close() }, "←");
+  const d = el("dialog", { classe: "plein-ecran", "aria-label": titre },
+    el("header", {}, fermer, el("h2", {}, titre)),
+    el("div", { classe: "plein-ecran-corps" }, ...enfants, ...pied.map((n) => n.cloneNode(true))));
+  d.addEventListener("close", () => { corps.replaceChildren(...enfants); d.remove(); });
+  document.body.append(d);
+  d.showModal();
+  fermer.focus();
 }
 const absent = (titre, texte = "Données pas encore reçues.") => carte(titre, el("p", { classe: "vide" }, texte));
 
@@ -1121,6 +1149,71 @@ function texteInscription(i) {
   return base;
 }
 
+// --- Maladies virales (Santé publique France, Odissé) -------------------------------------------
+// Synthèse calculée par le serveur (tendance lissée sur deux semaines, niveau par percentiles de l'historique).
+// À l'écran : « maladies virales » et « circulation », jamais « épidémie » ni « viralité ».
+const NIVEAUX_MALADIES = { faible: ["faible", "ouvert"], modere: ["modéré", "info"], eleve: ["élevé", "jaune"], tres_eleve: ["très élevé", "ferme"] };
+const TENDANCES_MALADIES = { hausse: ["en hausse", "↑"], baisse: ["en baisse", "↓"], stable: ["stable", "→"], inconnue: ["tendance inconnue", ""] };
+const valeurMaladie = (v, pourCentMille) => pourCentMille
+  ? `${(v / 1000).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
+  : Math.round(v).toLocaleString("fr-FR");
+const semaineDu = (iso) => `semaine du ${jourCalendaire(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" })}`;
+const pastilleNiveau = (n) => NIVEAUX_MALADIES[n] ? pastille(`Niveau ${NIVEAUX_MALADIES[n][0]}`, NIVEAUX_MALADIES[n][1]) : null;
+
+async function carteMaladiesVirales() {
+  const titre = "Maladies virales : grippe et Covid-19";
+  const f = await module("epidemies");
+  if (!f) return absent(titre, "Données de Santé publique France pas encore reçues.");
+  const urgences = f.donnees.indicateurs.filter((i) => i.notifiable);
+  const eaux = f.donnees.indicateurs.find((i) => !i.notifiable);
+  const tendance = (i) => `${TENDANCES_MALADIES[i.tendance][0]} ${TENDANCES_MALADIES[i.tendance][1]}`.trim();
+  const detail = (i, complement = false) => {
+    const quatre = i.saison.slice(-4);
+    return el("div", {},
+      el("div", { classe: "ligne" }, el(complement ? "h4" : "h3", { classe: "etire" },
+        complement ? `${i.maladie} dans les eaux usées de ${i.zone}` : i.maladie), pastilleNiveau(i.niveau)),
+      el("p", {}, `${i.pour_cent_mille ? `${valeurMaladie(i.valeur, true)} des passages aux urgences (${i.zone})` : `Indicateur ${valeurMaladie(i.valeur, false)} (sans unité)`}, ${semaineDu(i.debut_semaine)}.`),
+      quatre.length >= 2 && el("p", {}, `Sur ${quatre.length} semaines : de ${valeurMaladie(quatre[0].valeur, i.pour_cent_mille)} à ${valeurMaladie(quatre[quatre.length - 1].valeur, i.pour_cent_mille)}, ${tendance(i)}.`),
+      i.meme_semaine_saison_precedente != null && el("p", { classe: "doux" }, `Même semaine l'an dernier : ${valeurMaladie(i.meme_semaine_saison_precedente, i.pour_cent_mille)}.`),
+      el("table", { classe: "tableau" }, el("tbody", {}, i.saison.slice(-6).map((p) =>
+        el("tr", {}, el("td", {}, semaineDu(p.debut)), el("td", {}, valeurMaladie(p.valeur, i.pour_cent_mille)))))),
+      el("p", { classe: "doux" }, i.explication),
+      el("p", {}, lien(i.url_source, "Données sur Odissé (Santé publique France)")));
+  };
+  return carte(titre, el("div", {},
+    urgences.map((i) => el("div", { classe: "ligne" },
+      el("p", { classe: "etire" }, el("strong", {}, `${i.maladie} : ${tendance(i)}`), el("br"),
+        el("span", { classe: "doux" }, `${valeurMaladie(i.valeur, true)} des passages aux urgences (${i.zone}, ${i.semaine.split("-")[1]})`)),
+      pastilleNiveau(i.niveau))),
+    el("details", {}, el("summary", {}, "Voir le détail"),
+      urgences.map((i) => [detail(i), i.id === "covid" && eaux ? detail(eaux, true) : null]),
+      el("p", { classe: "doux" }, "Information à titre indicatif. Pour toute question de santé, consultez un professionnel.")),
+    urgences[0] && el("p", { classe: "doux" }, `Source : Santé publique France (Odissé), données de la ${semaineDu(urgences[0].debut_semaine)}.`)), f);
+}
+
+// --- Délibérations du conseil municipal (Mégalis Bretagne, via data.gouv.fr) -------------------------
+// Objets déjà en casse normale, noms de particuliers déjà masqués par le serveur.
+async function carteDeliberations() {
+  const titre = "Délibérations du conseil municipal";
+  const f = await module("deliberations");
+  if (!f) return absent(titre, "Délibérations pas encore reçues.");
+  const d = f.donnees;
+  const derniere = d.seances[0];
+  const date = (iso) => jourCalendaire(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const pluriel = (n) => `${n} délibération${n > 1 ? "s" : ""}`;
+  if (!derniere) return carte(titre, el("p", { classe: "vide" }, "Pas de délibération publiée pour l'instant."), f);
+  const recents = [...derniere.deliberations].sort((a, b) => b.numero.localeCompare(a.numero)).slice(0, 3);
+  return carte(titre, el("div", {},
+    el("p", {}, el("strong", {}, `Dernier conseil : ${date(derniere.date)} – ${pluriel(derniere.deliberations.length)}`)),
+    el("ul", { classe: "liste" }, recents.map((x) => el("li", { classe: "une-ligne" }, x.objet))),
+    el("details", {}, el("summary", {}, "Voir la liste"),
+      d.seances.map((s) => [el("h3", {}, `Conseil du ${date(s.date)} · ${pluriel(s.deliberations.length)}`),
+        // Les matières de Mégalis sont sans accents et parfois fautives : on ne les montre pas.
+        el("ul", { classe: "liste" }, s.deliberations.map((x) => el("li", {}, x.url_pdf ? lien(x.url_pdf, x.objet) : x.objet)))])),
+    el("div", { classe: "pastilles" }, lien(d.url_jeu, "Voir les délibérations", "bouton")),
+    el("p", { classe: "doux" }, "Source : Mégalis Bretagne, via data.gouv.fr · Licence Ouverte 2.0")), f);
+}
+
 async function carteElections() {
   const f = await module("elections");
   if (!f) return absent("Élections", "Calendrier des élections pas encore reçu.");
@@ -1618,10 +1711,11 @@ const ONGLETS = {
     [() => carteEquipements(), "Équipements"], [carteAssociations, "Associations"]] },
   familles: { titre: "Écoles", cartes: [[carteMenus, "Menus de la cantine"], [carteVacances, "Vacances scolaires"],
     [carteInfosFamilles, "Infos familles"], [cartePortailFamilles, "Portail familles"], [carteMediations, "Sorties au Pont des Arts"]] },
-  environnement: { titre: "Environnement", cartes: [[carteAir, "Qualité de l'air"], [cartePollens, "Indice pollen"],
-    [carteEpisodes, "Épisodes de pollution"], [carteVilaine, "La Vilaine et les crues"], [carteEau, "Usage de l'eau"],
+  environnement: { titre: "Env. / Santé", cartes: [[carteAir, "Qualité de l'air"], [cartePollens, "Indice pollen"],
+    [carteEpisodes, "Épisodes de pollution"], [carteMaladiesVirales, "Maladies virales"], [carteVilaine, "La Vilaine et les crues"], [carteEau, "Usage de l'eau"],
     [carteEauPotable, "Eau du robinet"], [carteCollecte, "Ma collecte de déchets"], [carteDechetterie, "Déchetterie"]] },
   pratique: { titre: "Pratique", cartes: [[carteDemarches, "Démarches"], [carteElections, "Élections"],
+    [carteDeliberations, "Délibérations du conseil municipal"],
     [carteSignalement, "Signaler un problème"], [cartePharmacies, "Pharmacies"], [carteUrgences, "Urgences"],
     [carteDefibrillateurs, "Défibrillateurs"], [carteAccessibilite, "Accessibilité des lieux"]] },
   // Pages du menu ⋮, comme dans l'app (sans Réglages ni Guide de démarrage, propres à Android).

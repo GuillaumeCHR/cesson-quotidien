@@ -19,7 +19,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.EtatModule
+import androidx.compose.ui.text.style.TextOverflow
+import com.yogistudio.cesson.core.ui.BoutonToutVoir
 import com.yogistudio.cesson.core.ui.CarteDonnee
+import com.yogistudio.cesson.core.ui.LocalPleinEcran
 import com.yogistudio.cesson.core.ui.FuseauCesson
 import com.yogistudio.cesson.core.ui.LocalCompact
 import com.yogistudio.cesson.core.ui.Pastille
@@ -81,7 +84,15 @@ fun CarteElections(etat: EtatModule<DonneesElections>, modifier: Modifier = Modi
                         TextButton(onClick = { runCatching { uri.openUri(d.liens.procuration) } }) { Text("Faire une procuration") }
                     }
                     val suivantes = regroupees(elections.drop(1))
-                    if (suivantes.isNotEmpty()) {
+                    val plein = LocalPleinEcran.current
+                    // Carte détaillée : les scrutins suivants en une ligne ; le calendrier complet et les sources en écran plein.
+                    if (suivantes.isNotEmpty() && !plein) {
+                        Text("Ensuite : " + suivantes.joinToString(" ; ") { (nom, quand) -> "$nom, $quand" } + ".",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        BoutonToutVoir("Calendrier et dates officielles")
+                    }
+                    if (suivantes.isNotEmpty() && plein) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Text("Ensuite", style = MaterialTheme.typography.titleSmall)
                         suivantes.forEach { (nom, quand) ->
@@ -94,7 +105,7 @@ fun CarteElections(etat: EtatModule<DonneesElections>, modifier: Modifier = Modi
                         Text("La date exacte est fixée quelques semaines avant chaque scrutin.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Row {
+                    if (plein || suivantes.isEmpty()) FlowRow {
                         TextButton(onClick = { runCatching { uri.openUri(d.liens.calendrier) } }) { Text("Dates officielles") }
                         d.inscription?.let { i ->
                             TextButton(onClick = { runCatching { uri.openUri(i.lien) } }) { Text("Dates d'inscription") }

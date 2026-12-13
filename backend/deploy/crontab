@@ -76,6 +76,12 @@ PATH=/usr/bin:/bin
 # Quotidien, 4h55 : calendrier des élections et inscription sur les listes électorales (fiches de Service-Public.fr)
 55 4 * * *    cd $CESSON && .venv/bin/python -m cesson collecter elections --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
 
+# Quotidien, 5h05 : délibérations du conseil municipal (Mégalis Bretagne, data.gouv.fr, publiées chaque nuit)
+5 5 * * *     cd $CESSON && .venv/bin/python -m cesson collecter deliberations --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
+
+# Quotidien, 9h10 : grippe et Covid-19 (Santé publique France, Odissé ; séries hebdomadaires mises à jour le mercredi)
+10 9 * * *    cd $CESSON && .venv/bin/python -m cesson collecter epidemies --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
+
 # Quotidien, 4h25 : pharmacies de Cesson et leurs horaires (OpenStreetMap, 14 jours recalculés chaque nuit)
 25 4 * * *    cd $CESSON && .venv/bin/python -m cesson collecter pharmacies --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
 

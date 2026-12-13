@@ -33,7 +33,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.EtatModule
+import com.yogistudio.cesson.core.ui.BoutonToutVoir
 import com.yogistudio.cesson.core.ui.CarteDonnee
+import com.yogistudio.cesson.core.ui.LocalPleinEcran
 import com.yogistudio.cesson.core.ui.LocalCompact
 import com.yogistudio.cesson.core.ui.FuseauCesson
 import com.yogistudio.cesson.core.ui.Pastille
@@ -42,6 +44,8 @@ import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.rememberMaintenant
 
 private const val JOURS_REPLIES = 4
+/** Détaillé (hors écran plein) : les 6 prochains événements, groupés par jour. */
+private const val EVENEMENTS_DETAILLE = 5
 
 /**
  * Agenda : spectacles du Carré Sévigné et du Pont des Arts (OpenAgenda) et autres rendez-vous de la ville,
@@ -91,12 +95,20 @@ fun CarteAgenda(etat: EtatModule<DonneesAgenda>, modifier: Modifier = Modifier, 
                         }
                     }
                     if (jours.isEmpty()) TexteBientot("Aucun événement à venir.")
-                    (if (tout) jours else jours.take(if (compact) 2 else JOURS_REPLIES)).forEach { (jour, evenements) ->
-                        Text(libelleJour(jour, aujourdhui), style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp).semantics { heading() })
-                        evenements.forEach { LigneEvenement(it, details = !compact) }
+                    val plein = LocalPleinEcran.current
+                    val total = jours.sumOf { it.second.size }
+                    // Détaillé : 6 événements en deux lignes chacun ; écran plein : 4 jours puis tout l'agenda, avec les conditions.
+                    val affiches = if (plein) (if (tout) jours else jours.take(JOURS_REPLIES)) else {
+                        var reste = EVENEMENTS_DETAILLE
+                        jours.mapNotNull { (j, evts) -> evts.take(reste).also { reste -= it.size }.takeIf { it.isNotEmpty() }?.let { j to it } }
                     }
-                    if (jours.size > JOURS_REPLIES) {
+                    affiches.forEach { (jour, evenements) ->
+                        Text(libelleJour(jour, aujourdhui), style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp).semantics { heading() })
+                        evenements.forEach { LigneEvenement(it, details = plein) }
+                    }
+                    if (!plein && total > EVENEMENTS_DETAILLE) BoutonToutVoir("Tout l'agenda ($total événements)")
+                    if (plein && jours.size > JOURS_REPLIES) {
                         TextButton(onClick = { tout = !tout }) {
                             Text(if (tout) "Afficher moins" else "Tout l'agenda (${jours.sumOf { it.second.size }} événements)")
                         }
@@ -115,7 +127,7 @@ private fun LigneEvenement(e: Evenement, details: Boolean = true) {
         Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClickLabel = "Voir l'événement") { runCatching { uri.openUri(e.lien) } }
-            .padding(vertical = if (details) 6.dp else 3.dp)
+            .padding(vertical = if (details) 6.dp else 2.dp)
             .semantics(mergeDescendants = true) {
                 contentDescription = listOfNotNull(e.horaires, e.titre, e.lieu, jusquau, e.conditions).joinToString(", ")
             },
@@ -126,11 +138,12 @@ private fun LigneEvenement(e: Evenement, details: Boolean = true) {
                 Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(8.dp))
             }
-            Text(e.titre, style = MaterialTheme.typography.titleSmall, maxLines = 2,
+            Text(e.titre, style = MaterialTheme.typography.titleSmall, maxLines = if (details) 2 else 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
-        Text(listOfNotNull(e.lieu, jusquau).joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(listOfNotNull(e.lieu, jusquau, e.conditions.takeIf { !details }).joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = if (details) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis)
         if (details) e.conditions?.let {
             Pastille(it, if (it.contains("libre", ignoreCase = true) || it.contains("gratuit", ignoreCase = true)) Ton.OUVERT else Ton.NEUTRE)
         }

@@ -165,3 +165,25 @@ dl.detail dd { margin: 0; }
 /* Signalement : le sélecteur de fichier reste caché derrière le bouton « Prendre une photo ». */
 .cache { display: none; }
 .photo-signalement { width: 96px; height: 96px; flex: none; object-fit: cover; border-radius: 12px; background: var(--neutre); }
+
+/* Délibérations : un objet par ligne en vue courte. Maladies virales : petit tableau des dernières semaines. */
+.une-ligne { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tableau { border-collapse: collapse; margin: 6px 0; font-size: 14px; }
+.tableau td { padding: 2px 12px 2px 0; }
+.tableau td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+h4 { margin: 12px 0 4px; font-size: 15px; }
+
+/* Cartes trop hautes : repliées avec un fondu, « Tout voir » ouvre la carte entière en plein écran (comme dans l'app). */
+.corps.repliee { max-height: 440px; overflow: hidden; position: relative; }
+.corps.repliee::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 56px; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--carte)); }
+.tout-voir { margin-top: 6px; padding: 6px 0; border: 0; background: none; color: var(--primaire); font-weight: 700; cursor: pointer; }
+.tout-voir[hidden] { display: none; }
+dialog.plein-ecran { width: 100%; max-width: 760px; height: 100%; max-height: 100%; margin: 0 auto; padding: 0; border: 0;
+  background: var(--fond); color: var(--texte); }
+dialog.plein-ecran::backdrop { background: var(--fond); }
+dialog.plein-ecran header { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+  background: var(--fond); border-bottom: 1px solid var(--trait); }
+dialog.plein-ecran header h2 { margin: 0; font-size: 19px; }
+dialog.plein-ecran header .bouton-icone { font-size: 24px; }
+.plein-ecran-corps { padding: 12px 18px 32px; }

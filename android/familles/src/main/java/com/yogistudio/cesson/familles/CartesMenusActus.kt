@@ -35,6 +35,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.EtatModule
+import com.yogistudio.cesson.core.ui.LocalPleinEcran
+import com.yogistudio.cesson.core.ui.BoutonToutVoir
 import com.yogistudio.cesson.core.ui.CarteDonnee
 import com.yogistudio.cesson.core.ui.LocalCompact
 import com.yogistudio.cesson.core.ui.FuseauCesson
@@ -141,22 +143,19 @@ fun CarteActusFamilles(etat: EtatModule<DonneesFamilles>, modifier: Modifier = M
             val actus = etat.fichier.donnees.actualites.filter { a -> a.au?.let { it >= aujourdhui } ?: true }
             Column {
                 if (actus.isEmpty()) TexteBientot("Aucune actualité publique en ce moment.")
-                val visibles = if (compact) actus.take(3) else if (tout) actus else actus.take(NB_ACTUS_REPLIE)
+                val plein = LocalPleinEcran.current
+                val visibles = if (compact) actus.take(3) else if (tout || plein) actus else actus.take(NB_ACTUS_REPLIE)
                 visibles.forEachIndexed { i, a ->
                     if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     LigneActuFamille(a, aujourdhui, resume = !compact)
                 }
-                if (!compact && actus.size > NB_ACTUS_REPLIE) {
-                    TextButton(onClick = { tout = !tout }) {
-                        Text(if (tout) "Afficher moins" else "Afficher les ${actus.size} actualités")
-                    }
-                }
+                if (!compact && !plein && actus.size > NB_ACTUS_REPLIE) BoutonToutVoir("Les ${actus.size} actualités")
             }
         }
     }
 }
 
-private const val NB_ACTUS_REPLIE = 4
+private const val NB_ACTUS_REPLIE = 3
 
 @Composable
 private fun LigneActuFamille(a: ActuFamille, aujourdhui: LocalDate, resume: Boolean) {

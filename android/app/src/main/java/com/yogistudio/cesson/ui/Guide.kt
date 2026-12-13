@@ -88,7 +88,7 @@ private const val NB_ETAPES = 8
 /**
  * Guide de démarrage, au premier lancement puis depuis le menu : bienvenue, déplacements (voiture, bus et métro,
  * train, avec leurs réglages), cartes compactes ou détaillées, cartes de l'accueil, sorties (cartes de l'onglet Sortir et
- * équipements), spectacles réservés, environnement (cartes de l'onglet Environnement, rappel de collecte et alertes). Chaque choix est enregistré aussitôt (sur le téléphone) : « Passer » à
+ * équipements), spectacles réservés, environnement et santé (cartes de l'onglet Env. / Santé, rappel de collecte et alertes). Chaque choix est enregistré aussitôt (sur le téléphone) : « Passer » à
  * n'importe quelle étape garde ce qui a déjà été choisi.
  */
 @Composable
@@ -441,11 +441,12 @@ private fun ChoixTuiles(app: CessonApp, onglet: OngletTuiles) {
     }
 }
 
-/** Cartes de l'onglet Environnement, puis les notifications qui vont avec (toutes calculées sur le téléphone). */
+/** Cartes de l'onglet Env. / Santé, puis les notifications qui vont avec (toutes calculées sur le téléphone). */
 @Composable
 private fun EtapeEnvironnement(app: CessonApp) {
-    TitreEtape("Votre environnement")
-    Text("Les cartes de l'onglet Environnement : gardez celles qui vous intéressent.", style = MaterialTheme.typography.bodyLarge)
+    TitreEtape("Votre environnement et votre santé")
+    Text("Les cartes de l'onglet Env. / Santé : air, pollens, maladies virales, eau et déchets. Gardez celles qui " +
+        "vous intéressent.", style = MaterialTheme.typography.bodyLarge)
     ChoixTuiles(app, ONGLET_ENVIRONNEMENT)
 
     SousTitre("Vos alertes")
@@ -456,6 +457,7 @@ private fun EtapeEnvironnement(app: CessonApp) {
     ReglageAlerteQualiteAir(app)
     ReglageAlertePollens(app)
     ReglageAlerteEpisodes(app)
+    com.yogistudio.cesson.rappels.ReglageAlerteMaladiesVirales(app)
 }
 
 @Composable

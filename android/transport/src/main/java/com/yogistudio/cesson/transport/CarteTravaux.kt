@@ -28,7 +28,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.EtatModule
+import com.yogistudio.cesson.core.ui.BoutonToutVoir
 import com.yogistudio.cesson.core.ui.CarteDonnee
+import com.yogistudio.cesson.core.ui.LocalPleinEcran
 import com.yogistudio.cesson.core.ui.FuseauCesson
 import com.yogistudio.cesson.core.ui.LocalCompact
 import com.yogistudio.cesson.core.ui.Pastille
@@ -41,11 +43,15 @@ import java.time.LocalDate
 private const val TITRE = "Travaux et rues fermées"
 /** En compact, les chantiers à venir ne sont montrés que s'ils commencent dans ce délai. */
 private const val JOURS_A_VENIR_COMPACT = 3L
+/** En détaillé (hors écran plein) : les chantiers gênants de la semaine, à venir compris. */
+private const val JOURS_A_VENIR_DETAILLE = 7L
+private const val CHANTIERS_DETAILLE = 4
 
 /**
  * Travaux sur la voirie de Cesson (Rennes Métropole), en cours et à venir dans les 30 jours : rues barrées,
  * circulation alternée, voies rétrécies. Toucher un chantier l'ouvre dans l'application de cartes.
  * En compact : le lieu, la gêne (« Secteur à éviter »…) et la raison des chantiers gênants du jour et des 3 prochains jours.
+ * En détaillé : ceux de la semaine, une ligne de plus (période, mesures) ; « Tous les chantiers » ouvre l'écran plein.
  */
 @Composable
 fun CarteTravaux(etat: EtatModule<DonneesTravaux>, modifier: Modifier = Modifier) {
@@ -64,33 +70,37 @@ fun CarteTravaux(etat: EtatModule<DonneesTravaux>, modifier: Modifier = Modifier
 @Composable
 private fun ContenuTravaux(vue: VueTravaux, aujourdhui: LocalDate) {
     val compact = LocalCompact.current
+    val plein = LocalPleinEcran.current
     val uri = LocalUriHandler.current
-    val enCours = if (compact) vue.enCours.filter { it.notable() } else vue.enCours
-    val aVenir = if (compact) vue.aVenir.filter { it.notable() && !it.debut.isAfter(aujourdhui.plusDays(JOURS_A_VENIR_COMPACT)) }
-    else vue.aVenir
+    // Carte : les chantiers gênants seulement (3 jours en compact, 7 en détaillé) ; écran plein : tous, sur 30 jours.
+    val horizon = if (compact) JOURS_A_VENIR_COMPACT else JOURS_A_VENIR_DETAILLE
+    // Détaillé : 4 chantiers au plus (ceux en cours d'abord).
+    val max = if (plein) Int.MAX_VALUE else if (compact) Int.MAX_VALUE else CHANTIERS_DETAILLE
+    val enCours = (if (plein) vue.enCours else vue.enCours.filter { it.notable() }).take(max)
+    val aVenir = (if (plein) vue.aVenir else vue.aVenir.filter { it.notable() && !it.debut.isAfter(aujourdhui.plusDays(horizon)) })
+        .take((max - enCours.size).coerceAtLeast(0))
     val caches = vue.enCours.size + vue.aVenir.size - enCours.size - aVenir.size
     Column(verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)) {
         Text(resumeTravaux(vue.enCours), style = MaterialTheme.typography.bodyMedium)
         if (enCours.isNotEmpty()) {
-            if (!compact) Titre("En ce moment")
+            if (plein) Titre("En ce moment")
             enCours.forEachIndexed { i, c ->
                 if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 LigneChantier(c, aujourdhui)
             }
         }
         if (aVenir.isNotEmpty()) {
-            Titre(if (compact) "Dans les prochains jours" else "À venir")
+            Titre(if (plein) "À venir" else "Dans les prochains jours")
             aVenir.forEachIndexed { i, c ->
                 if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 LigneChantier(c, aujourdhui)
             }
         }
-        if (compact && caches > 0) {
-            Text(if (caches == 1) "Et 1 chantier de moindre gêne ou plus lointain, en cartes détaillées."
-                else "Et $caches chantiers de moindre gêne ou plus lointains, en cartes détaillées.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (!plein && caches > 0) {
+            BoutonToutVoir(if (caches == 1) "Et 1 chantier de moindre gêne ou plus lointain"
+                else "Tous les chantiers (${vue.enCours.size + vue.aVenir.size})")
         }
-        if (!compact) {
+        if (plein) {
             TextButton(onClick = { runCatching { uri.openUri(URL_PLAN_TRAVAUX) } }) {
                 Text("Plan des travaux de la Métropole")
                 Spacer(Modifier.width(6.dp))
@@ -109,27 +119,32 @@ private fun Titre(texte: String) {
 private fun LigneChantier(c: Chantier, aujourdhui: LocalDate) {
     val uri = LocalUriHandler.current
     val compact = LocalCompact.current
+    val plein = LocalPleinEcran.current
     val surCarte = if (c.lat != null && c.lon != null) Modifier.clickable(role = Role.Button, onClickLabel = "Voir sur une carte") {
         runCatching { uri.openUri("geo:${c.lat},${c.lon}?q=${c.lat},${c.lon}(${URLEncoder.encode(c.lieu, "UTF-8")})") }
     } else Modifier
     Column(surCarte.fillMaxWidth().padding(vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Text(c.lieu, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                maxLines = if (compact) 1 else 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                maxLines = if (plein) 3 else 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             c.gene.libelle()?.let {
                 Spacer(Modifier.width(8.dp))
                 Pastille(it, if (c.gene == Gene.A_EVITER) Ton.FERME else Ton.ALERTE)
             }
         }
-        // Compact : le lieu, la gêne et la raison (« Travaux sur voirie ») ; mesures et période en cartes détaillées.
-        if (!compact) {
-            val mesures = c.mesures.joinToString(" · ")
-            Text(listOf(mesures, periode(c, aujourdhui)).filter { it.isNotBlank() }.joinToString(", "),
-                style = MaterialTheme.typography.bodySmall)
-        }
-        listOfNotNull(c.nature, "De nuit".takeIf { c.nuit && !compact }).joinToString(" · ").takeIf { it.isNotBlank() }?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = if (compact) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+        // Compact : le lieu, la gêne et la raison (« Travaux sur voirie »). Détaillé : la période et les mesures sur la
+        // même ligne. Écran plein : tout, sur plusieurs lignes au besoin.
+        when {
+            compact -> c.nature?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            else -> Text(
+                listOfNotNull(periode(c, aujourdhui).ifBlank { null }, c.mesures.joinToString(" · ").ifBlank { null },
+                    c.nature, "de nuit".takeIf { c.nuit }).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = if (plein) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

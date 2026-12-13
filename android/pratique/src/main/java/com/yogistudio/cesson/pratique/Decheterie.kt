@@ -16,6 +16,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
+import androidx.compose.ui.text.style.TextOverflow
+import com.yogistudio.cesson.core.ui.BoutonToutVoir
+import com.yogistudio.cesson.core.ui.LocalPleinEcran
 import com.yogistudio.cesson.core.ui.Pastille
 import com.yogistudio.cesson.core.ui.Ton
 import kotlinx.coroutines.flow.Flow
@@ -43,6 +46,14 @@ fun InfosDecheterie(d: DonneesDecheterie) {
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         d.fermetureExceptionnelle?.let { Pastille("Fermeture exceptionnelle : $it", Ton.FERME) }
+        // Carte détaillée : les déchets acceptés en une phrase ; la liste en pastilles, les refus et le réemploi en écran plein.
+        if (!LocalPleinEcran.current) {
+            Text("Acceptés : " + d.acceptes.joinToString(", ") { it.replaceFirstChar { c -> c.lowercase() } } + ".",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BoutonToutVoir("Déchets acceptés et refusés")
+            return@Column
+        }
         Text("Déchets acceptés", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
         FlowRow(
             Modifier.semantics(mergeDescendants = true) { contentDescription = "Déchets acceptés : " + d.acceptes.joinToString(", ") },

@@ -1,0 +1,174 @@
+{
+  "$defs": {
+    "Deliberation": {
+      "additionalProperties": false,
+      "properties": {
+        "numero": {
+          "title": "Numero",
+          "type": "string"
+        },
+        "objet": {
+          "title": "Objet",
+          "type": "string"
+        },
+        "matiere": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Matiere"
+        },
+        "url_pdf": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url Pdf"
+        }
+      },
+      "required": [
+        "numero",
+        "objet"
+      ],
+      "title": "Deliberation",
+      "type": "object"
+    },
+    "DonneesDeliberations": {
+      "additionalProperties": false,
+      "properties": {
+        "seances": {
+          "items": {
+            "$ref": "#/$defs/Seance"
+          },
+          "title": "Seances",
+          "type": "array"
+        },
+        "url_jeu": {
+          "title": "Url Jeu",
+          "type": "string"
+        }
+      },
+      "required": [
+        "seances",
+        "url_jeu"
+      ],
+      "title": "DonneesDeliberations",
+      "type": "object"
+    },
+    "Etat": {
+      "enum": [
+        "ok",
+        "perime",
+        "erreur"
+      ],
+      "title": "Etat",
+      "type": "string"
+    },
+    "Meta": {
+      "additionalProperties": false,
+      "description": "Accompagne chaque fichier publié : source, licence et fraîcheur.",
+      "properties": {
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "url_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url Source"
+        },
+        "recupere_le": {
+          "format": "date-time",
+          "title": "Recupere Le",
+          "type": "string"
+        },
+        "valide_jusqu_a": {
+          "format": "date-time",
+          "title": "Valide Jusqu A",
+          "type": "string"
+        },
+        "etat": {
+          "$ref": "#/$defs/Etat",
+          "default": "ok"
+        }
+      },
+      "required": [
+        "source",
+        "licence",
+        "recupere_le",
+        "valide_jusqu_a"
+      ],
+      "title": "Meta",
+      "type": "object"
+    },
+    "Seance": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "deliberations": {
+          "items": {
+            "$ref": "#/$defs/Deliberation"
+          },
+          "title": "Deliberations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "date",
+        "deliberations"
+      ],
+      "title": "Seance",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "module": {
+      "title": "Module",
+      "type": "string"
+    },
+    "version_schema": {
+      "default": 1,
+      "title": "Version Schema",
+      "type": "integer"
+    },
+    "meta": {
+      "$ref": "#/$defs/Meta"
+    },
+    "donnees": {
+      "$ref": "#/$defs/DonneesDeliberations"
+    }
+  },
+  "required": [
+    "module",
+    "meta",
+    "donnees"
+  ],
+  "title": "FichierModule[DonneesDeliberations]",
+  "type": "object"
+}

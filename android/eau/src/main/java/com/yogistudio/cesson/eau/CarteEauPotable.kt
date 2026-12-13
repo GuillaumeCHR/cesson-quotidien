@@ -20,7 +20,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.EtatModule
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import com.yogistudio.cesson.core.ui.BoutonToutVoir
 import com.yogistudio.cesson.core.ui.CarteDonnee
+import com.yogistudio.cesson.core.ui.LocalPleinEcran
 import com.yogistudio.cesson.core.ui.LocalCompact
 import com.yogistudio.cesson.core.ui.Pastille
 import com.yogistudio.cesson.core.ui.TexteBientot
@@ -50,14 +55,19 @@ fun CarteEauPotable(etat: EtatModule<DonneesEauPotable>, modifier: Modifier = Mo
         }
         is EtatModule.Disponible -> {
             val d = etat.fichier.donnees
-            val compact = LocalCompact.current
             CarteDonnee(TITRE, Icons.Rounded.LocalDrink, modifier, etat.fraicheur, maintenant) {
+                val compact = LocalCompact.current
+                val plein = LocalPleinEcran.current
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     d.secteurs.forEachIndexed { i, s ->
                         if (i > 0 && !compact) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Secteur(s, compact)
+                        Secteur(s, compact, plein)
                     }
                     if (compact) return@Column
+                    if (!plein) {
+                        BoutonToutVoir("Toutes les mesures")
+                        return@Column
+                    }
                     Text("Votre secteur dépend de votre adresse. Les mesures sont celles de la dernière analyse de chaque " +
                         "paramètre ; « limite » est la limite de qualité réglementaire.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -70,8 +80,10 @@ fun CarteEauPotable(etat: EtatModule<DonneesEauPotable>, modifier: Modifier = Mo
     }
 }
 
+private const val MESURES_DETAILLE = 3
+
 @Composable
-private fun Secteur(s: SecteurEau, compact: Boolean) {
+private fun Secteur(s: SecteurEau, compact: Boolean, plein: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
             itemVerticalAlignment = Alignment.CenterVertically) {
@@ -82,11 +94,15 @@ private fun Secteur(s: SecteurEau, compact: Boolean) {
         }
         // La conclusion de l'ARS : toujours en cas de non-conformité, sinon en mode détaillé.
         if (!s.conforme || !compact) {
-            Text(s.conclusion, style = MaterialTheme.typography.bodyMedium)
+            // Détaillé : la conclusion en deux lignes au plus (en entier si non conforme, et en écran plein).
+            Text(s.conclusion, style = MaterialTheme.typography.bodyMedium,
+                maxLines = if (plein || !s.conforme) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
         }
         if (compact) return@Column
-        Text(s.bilan(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        s.mesures.forEach { LigneMesure(it) }
+        Text(s.bilan(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = if (plein) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis)
+        // Détaillé : les trois premières mesures (nitrates, dureté, chlore…) ; toutes en écran plein.
+        (if (plein) s.mesures else s.mesures.take(MESURES_DETAILLE)).forEach { LigneMesure(it) }
     }
 }
 
@@ -97,12 +113,15 @@ private fun LigneMesure(m: MesureEau) {
         m.limite != null -> "limite ${m.limite}"
         else -> null
     }
-    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.Top) {
-        Column(Modifier.weight(1f)) {
-            Text(m.nom, style = MaterialTheme.typography.bodyMedium)
-            Text(listOfNotNull(precision, jour(m.date)).joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+    // Une ligne par mesure : « Nitrates  limite 50 · 3 déc.   12 mg/L », plutôt que le nom seul au-dessus de sa précision.
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
+        Text(m.nom, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false))
+        Spacer(Modifier.width(6.dp))
+        Text(listOfNotNull(precision, jour(m.date)).joinToString(" · "), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(6.dp))
         Text(m.valeur, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
     }
 }

@@ -91,14 +91,25 @@ private val ONGLETS = listOf(
     Onglet(RouteBouger, RouteBouger::class, "Se déplacer", Icons.Rounded.DirectionsBus, ONGLET_BOUGER),
     Onglet(RouteSortir, RouteSortir::class, "Sortir", Icons.Rounded.Celebration, ONGLET_SORTIR),
     Onglet(RouteFamilles, RouteFamilles::class, "Écoles", Icons.Rounded.School, ONGLET_FAMILLES),
-    Onglet(RouteEnvironnement, RouteEnvironnement::class, "Environnement", Icons.Rounded.Eco, ONGLET_ENVIRONNEMENT, court = "Env."),
+    Onglet(RouteEnvironnement, RouteEnvironnement::class, "Environnement / Santé", Icons.Rounded.Eco, ONGLET_ENVIRONNEMENT,
+        court = "Env. / Santé"),
     Onglet(RoutePratique, RoutePratique::class, "Pratique", Icons.Rounded.FactCheck, ONGLET_PRATIQUE),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppCesson(app: CessonApp) {
+fun AppCesson(app: CessonApp, ongletDemande: String? = null, onOngletOuvert: () -> Unit = {}) {
     val nav = rememberNavController()
+    // Ouverte depuis une alerte maladies virales : on va à l'onglet « Env. / Santé ».
+    LaunchedEffect(ongletDemande) {
+        if (ongletDemande == com.yogistudio.cesson.MainActivity.ONGLET_ENVIRONNEMENT) {
+            nav.navigate(RouteEnvironnement) {
+                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+            }
+        }
+        if (ongletDemande != null) onOngletOuvert()
+    }
     val entree by nav.currentBackStackEntryAsState()
     val destination = entree?.destination
     val onglet = ONGLETS.firstOrNull { o -> destination?.hierarchy?.any { it.hasRoute(o.classe) } == true }
@@ -181,7 +192,7 @@ fun AppCesson(app: CessonApp) {
                                 }
                             },
                             icon = { Icon(o.icone, contentDescription = null) },
-                            // TalkBack lit le nom complet, pas « Env. ».
+                            // TalkBack lit le nom complet, pas « Env. / Santé ».
                             label = { Text(o.court, maxLines = 1, softWrap = false, style = style.copy(fontSize = taille.sp),
                                 modifier = Modifier.clearAndSetSemantics { contentDescription = o.libelle }) },
                         )

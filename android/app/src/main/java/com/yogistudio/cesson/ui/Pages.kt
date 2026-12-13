@@ -70,6 +70,21 @@ import kotlinx.serialization.json.JsonElement
 
 // --- Sources et licences ---------------------------------------------------------------------
 
+private class JeuDetaille(val producteur: String, val intitule: String, val url: String, val licence: String)
+
+private val JEUX_DETAILLES = listOf(
+    JeuDetaille("Santé publique France (Odissé, réseau OSCOUR®)", "Grippe : Passages aux urgences et Actes SOS Médecins (Département)",
+        "https://odisse.santepubliquefrance.fr/explore/dataset/grippe-passages-aux-urgences-et-actes-sos-medecins-departement/information/",
+        "Licence Ouverte 2.0"),
+    JeuDetaille("Santé publique France (Odissé, réseau OSCOUR®)", "COVID-19 : Passages aux urgences et Actes SOS Médecins (Département)",
+        "https://odisse.santepubliquefrance.fr/explore/dataset/covid-19-passages-aux-urgences-et-actes-sos-medecins-departement/information/",
+        "Licence Ouverte 2.0"),
+    JeuDetaille("Santé publique France (Odissé, SUM'eau)", "SUM'eau : Surveillance du COVID-19 dans les eaux usées",
+        "https://odisse.santepubliquefrance.fr/explore/dataset/sum-eau-indicateurs/information/", "Licence Ouverte 2.0"),
+    JeuDetaille("Mégalis Bretagne, via data.gouv.fr", "Délibérations des organismes adhérents de Mégalis Bretagne",
+        "https://www.data.gouv.fr/datasets/deliberations-des-organismes-adherents-de-megalis-bretagne", "Licence Ouverte 2.0"),
+)
+
 /** Liste les jeux de données réellement reçus, avec leur source, leur licence et leur fraîcheur. */
 @Composable
 fun EcranSources(app: CessonApp) {
@@ -110,6 +125,21 @@ fun EcranSources(app: CessonApp) {
                     { IconButtonLien(url) { uri.openUri(url) } }
                 },
             )
+            HorizontalDivider()
+        }
+        item {
+            // Jeux de données précis des cartes Maladies virales et Délibérations : intitulé, lien et licence exacts
+            // (métadonnées d'Odissé et de data.gouv.fr, vérifiées le 13/12/2026).
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Maladies virales et délibérations", style = MaterialTheme.typography.titleSmall)
+                JEUX_DETAILLES.forEach { j ->
+                    ListItem(
+                        headlineContent = { Text(j.intitule, style = MaterialTheme.typography.bodyMedium) },
+                        supportingContent = { Text("${j.producteur} · Licence : ${j.licence}", style = MaterialTheme.typography.bodySmall) },
+                        trailingContent = { IconButtonLien(j.url) { uri.openUri(j.url) } },
+                    )
+                }
+            }
             HorizontalDivider()
         }
         item {
