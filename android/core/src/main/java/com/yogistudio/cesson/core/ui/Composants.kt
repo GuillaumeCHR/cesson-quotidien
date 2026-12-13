@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.Fraicheur
 import java.time.Instant
@@ -52,6 +53,7 @@ fun CarteDonnee(
     fraicheur: Fraicheur? = null,
     maintenant: Instant = rememberMaintenant(),
     repliable: Boolean = true,
+    hauteurRepliee: Dp = HAUTEUR_REPLIEE,
     contenu: @Composable () -> Unit,
 ) {
     val fond = MaterialTheme.colorScheme.surfaceContainerLowest
@@ -77,7 +79,7 @@ fun CarteDonnee(
                 Spacer(Modifier.width(12.dp))
                 Text(titre, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             }
-            if (repliable) ContenuRepliable(fond, contenu = contenu) else contenu()
+            if (repliable) ContenuRepliable(fond, hauteurRepliee, contenu = contenu) else contenu()
             if (fraicheur != null && (!compact || fraicheur.estPerimee(maintenant))) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 LigneFraicheur(fraicheur, maintenant)

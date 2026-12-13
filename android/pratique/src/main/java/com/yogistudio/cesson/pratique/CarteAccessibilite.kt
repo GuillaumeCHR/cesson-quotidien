@@ -135,7 +135,7 @@ private fun ContenuAccessibilite(
         }
         liste.take(nb).forEachIndexed { i, (e, dist) ->
             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            LigneEtablissement(e, dist, ouvert == e.lieu.id) { ouvert = if (ouvert == e.lieu.id) null else e.lieu.id }
+            LigneEtablissement(e, dist, ouvert == e.lieu.id, compact) { ouvert = if (ouvert == e.lieu.id) null else e.lieu.id }
         }
         if (liste.size > replie) {
             TextButton(onClick = { tout = !tout }) {
@@ -147,7 +147,7 @@ private fun ContenuAccessibilite(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LigneEtablissement(e: Etablissement, distance: Double?, deplie: Boolean, onBasculer: () -> Unit) {
+private fun LigneEtablissement(e: Etablissement, distance: Double?, deplie: Boolean, compact: Boolean, onBasculer: () -> Unit) {
     val uri = LocalUriHandler.current
     val itineraire = ouvrirItineraire()
     val pastilles = e.acces.pastilles()
@@ -164,19 +164,24 @@ private fun LigneEtablissement(e: Etablissement, distance: Double?, deplie: Bool
                 },
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            // Compact et replié : une ligne par lieu (nom, distance, accès à l'entrée), comme les défibrillateurs ; le
+            // reste s'affiche en touchant le lieu.
+            val uneLigne = compact && !deplie
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(e.lieu.nom, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text(e.lieu.nom, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f),
+                    maxLines = if (uneLigne) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
                 distance?.let {
                     Text(formaterDistance(it), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(4.dp))
                 }
+                if (uneLigne) pastilles.firstOrNull()?.let { (t, ton) -> Pastille(t, ton); Spacer(Modifier.width(4.dp)) }
                 Icon(if (deplie) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown, contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            listOfNotNull(e.activite, e.lieu.adresse).joinToString(" · ").takeIf { it.isNotBlank() }?.let {
+            if (!uneLigne) listOfNotNull(e.activite, e.lieu.adresse).joinToString(" · ").takeIf { it.isNotBlank() }?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (!uneLigne) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 pastilles.forEach { (t, ton) -> Pastille(t, ton) }
             }
         }
