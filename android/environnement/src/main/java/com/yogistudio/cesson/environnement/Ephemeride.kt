@@ -179,7 +179,8 @@ fun souhait(prenoms: List<String>): String? = when (prenoms.size) {
 }
 
 /** « 8 h 21 », « 15 h 02 » : une durée du jour. */
-fun formaterDuree(d: Duration): String = "${d.toHours()} h ${"%02d".format(d.toMinutesPart())}"
+// Pas de Duration.toMinutesPart() : absente avant Android 12 (API 31), elle plantait l'accueil sur Android 10 et 11.
+fun formaterDuree(d: Duration): String = "${d.toHours()} h ${"%02d".format(d.toMinutes() % 60)}"
 
 /** « +2 min », « −1 min », « stable » par rapport à la veille (arrondi à la minute). */
 fun formaterEcart(d: Duration): String {
