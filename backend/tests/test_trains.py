@@ -272,7 +272,7 @@ def test_changements_publies_et_signales_une_fois(tmp_path):
             for _ in range(2):
                 assert collecteur.executer(publieur, sante, client, MAINTENANT).etat == Etat.OK
     archives = list((tmp_path / "archives" / "trains").glob("*.json.gz"))
-    assert [a.name for a in archives] == ["2026-11-16.json.gz"]
+    assert [a.name for a in archives] == ["2026-11-16T0700.json.gz"]  # 7h à Paris : une archive par export
     f = FichierModule[DonneesTrains].model_validate_json(publieur.chemin("trains").read_text())
     # Le GTFS de test ne couvre que quelques jours : aucun changement durable ne peut y être vu.
     assert f.donnees.changements == [] and envoyes == []

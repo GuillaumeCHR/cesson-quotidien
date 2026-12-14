@@ -670,6 +670,10 @@ const statutTrain = (x) => x.statut === "supprime" ? pastille("Supprimé", "ferm
  * départements voisins ou Paris), avec seulement les trains qui vont ensuite à Rennes ou à Cesson (comme l'app).
  * [complet] : 3 trains par sens et 4 au retour ; sinon 2.
  */
+// Les trains des 24 heures à venir (comme l'app) : le soir, ceux du lendemain matin, marqués « demain ».
+const dans24h = (x) => new Date(x.heure_theorique) - Date.now() < 24 * 3600e3;
+const heureTrain = (d) => (jourCesson(d) === isoJour(1) ? "demain " : "") + heure(d);
+
 async function carteTrains(complet = true) {
   const [f, r] = await Promise.all([module("trains"), module("trains_retour")]);
   if (!f) return absent("Mon trajet en train");
@@ -677,27 +681,29 @@ async function carteTrains(complet = true) {
   const n = complet ? 3 : 2;
   const corps = el("div");
   const aller = () => {
-    const futurs = d.departs.filter((x) => jourCesson(x.heure_theorique) === isoJour() && trainVisible(x))
+    const futurs = d.departs.filter((x) => dans24h(x) && trainVisible(x))
       .sort((a, b) => new Date(a.heure_theorique) - new Date(b.heure_theorique));
-    return d.directions.map((dir) => {
+    // Message du serveur (nouvelle grille SNCF, travaux…), affiché tel quel comme dans l'app.
+    return [complet && d.annonce && el("p", { classe: "petit" }, d.annonce), ...d.directions.map((dir) => {
       const liste = prochainsEtPasses(futurs.filter((x) => x.direction === dir.id), n);
-      return el("div", {}, el("h3", {}, dir.libelle), liste.length === 0 ? el("p", { classe: "vide" }, "Plus de train aujourd'hui.") :
+      return el("div", {}, el("h3", {}, dir.libelle), liste.length === 0 ? el("p", { classe: "vide" }, "Aucun train dans les 24 prochaines heures.") :
         el("ul", { classe: "liste" }, liste.map((x) => el("li", { classe: "ligne" },
-          el("span", { classe: "chiffre" }, heure(x.heure_reelle || x.heure_theorique)),
+          el("span", { classe: "chiffre" }, heureTrain(x.heure_reelle || x.heure_theorique)),
           el("span", { classe: "etire" }, `${x.ligne} · ${x.destination}`), statutTrain(x)))));
-    });
+    })];
   };
   const retour = (gare) => {
-    const trains = prochainsEtPasses(r.donnees.departs.filter((x) => x.arret === gare
-      && jourCesson(x.heure_theorique) === isoJour() && trainVisible(x))
+    const trains = prochainsEtPasses(r.donnees.departs.filter((x) => x.arret === gare && dans24h(x) && trainVisible(x))
       .sort((a, b) => new Date(a.heure_theorique) - new Date(b.heure_theorique)), complet ? 4 : 2);
     return [el("h3", {}, "Trains vers Rennes ou Cesson uniquement"),
       !r.donnees.temps_reel_disponible && el("p", { classe: "doux petit" }, "Temps réel SNCF indisponible : horaires prévus."),
-      trains.length === 0 ? el("p", { classe: "vide" }, "Plus de train vers Rennes ou Cesson aujourd'hui.") :
+      trains.length === 0 ? el("p", { classe: "vide" }, "Aucun train vers Rennes ou Cesson dans les 24 prochaines heures.") :
         el("ul", { classe: "liste" }, trains.map((x) => el("li", { classe: "ligne" },
-          el("span", { classe: "chiffre" }, heure(x.statut === "retard" && x.heure_reelle ? x.heure_reelle : x.heure_theorique)),
-          el("span", { classe: "etire" }, `${x.ligne} · n° ${x.numero}`, el("br"),
-            el("span", { classe: "doux petit" }, `arrivée à ${x.arrivee} à ${heure(x.heure_arrivee)}`)),
+          el("span", { classe: "chiffre" }, heureTrain(x.statut === "retard" && x.heure_reelle ? x.heure_reelle : x.heure_theorique)),
+          // La gare où l'on descend, pas le terminus : un TGV Saint-Malo → Paris s'arrête à Rennes.
+          el("span", { classe: "etire" }, `→ ${x.arrivee}`, el("br"),
+            el("span", { classe: "doux petit" }, [x.statut !== "supprime" && `arrivée à ${heureTrain(x.heure_arrivee)}`,
+              `${x.ligne} n° ${x.numero}`, x.destination !== x.arrivee && `direction ${x.destination}`].filter(Boolean).join(" · "))),
           statutTrain(x))))];
   };
   const rendre = () => {
@@ -1657,15 +1663,34 @@ function distance(a, b) {
 
 // --- À propos -------------------------------------------------------------------------------------
 
+// Maladies virales et délibérations : une ligne par jeu de données, avec son intitulé exact (comme l'app), à la place
+// de la ligne générale du module.
+const JEUX_DETAILLES = {
+  epidemies: [
+    ["Grippe : Passages aux urgences et Actes SOS Médecins (Département)", "Santé publique France (Odissé, réseau OSCOUR®)",
+      "https://odisse.santepubliquefrance.fr/explore/dataset/grippe-passages-aux-urgences-et-actes-sos-medecins-departement/information/"],
+    ["COVID-19 : Passages aux urgences et Actes SOS Médecins (Département)", "Santé publique France (Odissé, réseau OSCOUR®)",
+      "https://odisse.santepubliquefrance.fr/explore/dataset/covid-19-passages-aux-urgences-et-actes-sos-medecins-departement/information/"],
+    ["SUM'eau : Surveillance du COVID-19 dans les eaux usées", "Santé publique France (Odissé, SUM'eau)",
+      "https://odisse.santepubliquefrance.fr/explore/dataset/sum-eau-indicateurs/information/"],
+  ],
+  deliberations: [
+    ["Délibérations des organismes adhérents de Mégalis Bretagne", "Mégalis Bretagne, via data.gouv.fr",
+      "https://www.data.gouv.fr/datasets/deliberations-des-organismes-adherents-de-megalis-bretagne"],
+  ],
+};
+
 async function carteSources() {
   const m = await fetch(`${DONNEES}manifest.json`, { cache: "no-cache" }).then((r) => r.json()).catch(() => null);
   const noms = Object.keys(m?.modules || {}).sort();
   const fichiers = (await Promise.all(noms.map(module))).filter(Boolean);
-  const sources = [...new Map(fichiers.map((f) => [f.meta.source, f.meta])).values()];
+  const sources = [...new Map(fichiers.map((f) => [f.meta.source, f])).values()].flatMap((f) =>
+    (JEUX_DETAILLES[f.module] || [[f.meta.source, null, f.meta.url_source]]).map(([titre, producteur, url]) =>
+      ({ titre, producteur, url, licence: f.meta.licence, recupere_le: f.meta.recupere_le })));
   return carte("Sources et licences", el("div", {},
     el("p", {}, "Toutes les données proviennent de sources publiques. Chacune est citée avec sa licence."),
-    el("ul", { classe: "liste" }, sources.map((s) => el("li", {}, s.url_source ? lien(s.url_source, s.source) : s.source,
-      el("div", { classe: "doux petit" }, `Licence : ${s.licence} · mis à jour ${depuis(s.recupere_le)}`)))),
+    el("ul", { classe: "liste" }, sources.map((s) => el("li", {}, s.url ? lien(s.url, s.titre) : s.titre,
+      el("div", { classe: "doux petit" }, [s.producteur, `Licence : ${s.licence}`, `mis à jour ${depuis(s.recupere_le)}`].filter(Boolean).join(" · "))))),
     el("p", { classe: "doux petit" }, "Prochains passages du métro et des bus, parc relais : STAR (Rennes Métropole, Keolis Rennes), temps réel, ODbL. " +
       "Qualité de l'air et pollens : source Atmo France / AASQA. Éphéméride : calculée dans votre navigateur avec Astronomy Engine (Don Cross, licence MIT)."),
     el("img", { classe: "logo-tmdb", src: "icones/tmdb.svg", alt: "Logo de The Movie Database (TMDB)", width: 96, height: 12 }),

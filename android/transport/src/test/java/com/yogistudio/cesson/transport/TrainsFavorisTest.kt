@@ -177,4 +177,25 @@ class TrainsFavorisTest {
         assertEquals(LocalDate.of(2026, 12, 21), f.prochainDepart(Instant.parse("2026-12-14T05:00:00Z"),
             semaine(14, "06:30", "07:40")) { false }?.toLocalDate())
     }
+
+    @Test
+    fun changementPasseRattrapeParLeServeur() {
+        // Téléphone éteint pendant le changement : le serveur publie encore le changement du 14/12.
+        val d = donnees(semaine(14, "06:43", "07:06", "07:26"), deplace).copy(historiqueChangements = true)
+        val r = f.suivreGrille(lundi14.plusDays(2), d, emptySet())
+        assertEquals("07:06", r.favori.heure)
+        assertEquals("Votre train de 7h08 passe à 7h06", r.alerte?.titre)
+        assertNull(f.suivreGrille(lundi14.plusDays(2), d, setOf(r.alerte!!.cle)).alerte)
+        // Un favori encore dans la semaine publiée n'est pas touché, même si une ancienne heure lui ressemble.
+        assertEquals(TrainFavori("07:06", "rennes", "Rennes"), TrainFavori("07:06", "rennes", "Rennes").suivreGrille(lundi14, d, emptySet()).favori)
+    }
+
+    @Test
+    fun avecLeServeurActuelPasDeDevinette() {
+        // Le 7h08 disparaît sans changement publié : le serveur n'a pas reconnu de train déplacé, le téléphone non plus.
+        val d = donnees(semaine(14, "06:43", "07:06", "07:26")).copy(historiqueChangements = true)
+        val r = f.suivreGrille(lundi14, d, emptySet())
+        assertEquals(f, r.favori)
+        assertEquals("Le train de 7h08 ne circule plus", r.alerte?.titre)
+    }
 }

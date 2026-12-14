@@ -33,10 +33,10 @@ class TrainsRetourTest {
     }
 
     @Test
-    fun seulementLesTrainsDuJour() {
-        // 16h00 UTC = 17h00 à Cesson : un train à 23h30 (heure de Cesson) reste, celui du lendemain matin non.
+    fun lesTrainsDesVingtQuatreHeuresAVenir() {
+        // 16h00 UTC = 17h00 à Cesson : ceux de 23h30, de 0h30 et du lendemain 7h restent, celui du lendemain 18h non.
         val d = DonneesTrainsRetour(gares, listOf(depart("87471300", 6 * 60 + 30), depart("87471300", 7 * 60 + 30),
-            depart("87471300", 14 * 60)))
-        assertEquals(listOf("8390"), departsDeLaGare(d, "87471300", maintenant).map { it.numero })
+            depart("87471300", 14 * 60), depart("87471300", 25 * 60)))
+        assertEquals(listOf("8390", "8450", "8840"), departsDeLaGare(d, "87471300", maintenant).map { it.numero })
     }
 }

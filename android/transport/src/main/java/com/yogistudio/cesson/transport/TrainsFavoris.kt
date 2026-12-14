@@ -170,8 +170,12 @@ private fun minutes(heure: String) = heure.split(":").let { (h, m) -> h.toInt() 
  * - un changement annoncé par le serveur (« 7h08 → 7h06 à partir du 14/12 ») est noté dans le favori, qui suit le
  *   train déplacé à cette date ; une notification le dit. Un train supprimé sans remplaçant est seulement signalé ;
  * - la date passée, la nouvelle heure devient l'heure du favori ;
- * - filet de sécurité (changement manqué, ancien serveur) : un favori absent de toute la semaine publiée suit le
- *   départ le plus proche de la même direction (15 min au plus), sinon il est signalé comme disparu.
+ * - changement déjà passé (téléphone éteint ce jour-là) : le serveur publie ceux des 60 derniers jours ; le favori
+ *   absent de la semaine publiée prend directement la nouvelle heure ;
+ * - filet de sécurité, seulement avec un ancien serveur (sans historique des changements) : un favori absent de toute
+ *   la semaine publiée suit le départ le plus proche de la même direction (15 min au plus). Avec le serveur actuel,
+ *   c'est lui qui décide (numéro du TER, écart), le téléphone n'applique que ce qu'il publie ;
+ * - sinon, un favori absent de la semaine publiée est signalé comme disparu.
  * [deja] : clés des notifications déjà envoyées.
  */
 fun TrainFavori.suivreGrille(aujourdhui: LocalDate, d: DonneesTrains, deja: Set<String>): SuiviGrille {
@@ -203,10 +207,30 @@ fun TrainFavori.suivreGrille(aujourdhui: LocalDate, d: DonneesTrains, deja: Set<
             "Nouvelle grille SNCF : à partir du $quand$jours, le TER vers ${suivi.destination} part de Cesson à " +
                 "${heureLisible(apres)}. Vos alertes suivent ce train."))
     }
-    // Filet de sécurité : le favori ne figure plus dans la semaine publiée.
+    // Le favori ne figure plus dans la semaine publiée.
     val semaine = d.horaires.filter { h -> h.direction == f.direction && h.dates.any { it.dayOfWeek.value in f.jours } }
     if (semaine.isEmpty() || semaine.any { it.heure == f.heure }) return SuiviGrille(f, null)
-    val proche = semaine.map { it to abs(minutes(it.heure) - minutes(f.heure)) }
+    // Changement passé, publié par le serveur : le plus récent qui concerne ce train et ces jours.
+    val passe = d.changements
+        .filter { it.direction == f.direction && it.avant == f.heure && !it.aPartirDu.isAfter(aujourdhui) }
+        .filter { c -> c.jours.isEmpty() || c.jours.any { it in f.jours } }
+        .maxByOrNull { it.aPartirDu }
+    if (passe != null) {
+        val apres = passe.apres
+        if (apres == null) {
+            val cle = "${passe.aPartirDu}|${f.heure}|${f.direction}|grille-supprime"
+            return SuiviGrille(f, AlerteTrain(cle, "Le train de $ancienne ne circule plus",
+                "Depuis le ${passe.aPartirDu.format(FORMAT_JOUR)}, la SNCF ne prévoit plus de TER à $ancienne vers " +
+                    "${f.destination} à Cesson. Choisissez un autre train dans Réglages, Mes trains.").takeIf { cle !in deja })
+        }
+        val suivi = f.copy(heure = apres, destination = passe.destination.ifEmpty { f.destination })
+        val cle = "${passe.aPartirDu}|${f.heure}|${f.direction}|grille"
+        return SuiviGrille(suivi, AlerteTrain(cle, "Votre train de $ancienne passe à ${heureLisible(apres)}",
+            "Nouvelle grille SNCF depuis le ${passe.aPartirDu.format(FORMAT_JOUR)} : le TER vers ${suivi.destination} " +
+                "part de Cesson à ${heureLisible(apres)}. Vos alertes suivent ce train.").takeIf { cle !in deja })
+    }
+    // Filet de sécurité d'un ancien serveur, qui ne publiait pas les changements passés.
+    val proche = if (d.historiqueChangements) null else semaine.map { it to abs(minutes(it.heure) - minutes(f.heure)) }
         .filter { it.second <= ECART_MAX_GRILLE_MIN }
         .minByOrNull { it.second }?.first
     if (proche != null) {

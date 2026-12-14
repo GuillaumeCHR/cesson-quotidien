@@ -6,9 +6,11 @@ import com.yogistudio.cesson.core.modele.Horodatage
 import com.yogistudio.cesson.core.modele.JourCalendaire
 import com.yogistudio.cesson.core.modele.Lieu
 import com.yogistudio.cesson.core.ui.FuseauCesson
+import com.yogistudio.cesson.core.ui.formaterHeure
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.time.Duration
 import java.time.Instant
 
 /** Miroir de DonneesTrains (backend/cesson/collecteurs/trains.py). */
@@ -19,7 +21,12 @@ data class DonneesTrains(
     val departs: List<DepartTrain> = emptyList(),
     @SerialName("temps_reel_disponible") val tempsReelDisponible: Boolean = false,
     val horaires: List<HoraireTrain> = emptyList(),
+    /** Changements à venir, et ceux des 60 derniers jours quand [historiqueChangements] (serveur du 14/12/2026). */
     val changements: List<ChangementGrille> = emptyList(),
+    /** Vrai : le serveur publie aussi les changements passés ; le téléphone n'a plus à deviner un train déplacé. */
+    @SerialName("historique_changements") val historiqueChangements: Boolean = false,
+    /** Message du serveur pour la carte (nouvelle grille SNCF, travaux…), affiché tel quel. */
+    val annonce: String? = null,
 )
 
 /**
@@ -34,11 +41,22 @@ data class ChangementGrille(
     val destination: String = "",
     @SerialName("a_partir_du") val aPartirDu: JourCalendaire,
     val jours: List<Int> = emptyList(),
+    val numero: String? = null,
 )
 
-/** Départ régulier de la halte (« 07:08 » vers Rennes) et ses jours de circulation de la semaine à venir. */
+/**
+ * Départ régulier de la halte (« 07:08 » vers Rennes) et ses jours de circulation de la semaine à venir. [precision] :
+ * texte du serveur (« dès le 14/12 », « jusqu'au 13/12 ») la semaine d'un changement de grille.
+ */
 @Serializable
-data class HoraireTrain(val heure: String, val direction: String, val destination: String, val dates: List<JourCalendaire> = emptyList())
+data class HoraireTrain(
+    val heure: String,
+    val direction: String,
+    val destination: String,
+    val dates: List<JourCalendaire> = emptyList(),
+    val numeros: List<String> = emptyList(),
+    val precision: String? = null,
+)
 
 @Serializable
 data class DirectionTrain(val id: String, val libelle: String)
@@ -69,17 +87,26 @@ const val MODULE_TRAINS = "trains"
 
 fun DepotModules.trains(): Flow<EtatModule<DonneesTrains>> = suivre(MODULE_TRAINS, DonneesTrains.serializer())
 
+/** Les cartes montrent les trains des 24 heures à venir : le soir, ceux du lendemain matin. */
+val HORIZON_TRAINS: Duration = Duration.ofHours(24)
+
 /**
- * Départs encore visibles aujourd'hui (à Cesson) dans une direction ; un train supprimé reste
- * affiché, barré, jusqu'au départ du train suivant. Le jour est celui de l'horaire prévu : un train
- * de 23h55 retardé après minuit reste un train du jour.
+ * Départs encore visibles dans une direction, sur les 24 heures à venir ; un train supprimé reste
+ * affiché, barré, jusqu'au départ du train suivant.
  */
 fun departsDeLaDirection(d: DonneesTrains, direction: String, maintenant: Instant): List<DepartTrain> {
-    val aujourdhui = maintenant.atZone(FuseauCesson).toLocalDate()
+    val limite = maintenant.plus(HORIZON_TRAINS)
     return d.departs.filter { it.direction == direction }
-        .filter { it.heureTheorique.atZone(FuseauCesson).toLocalDate() == aujourdhui }
+        .filter { it.heureTheorique.isBefore(limite) }
         .filter { finAffichage(it.visibleJusquA, it.heureReelle, it.heureTheorique).isAfter(maintenant) }
         .sortedBy { it.heureTheorique }
+}
+
+/** « 21h12 » aujourd'hui, « demain 06h43 » ensuite : sur 24 heures, un train ne peut être que de l'un ou de l'autre. */
+fun formaterHeureTrain(instant: Instant, maintenant: Instant): String {
+    val jour = instant.atZone(FuseauCesson).toLocalDate()
+    val demain = jour == maintenant.atZone(FuseauCesson).toLocalDate().plusDays(1)
+    return if (demain) "demain ${formaterHeure(instant, instant)}" else formaterHeure(instant, maintenant)
 }
 
 /** Fin d'affichage d'un départ : celle du serveur, sinon 2 min après son départ (données d'un ancien serveur). */

@@ -149,7 +149,7 @@ private fun EditeurTrain(
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 horaires.filter { it.direction == direction }.forEach { h ->
-                    FilterChip(selected = h.heure == heure, onClick = { heure = h.heure }, label = { Text(heureLisible(h.heure)) })
+                    FilterChip(selected = h.heure == heure, onClick = { heure = h.heure }, label = { Text(heureLisible(h.heure) + (h.precision?.let { " · $it" } ?: "")) })
                 }
             }
         } else {

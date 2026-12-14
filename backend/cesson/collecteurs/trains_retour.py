@@ -6,7 +6,7 @@ Cesson (module trains), le retour de cette gare. L'app reçoit toutes les gares 
 serveur ne sait pas laquelle.
 
 Mêmes sources que le module trains (GTFS national et GTFS-RT SNCF, Licence Ouverte), plus la liste des gares de
-voyageurs (SNCF, ODbL) pour situer chaque gare dans son département. Extraction une fois par jour, gardée
+voyageurs (SNCF, ODbL) pour situer chaque gare dans son département. Extraction revérifiée toutes les heures (voir gtfs_sncf), gardée
 dans l'état (`trains_retour_horaires.json`) ; temps réel à chaque collecte, avec la même rémanence des retards et
 des suppressions que l'aller (`trains_retour_memoire.json`, voir memoire_trains).
 """
@@ -27,10 +27,11 @@ from ..commun.collecteur import Collecteur, ErreurValidation, Resultat, obtenir
 from ..commun.modele import Depart, Mode, Modele, StatutDepart
 from ..commun.publication import Publieur, ecrire_atomique
 from ..commun.sante import Sante
+from . import gtfs_sncf
 from .lignes_star import cle_alphabetique
 from .memoire_trains import FENETRE_PASSE, MemoireTrains, depart_suivant, visible_jusqu_a
 from .trains import (
-    AGE_MAX_HORAIRES, JOURS_GARDES, PARIS, URL_GTFS, URL_RT, appliquer_rt, decoder_rt, heure_gtfs, index_rt,
+    JOURS_GARDES, PARIS, URL_RT, nom_gare, appliquer_rt, decoder_rt, heure_gtfs, index_rt,
     numero_train,
 )
 
@@ -40,7 +41,7 @@ UIC_CESSON, UIC_RENNES = "87334490", "87471003"
 ARRIVEES = {UIC_CESSON: "Cesson-Sévigné", UIC_RENNES: "Rennes"}
 FICHIER_HORAIRES = "trains_retour_horaires.json"
 FICHIER_MEMOIRE = "trains_retour_memoire.json"
-HORIZON = timedelta(hours=12)
+HORIZON = timedelta(hours=24)  # les cartes montrent les trains des 24 heures à venir
 PAR_GARE = 6
 MIN_GARES = 20
 
@@ -180,19 +181,32 @@ class CollecteurTrainsRetour(Collecteur[DonneesTrainsRetour]):
 
     def _horaires(self, client: httpx.Client, maintenant: datetime) -> dict:
         chemin = (self.dossier_etat or Path("etat")) / FICHIER_HORAIRES
-        actuel = None
-        if chemin.exists():
-            actuel = json.loads(chemin.read_text(encoding="utf-8"))
-            if maintenant - datetime.fromisoformat(actuel["genere_le"]) < AGE_MAX_HORAIRES:
-                return actuel
+        actuel = json.loads(chemin.read_text(encoding="utf-8")) if chemin.exists() else None
+        if not gtfs_sncf.a_verifier(actuel, maintenant):
+            return actuel
+        aujourdhui = maintenant.astimezone(PARIS).date()
         try:
+            r = gtfs_sncf.telecharger(client, actuel, maintenant)
+            if r is None:  # export inchangé : on le revérifiera dans une heure
+                actuel["verifie_le"] = maintenant.isoformat()
+                ecrire_atomique(chemin, json.dumps(actuel, ensure_ascii=False) + "\n")
+                return actuel
             gares = lire_gares(obtenir(client, URL_GARES, params={"select": "nom,codeinsee,codes_uic"}).json())
-            neuf = extraire(obtenir(client, URL_GTFS).content, gares, maintenant.astimezone(PARIS).date())
+            neuf = extraire(r.content, gares, aujourdhui)
         except Exception:
             if actuel is not None:
                 return actuel  # source indisponible : on garde la semaine déjà extraite
             raise
-        neuf["genere_le"] = maintenant.isoformat()
+        # Un export incomplet ne vide pas les jours à venir (signalé par ntfy par le module trains, même export).
+        neuf["jours_combles"] = gtfs_sncf.combler(
+            neuf["departs"], actuel["departs"] if actuel else [], aujourdhui,
+            lambda d: (d["numero"], d["gare"], d["depart"], d["arrivee"]))
+        if actuel is not None:  # une gare reprise de l'extraction précédente garde son nom
+            connues = {g["id"] for g in neuf["gares"]}
+            neuf["gares"] = sorted(neuf["gares"] + [g for g in actuel["gares"] if g["id"] not in connues
+                                                     and any(d["gare"] == g["id"] for d in neuf["departs"])],
+                                   key=lambda g: g["id"])
+        neuf.update(gtfs_sncf.signature(r), genere_le=maintenant.isoformat(), verifie_le=maintenant.isoformat())
         ecrire_atomique(chemin, json.dumps(neuf, ensure_ascii=False) + "\n")
         return neuf
 
@@ -232,7 +246,7 @@ class CollecteurTrainsRetour(Collecteur[DonneesTrainsRetour]):
                     *appliquer_rt(theorique, t, index.get((t["numero"], jour)), t["stop_id"]), maintenant)
                 arrivee = heure_gtfs(jour, t["heure_arrivee"]) + timedelta(minutes=retard or 0)
                 departs.append(DepartRetour(
-                    arret=t["gare"], ligne=t["ligne"], mode=Mode.TRAIN, destination=t["destination"],
+                    arret=t["gare"], ligne=t["ligne"], mode=Mode.TRAIN, destination=nom_gare(t["destination"]),
                     heure_theorique=theorique, heure_reelle=reelle, statut=statut, numero=t["numero"],
                     retard_min=retard, arrivee=ARRIVEES[t["arrivee"]], heure_arrivee=arrivee,
                 ))

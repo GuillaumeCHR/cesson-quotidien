@@ -54,6 +54,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.unit.sp
 import com.yogistudio.cesson.core.donnees.EtatModule
+import com.yogistudio.cesson.core.donnees.Fraicheur
 import com.yogistudio.cesson.core.signalement.ContexteSignalement
 import com.yogistudio.cesson.core.signalement.LocalSignaleur
 import com.yogistudio.cesson.core.ui.CarteDonnee
@@ -70,19 +71,27 @@ import kotlinx.serialization.json.JsonElement
 
 // --- Sources et licences ---------------------------------------------------------------------
 
-private class JeuDetaille(val producteur: String, val intitule: String, val url: String, val licence: String)
+private class JeuDetaille(val module: String, val producteur: String, val intitule: String, val url: String, val licence: String)
 
+/**
+ * Jeux de données précis des cartes Maladies virales et Délibérations : intitulé, lien et licence exacts (métadonnées
+ * d'Odissé et de data.gouv.fr, vérifiées le 13/12/2026). Chacun remplace, dans la liste, la ligne générale de son module.
+ */
 private val JEUX_DETAILLES = listOf(
-    JeuDetaille("Santé publique France (Odissé, réseau OSCOUR®)", "Grippe : Passages aux urgences et Actes SOS Médecins (Département)",
+    JeuDetaille("epidemies", "Santé publique France (Odissé, réseau OSCOUR®)", "Grippe : Passages aux urgences et Actes SOS Médecins (Département)",
         "https://odisse.santepubliquefrance.fr/explore/dataset/grippe-passages-aux-urgences-et-actes-sos-medecins-departement/information/",
         "Licence Ouverte 2.0"),
-    JeuDetaille("Santé publique France (Odissé, réseau OSCOUR®)", "COVID-19 : Passages aux urgences et Actes SOS Médecins (Département)",
+    JeuDetaille("epidemies", "Santé publique France (Odissé, réseau OSCOUR®)", "COVID-19 : Passages aux urgences et Actes SOS Médecins (Département)",
         "https://odisse.santepubliquefrance.fr/explore/dataset/covid-19-passages-aux-urgences-et-actes-sos-medecins-departement/information/",
         "Licence Ouverte 2.0"),
-    JeuDetaille("Santé publique France (Odissé, SUM'eau)", "SUM'eau : Surveillance du COVID-19 dans les eaux usées",
+    JeuDetaille("epidemies", "Santé publique France (Odissé, SUM'eau)", "SUM'eau : Surveillance du COVID-19 dans les eaux usées",
         "https://odisse.santepubliquefrance.fr/explore/dataset/sum-eau-indicateurs/information/", "Licence Ouverte 2.0"),
-    JeuDetaille("Mégalis Bretagne, via data.gouv.fr", "Délibérations des organismes adhérents de Mégalis Bretagne",
+    JeuDetaille("deliberations", "Mégalis Bretagne, via data.gouv.fr", "Délibérations des organismes adhérents de Mégalis Bretagne",
         "https://www.data.gouv.fr/datasets/deliberations-des-organismes-adherents-de-megalis-bretagne", "Licence Ouverte 2.0"),
+)
+
+private class LigneSource(
+    val cle: String, val titre: String, val producteur: String?, val licence: String, val fraicheur: Fraicheur, val url: String?,
 )
 
 /** Liste les jeux de données réellement reçus, avec leur source, leur licence et leur fraîcheur. */
@@ -110,36 +119,28 @@ fun EcranSources(app: CessonApp) {
             item { Text("Aucune donnée reçue pour l'instant.", Modifier.padding(16.dp)) }
         }
         // Une ligne par source : la qualité de l'air, les pollens et les épisodes de pollution viennent tous d'Atmo.
-        items(etats.filterIsInstance<EtatModule.Disponible<JsonElement>>().distinctBy { it.fichier.meta.source },
-            key = { it.fichier.module }) { e ->
-            val meta = e.fichier.meta
+        // Maladies virales et délibérations : une ligne par jeu de données, avec son intitulé exact.
+        val lignes = etats.filterIsInstance<EtatModule.Disponible<JsonElement>>().distinctBy { it.fichier.meta.source }
+            .flatMap { e ->
+                val meta = e.fichier.meta
+                val jeux = JEUX_DETAILLES.filter { it.module == e.fichier.module }
+                if (jeux.isEmpty()) listOf(LigneSource(e.fichier.module, meta.source, null, meta.licence, e.fraicheur, meta.urlSource))
+                else jeux.map { LigneSource("${it.module}|${it.url}", it.intitule, it.producteur, it.licence, e.fraicheur, it.url) }
+            }
+        items(lignes, key = { it.cle }) { l ->
             ListItem(
-                headlineContent = { Text(meta.source) },
+                headlineContent = { Text(l.titre) },
                 supportingContent = {
                     Column {
-                        Text("Licence : ${meta.licence}")
-                        LigneFraicheur(e.fraicheur, maintenant)
+                        l.producteur?.let { Text(it) }
+                        Text("Licence : ${l.licence}")
+                        LigneFraicheur(l.fraicheur, maintenant)
                     }
                 },
-                trailingContent = meta.urlSource?.let { url ->
+                trailingContent = l.url?.let { url ->
                     { IconButtonLien(url) { uri.openUri(url) } }
                 },
             )
-            HorizontalDivider()
-        }
-        item {
-            // Jeux de données précis des cartes Maladies virales et Délibérations : intitulé, lien et licence exacts
-            // (métadonnées d'Odissé et de data.gouv.fr, vérifiées le 13/12/2026).
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Maladies virales et délibérations", style = MaterialTheme.typography.titleSmall)
-                JEUX_DETAILLES.forEach { j ->
-                    ListItem(
-                        headlineContent = { Text(j.intitule, style = MaterialTheme.typography.bodyMedium) },
-                        supportingContent = { Text("${j.producteur} · Licence : ${j.licence}", style = MaterialTheme.typography.bodySmall) },
-                        trailingContent = { IconButtonLien(j.url) { uri.openUri(j.url) } },
-                    )
-                }
-            }
             HorizontalDivider()
         }
         item {
