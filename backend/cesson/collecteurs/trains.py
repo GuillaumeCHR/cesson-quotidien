@@ -49,7 +49,9 @@ from ..commun.publication import Publieur, ecrire_atomique
 from ..commun.sante import Sante
 from . import gtfs_sncf
 from .gtfs_sncf import URL_GTFS
-from .grille_trains import ChangementGrille, annonce, changements_grille, cle, fusionner, precisions, resume
+from .grille_trains import (
+    ChangementGrille, annonce, changements_grille, cle, fusionner, precisions, resume, texte_precision,
+)
 from .memoire_trains import FENETRE_PASSE, TOLERANCE_PASSE, MemoireTrains, depart_suivant, visible_jusqu_a
 
 URL_RT = "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates"
@@ -509,7 +511,7 @@ class CollecteurTrains(Collecteur[DonneesTrains]):
         aujourdhui = maintenant.astimezone(PARIS).date()
         historique = self._historique(aujourdhui)
         textes = precisions(historique, aujourdhui)
-        horaires = [h.model_copy(update={"precision": textes.get((h.direction, h.heure))})
+        horaires = [h.model_copy(update={"precision": texte_precision(textes.get((h.direction, h.heure)), h.dates)})
                     for h in horaires_reguliers(brut["horaires"]["trains"], maintenant)]
         return DonneesTrains(halte=HALTE, directions=list(DIRECTIONS.values()), departs=gardes,
                              changements=historique, service=self._service, horaires=horaires,

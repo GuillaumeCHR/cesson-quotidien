@@ -96,7 +96,9 @@ def test_alertes_de_service_une_seule_fois(tmp_path):
 
 # --- Étape 2 : historique, précisions et annonce décidés par le Pi -------------------------------------------------
 
-from cesson.collecteurs.grille_trains import ChangementGrille, annonce, fusionner, precisions  # noqa: E402
+from cesson.collecteurs.grille_trains import (  # noqa: E402
+    ChangementGrille, annonce, fusionner, precisions, texte_precision,
+)
 from cesson.collecteurs.trains import FICHIER_HISTORIQUE, lire_annonce, locaux_paris  # noqa: E402
 
 
@@ -129,7 +131,10 @@ def test_changement_annule_par_la_sncf_disparait():
 def test_precisions_et_annonce_de_la_nouvelle_grille():
     h = rejouer("2026-12-07", "2026-12-13")
     p = precisions(h, date(2026, 12, 13))
-    assert p[("rennes", "07:06")] == "dès le 14/12" and p[("rennes", "07:08")] == "jusqu'au 13/12"
+    assert texte_precision(p[("rennes", "07:06")], [date(2026, 12, 14), date(2026, 12, 15)]) == "dès le 14/12"
+    assert texte_precision(p[("rennes", "07:08")], [date(2026, 12, 11)]) == "jusqu'au 13/12"
+    # Un départ qui circule déjà avant la date annoncée n'a pas de précision : ses dates font foi.
+    assert texte_precision(p[("rennes", "07:06")], [date(2026, 12, 13), date(2026, 12, 14)]) is None
     assert annonce(h, date(2026, 12, 13)) == ("Nouvelle grille SNCF à partir du lundi 14 décembre à la halte : "
                                               "13 trains décalés. Les trains favoris suivent seuls leur nouvel horaire.")
     assert annonce(h, date(2026, 12, 16)).startswith("Nouvelle grille SNCF depuis le lundi 14 décembre")
@@ -156,3 +161,13 @@ def test_annonce_ecrite_a_la_main(tmp_path):
     assert lire_annonce(etat, date(2026, 12, 21)) is None
     assert main(["annonce-trains", "--effacer", "--etat", str(etat)]) == 0
     assert lire_annonce(etat, date(2026, 12, 20)) is None
+
+
+def test_historique_rejoue_jour_par_jour_sans_doublon():
+    """Les archives quotidiennes du 07 au 14/12, comme le Pi les a relues au déploiement : le 7h08 → 7h06 vu le
+    08/12 « à partir du 15 » est le même changement que celui vu le 07/12 « à partir du 14 »."""
+    h = rejouer(*[f"2026-12-{j:02d}" for j in range(7, 15)])
+    assert len(h) == 16
+    sept_h = [c for c in h if c.avant == "07:08"]
+    assert len(sept_h) == 1 and sept_h[0].a_partir_du == date(2026, 12, 14) and sept_h[0].jours == [1, 2, 3, 4, 5]
+    assert precisions(h, date(2026, 12, 14)).get(("rennes", "06:43")) is None

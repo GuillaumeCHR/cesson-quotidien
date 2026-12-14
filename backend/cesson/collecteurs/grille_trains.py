@@ -183,25 +183,51 @@ def fusionner(historique: list[ChangementGrille], detectes: list[ChangementGrill
     garde = {cle(c): c for c in historique
              if aujourdhui - HISTORIQUE <= c.a_partir_du and (c.a_partir_du <= aujourdhui or encore_vrai(c, grilles))}
     garde.update({cle(c): c for c in detectes})
-    return sorted(garde.values(), key=lambda c: (c.a_partir_du, c.direction, c.avant or c.apres or ""))
+    # Un même train déplacé, vu d'un jour à l'autre, change de date apparente : le lundi 7 déc., le 7h08 → 7h06 part
+    # du 14 ; vu le mardi 8, la grille de référence des lundis est déjà la nouvelle, et il ne part plus que du 15
+    # (mardi-vendredi). C'est le même changement : on garde la date la plus ancienne et tous les jours.
+    uniques: dict[tuple[str, str | None, str | None], ChangementGrille] = {}
+    for c in sorted(garde.values(), key=lambda c: c.a_partir_du):
+        k = (c.direction, c.avant, c.apres)
+        if k in uniques:
+            u = uniques[k]
+            uniques[k] = u.model_copy(update={"jours": sorted(set(u.jours) | set(c.jours)),
+                                              "numero": u.numero or c.numero})
+        else:
+            uniques[k] = c
+    return sorted(uniques.values(), key=lambda c: (c.a_partir_du, c.direction, c.avant or c.apres or ""))
 
 
 def _jour(d: date) -> str:
     return f"{d.day}/{d.month:02d}"
 
 
-def precisions(changements: list[ChangementGrille], aujourdhui: date) -> dict[tuple[str, str], str]:
-    """(direction, « HH:MM ») -> « dès le 14/12 » ou « jusqu'au 13/12 » : pour les départs de la semaine qui
-    appartiennent à la grille suivante ou à celle qui s'achève."""
-    textes: dict[tuple[str, str], str] = {}
+def precisions(changements: list[ChangementGrille], aujourdhui: date) -> dict[tuple[str, str], tuple[str, date]]:
+    """(direction, « HH:MM ») -> (« dès » ou « jusqu'au », date du changement) : pour les départs de la semaine qui
+    appartiennent à la grille suivante ou à celle qui s'achève. Le texte s'écrit avec [texte_precision], après avoir
+    vérifié les dates de circulation du départ."""
+    textes: dict[tuple[str, str], tuple[str, date]] = {}
     for c in changements:
         if c.a_partir_du <= aujourdhui:
             continue
         if c.apres:
-            textes.setdefault((c.direction, c.apres), f"dès le {_jour(c.a_partir_du)}")
+            textes.setdefault((c.direction, c.apres), ("dès", c.a_partir_du))
         if c.avant:
-            textes.setdefault((c.direction, c.avant), f"jusqu'au {_jour(c.a_partir_du - timedelta(days=1))}")
+            textes.setdefault((c.direction, c.avant), ("jusqu'au", c.a_partir_du))
     return textes
+
+
+def texte_precision(precision: tuple[str, date] | None, dates: list[date]) -> str | None:
+    """« dès le 14/12 » si le départ ne circule pas avant ; « jusqu'au 13/12 » s'il ne circule plus ensuite ; sinon
+    rien : les dates de circulation publiées font foi."""
+    if precision is None or not dates:
+        return None
+    sens, jour = precision
+    if sens == "dès" and min(dates) >= jour:
+        return f"dès le {_jour(jour)}"
+    if sens == "jusqu'au" and max(dates) < jour:
+        return f"jusqu'au {_jour(jour - timedelta(days=1))}"
+    return None
 
 
 def _compte(n: int, singulier: str, pluriel: str) -> str:
