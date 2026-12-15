@@ -30,10 +30,11 @@ from .trains_retour import CollecteurTrainsRetour
 from .travaux import CollecteurTravaux
 from .usages_eau import CollecteurUsagesEau
 from .vacances_scolaires import CollecteurVacancesScolaires
+from .velo import CollecteurVelo
 from .vigicrues import CollecteurVigicrues
 from .vigilance_meteo import CollecteurVigilanceMeteo
 from .vilaine import CollecteurVilaine
 
 COLLECTEURS: dict[str, type[Collecteur]] = {
-    c.module: c for c in (CollecteurAccessibilite, CollecteurAssociations, CollecteurActus, CollecteurAgenda, CollecteurBornes, CollecteurCarburants, CollecteurCinema, CollecteurCirculation, CollecteurCollecte, CollecteurDecheterie, CollecteurDefibrillateurs, CollecteurDeliberations, CollecteurEauPotable, CollecteurElections, CollecteurEpidemies, CollecteurEpisodes, CollecteurEquipements, CollecteurFamilles, CollecteurFoodTrucks, CollecteurHandball, CollecteurLignesStar, CollecteurMediations, CollecteurMediatheque, CollecteurMeteo, CollecteurPharmacies, CollecteurPollens, CollecteurQualiteAir, CollecteurTrains, CollecteurTrainsRetour, CollecteurTravaux, CollecteurUsagesEau, CollecteurVacancesScolaires, CollecteurVigicrues, CollecteurVigilanceMeteo, CollecteurVilaine)
+    c.module: c for c in (CollecteurAccessibilite, CollecteurAssociations, CollecteurActus, CollecteurAgenda, CollecteurBornes, CollecteurCarburants, CollecteurCinema, CollecteurCirculation, CollecteurCollecte, CollecteurDecheterie, CollecteurDefibrillateurs, CollecteurDeliberations, CollecteurEauPotable, CollecteurElections, CollecteurEpidemies, CollecteurEpisodes, CollecteurEquipements, CollecteurFamilles, CollecteurFoodTrucks, CollecteurHandball, CollecteurLignesStar, CollecteurMediations, CollecteurMediatheque, CollecteurMeteo, CollecteurPharmacies, CollecteurPollens, CollecteurQualiteAir, CollecteurTrains, CollecteurTrainsRetour, CollecteurTravaux, CollecteurUsagesEau, CollecteurVacancesScolaires, CollecteurVelo, CollecteurVigicrues, CollecteurVigilanceMeteo, CollecteurVilaine)
 }
