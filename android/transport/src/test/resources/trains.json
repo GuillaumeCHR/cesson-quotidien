@@ -3,7 +3,7 @@
   "version_schema": 1,
   "meta": {
     "source": "SNCF (GTFS et GTFS-RT, transport.data.gouv.fr)",
-    "licence": "Licence Ouverte 2.0",
+    "licence": "ODbL",
     "url_source": "https://transport.data.gouv.fr/datasets/horaires-sncf",
     "recupere_le": "2026-11-15T07:45:53.128487Z",
     "valide_jusqu_a": "2026-11-15T07:55:53.128487Z",

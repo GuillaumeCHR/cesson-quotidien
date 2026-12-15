@@ -5,7 +5,7 @@ Sert la carte « Mon trajet en train » : l'utilisateur choisit sa gare de desti
 Cesson (module trains), le retour de cette gare. L'app reçoit toutes les gares et n'affiche que la sienne : le
 serveur ne sait pas laquelle.
 
-Mêmes sources que le module trains (GTFS national et GTFS-RT SNCF, Licence Ouverte), plus la liste des gares de
+Mêmes sources que le module trains (GTFS national et GTFS-RT SNCF, ODbL), plus la liste des gares de
 voyageurs (SNCF, ODbL) pour situer chaque gare dans son département. Extraction revérifiée toutes les heures (voir gtfs_sncf), gardée
 dans l'état (`trains_retour_horaires.json`) ; temps réel à chaque collecte, avec la même rémanence des retards et
 des suppressions que l'aller (`trains_retour_memoire.json`, voir memoire_trains).
@@ -170,7 +170,7 @@ def extraire(zip_gtfs: bytes, gares: dict[str, dict], aujourdhui: date) -> dict:
 class CollecteurTrainsRetour(Collecteur[DonneesTrainsRetour]):
     module = "trains_retour"
     source = "SNCF (GTFS, GTFS-RT et gares de voyageurs)"
-    licence = "Licence Ouverte 2.0 (horaires) ; ODbL (liste des gares)"
+    licence = "ODbL"
     url_source = "https://transport.data.gouv.fr/datasets/horaires-sncf"
     fraicheur = timedelta(minutes=10)
     modele_donnees = DonneesTrainsRetour

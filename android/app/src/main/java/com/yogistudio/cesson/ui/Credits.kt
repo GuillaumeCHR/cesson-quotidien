@@ -75,7 +75,7 @@ private val CREDITS = listOf(
     Bloc("Pair programming", "Claude (Anthropic), via Claude Code",
         "A lu le calendrier des collectes scanné, case par case, et retrouvé ses 50 dates par le calcul."),
     Bloc("Transports", "STAR (Rennes Métropole, Keolis Rennes) et SNCF",
-        "Métro, bus et trains en temps réel, sous licence ODbL et Licence Ouverte. Quand le temps réel manque, l'app le dit."),
+        "Métro, bus et trains en temps réel, sous licence ODbL. Quand le temps réel manque, l'app le dit."),
     Bloc("Circulation", "Rennes Métropole",
         "L'état du trafic sur la rocade et dans Cesson, relu toutes les quelques minutes, et les travaux de voirie " +
             "annoncés pour le mois, sous licence ODbL."),

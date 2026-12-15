@@ -1,6 +1,6 @@
 """Prochains trains à la halte de Cesson-Sévigné (code 87334490), directions Rennes et Vitré.
 
-Deux sources SNCF, sous Licence Ouverte (transport.data.gouv.fr) :
+Deux sources SNCF, sous licence ODbL (transport.data.gouv.fr) :
 
 - le GTFS national, pour les horaires prévus. Il pèse 5 à 6 Mo compressé (84 Mo de stop_times) :
   on n'en extrait qu'une fois par jour les seuls trains qui desservent Cesson, gardés dans un
@@ -136,7 +136,9 @@ class DonneesTrains(Modele):
 # --- Extraction des horaires prévus depuis le GTFS national ---------------------------------------
 
 def numero_train(trip_id: str) -> str | None:
-    m = re.match(r"OCESN(\d+)", trip_id)
+    """« OCESN855207F… » → « 855207 ». Les lettres après OCE désignent la société exploitante : SN pour SNCF Voyageurs,
+    LO, BO ou EA pour ses filiales TER."""
+    m = re.match(r"OCE[A-Z]*(\d+)", trip_id)
     return m.group(1) if m else None
 
 
@@ -319,7 +321,7 @@ def appliquer_rt(theorique: datetime, train: dict, tu: rt.TripUpdate | None, arr
 class CollecteurTrains(Collecteur[DonneesTrains]):
     module = "trains"
     source = "SNCF (GTFS et GTFS-RT, transport.data.gouv.fr)"
-    licence = "Licence Ouverte 2.0"
+    licence = "ODbL"
     url_source = "https://transport.data.gouv.fr/datasets/horaires-sncf"
     fraicheur = timedelta(minutes=5)  # 2 min en pointe, 5 min le reste du temps (deploy/crontab)
     modele_donnees = DonneesTrains

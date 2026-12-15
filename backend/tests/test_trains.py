@@ -8,6 +8,7 @@ from google.transit import gtfs_realtime_pb2 as rt
 
 from cesson.collecteurs.trains import (
     ARRET, FICHIER_HORAIRES, URL_GTFS, URL_RT, CollecteurTrains, DonneesTrains, extraire_horaires, heure_gtfs,
+    index_rt, numero_train,
 )
 from cesson.commun.collecteur import ErreurValidation
 from cesson.commun.modele import Etat, FichierModule, StatutDepart
@@ -54,6 +55,15 @@ def mise_a_jour(train: dict, *, retard_s: int | None = None, supprime=False, sau
         s.stop_id = ARRET
         s.schedule_relationship = rt.TripUpdate.StopTimeUpdate.SKIPPED
     return tu
+
+
+@pytest.mark.parametrize("societe", ["SN", "LO", "BO", "EA"])
+def test_temps_reel_des_filiales_ter(societe):
+    """Les trains des filiales TER de la SNCF n'ont pas le préfixe OCESN : leur temps réel compte aussi."""
+    tu = rt.TripUpdate()
+    tu.trip.trip_id, tu.trip.start_date = f"OCE{societe}859741F1187_F:TER:x", "20261116"
+    assert numero_train(tu.trip.trip_id) == "859741"
+    assert ("859741", "20261116") in index_rt(flux(tu))
 
 
 def test_extraction_du_gtfs_reel():
