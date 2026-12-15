@@ -52,7 +52,12 @@ main > .carte { scroll-margin-top: 170px; }
 .onglets a[aria-current="page"] { background: var(--bleu); color: var(--fond); }
 
 main { max-width: 760px; margin: 0 auto; padding: 4px 16px 24px; display: grid; gap: 14px; outline: none; }
-@media (min-width: 1100px) { main { max-width: 1180px; grid-template-columns: 1fr 1fr; align-items: start; } main > .large { grid-column: 1 / -1; } }
+/* Tablette et ordinateur : deux colonnes ; une page à carte unique (menu ⋮) garde une largeur lisible, au centre. */
+@media (min-width: 720px) {
+  main { max-width: 1180px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  main > .large, main > :only-child { grid-column: 1 / -1; }
+  main > .carte:only-child { width: 100%; max-width: 728px; justify-self: center; }
+}
 
 .carte { background: var(--carte); border-radius: 22px; padding: 16px 18px 14px; box-shadow: 0 1px 2px rgba(0,0,0,.08); min-width: 0; }
 .carte h2 { margin: 0 0 10px; font-size: 19px; display: flex; align-items: center; gap: 10px; }

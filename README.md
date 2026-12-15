@@ -21,15 +21,15 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
 
 Chaque onglet est une pile de cartes, dans l'ordre par défaut ci-dessous. En haut de chaque onglet : passer les cartes
 en compact ou en détaillé, ouvrir la **carte de Cesson** (équipements, défibrillateurs, carburants, bornes de
-recharge…) et **personnaliser** l'onglet (ordonner, masquer ; un appui long sur une carte la masque aussi).
+recharge, parkings vélos, gonflage, pistes cyclables…) et **personnaliser** l'onglet (ordonner, masquer ; un appui long sur une carte la masque aussi).
 
 - **Aujourd'hui** : météo à Cesson avec la vigilance Météo-France, éphéméride (fête du jour, soleil, lune), mon trajet
   réseau Star, mon trajet en train, circulation, qualité de l'air, food trucks (du plus proche au plus loin, avec
   HelloTrucks), actualités de la ville. Des bandeaux s'ajoutent en tête en cas de vigilance météo, de vigilance crues sur la Vilaine ou d'épisode de pollution.
 - **Se déplacer** : métro et bus au pôle ViaSilva, places libres au parc relais ViaSilva, mon trajet en train (halte
   de Cesson, aller et retour), mon trajet réseau Star (aller et retour, cloche pour être prévenu avant le passage),
-  circulation (plan de Rennes et de sa couronne, rocade est, axes de Cesson), travaux et rues fermées, prix des
-  carburants, bornes de recharge.
+  circulation (plan de Rennes et de sa couronne, rocade est, axes de Cesson), travaux et rues fermées, à vélo
+  (parkings et stations de gonflage, du plus proche au plus loin), prix des carburants, bornes de recharge.
 - **Sortir** : saison culturelle du Carré Sévigné et du Pont des Arts (vignettes, « Complet », billetterie, étoile),
   agenda de la ville, animations de la médiathèque (réservation sur Billetweb), handball à la Glaz Arena (matchs à
   domicile, billetterie), cinéma Le Sévigné (séances par jour, VO ou VF, réservation, fiche de chaque film : affiche,
@@ -64,9 +64,12 @@ Toutes calculées sur le téléphone, sans compte ni serveur de notification, et
 
 Le **widget** « Aujourd'hui à Cesson » montre la météo, la vigilance crues, la collecte, les prochains bus et trains.
 
+Sur une tablette, un pliable ouvert ou un téléphone couché, les cartes passent sur deux ou trois colonnes ; sur un
+grand écran ou un écran bas, les onglets se placent sur le côté (`MiseEnPage.kt`). Le site passe à deux colonnes dès 720 px.
+
 ## Guide de démarrage
 
-Au premier lancement (et depuis le menu) : vos déplacements (voiture, bus et métro, train) règlent l'accueil et
+Au premier lancement (et depuis le menu) : vos déplacements (voiture, bus et métro, vélo, train) règlent l'accueil et
 l'onglet Se déplacer ; cartes compactes ou détaillées ; cartes de l'accueil ; vos sorties (cartes de Sortir, vos
 équipements, vos spectacles réservés) ; votre environnement (cartes, rappel de collecte et alertes). Tout se change
 ensuite dans Réglages ou avec le bouton de réglage de chaque onglet.

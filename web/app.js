@@ -1783,11 +1783,67 @@ async function carteFoodTrucks() {
       lien("https://hellotrucks.app/ajouter-un-food-truck?utm_source=cesson-app", "Invitez-le à s'inscrire sur HelloTrucks."))), f);
 }
 
+// --- À vélo : comme Velo.kt et CarteVelo.kt (android/pratique) ---------------------------------------------------
+
+const PARKING_VELO = { arceaux: ["Arceaux", "neutre"], abrite: ["Abrité", "ouvert"], box: ["Box", "ouvert"], securise: ["Sécurisé", "ouvert"] };
+async function carteVelo() {
+  const titre = "À vélo";
+  const f = await module("velo");
+  if (!f) return absent(titre, "Parkings vélos pas encore reçus.");
+  let position = null, tout = false, proteges = false, recherche = "";
+  const contenu = el("div");
+  // Avec la position, du plus proche au plus loin ; sinon l'ordre du fichier (abrités et sécurisés d'abord).
+  const trier = (liste) => position ? liste.map((x) => ({ ...x, m: x.lieu.coord ? distance(position, x.lieu.coord) : null })).sort((a, b) => (a.m ?? Infinity) - (b.m ?? Infinity)) : liste;
+  const ligne = (x, badge, details) => el("li", {},
+    el("div", { classe: "ligne" },
+      el("span", { classe: "etire" }, x.lieu.coord ? lien(`https://www.openstreetmap.org/?mlat=${x.lieu.coord.lat}&mlon=${x.lieu.coord.lon}#map=19/${x.lieu.coord.lat}/${x.lieu.coord.lon}`, x.lieu.nom) : x.lieu.nom),
+      x.m != null && el("span", { classe: "chiffre" }, formaterDistance(x.m)), badge),
+    details && el("div", { classe: "doux petit" }, details));
+  const parking = (p) => ligne(p, pastille(...(PARKING_VELO[p.type] || [p.type, "neutre"])),
+    [p.places && `${p.places} place${p.places > 1 ? "s" : ""}`, p.acces, p.lieu.adresse].filter(Boolean).join(" · "));
+  const localiser = () => {
+    recherche = "Recherche de votre position…"; afficher();
+    navigator.geolocation.getCurrentPosition((p) => { position = { lat: p.coords.latitude, lon: p.coords.longitude }; afficher(); },
+      () => { recherche = "Position indisponible"; afficher(); }, { maximumAge: 600000, timeout: 15000 });
+  };
+  /** Tous les parkings en plein écran ; la carte reprend sa forme courte au retour. */
+  const ouvrir = (ev) => {
+    const corps = ev.currentTarget.closest(".corps");
+    tout = true; afficher();
+    pleinEcran(titre, corps, [...corps.parentElement.querySelectorAll(":scope > .fraicheur")]);
+    document.querySelector("dialog.plein-ecran").addEventListener("close", () => { tout = proteges = false; afficher(); });
+  };
+  function afficher() {
+    const parkings = trier(f.donnees.parkings.filter((p) => !proteges || p.type !== "arceaux")), gonflages = trier(f.donnees.gonflages);
+    contenu.replaceChildren(...[
+      position ? el("p", { classe: "doux petit" }, "Du plus proche au plus loin de vous")
+        : navigator.geolocation && el("button", { type: "button", classe: "bouton", onclick: localiser }, recherche || "Les plus proches de moi"),
+      el("h3", {}, "Stationnement"),
+      tout && el("div", { classe: "puces" }, el("button", { type: "button", "aria-pressed": String(proteges), onclick: () => { proteges = !proteges; afficher(); } }, "Abrités ou sécurisés")),
+      el("ul", { classe: "liste" }, (tout ? parkings : parkings.slice(0, 3)).map(parking)),
+      el("h3", {}, "Gonflage"),
+      el("ul", { classe: "liste" }, (tout ? gonflages : gonflages.slice(0, 2)).map((g) =>
+        ligne(g, pastille(g.reparation ? "Gonflage et outils" : "Gonflage", "info"), g.lieu.adresse))),
+      !tout && el("button", { type: "button", classe: "tout-voir", onclick: ouvrir }, `Tous les parkings (${f.donnees.parkings.length}) →`),
+      tout && el("p", { classe: "doux petit" }, "Relevés de Rennes Métropole, qui peuvent être incomplets."),
+    ].filter(Boolean));
+  }
+  afficher();
+  // Comme l'app : tri automatique quand le navigateur a déjà l'autorisation ; sinon, rien n'est demandé sans un appui.
+  navigator.permissions?.query({ name: "geolocation" }).then((p) => { if (p.state === "granted") localiser(); }).catch(() => {});
+  return carte(titre, contenu, f);
+}
+
 // --- À propos -------------------------------------------------------------------------------------
 
 // Maladies virales et délibérations : une ligne par jeu de données, avec son intitulé exact (comme l'app), à la place
 // de la ligne générale du module.
 const JEUX_DETAILLES = {
+  velo: [
+    ["Parkings vélos sur Rennes Métropole", "Rennes Métropole", "https://data.rennesmetropole.fr/explore/dataset/parkings_velos_sur_rennes_metropole/"],
+    ["Stations de réparation et gonflage pour vélo sur Rennes Métropole", "Rennes Métropole", "https://data.rennesmetropole.fr/explore/dataset/stations-reparation-velo/"],
+    ["Aménagements cyclables sur Rennes Métropole", "Rennes Métropole", "https://data.rennesmetropole.fr/explore/dataset/amenagement_cyclable/"],
+  ],
   epidemies: [
     ["Grippe : Passages aux urgences et Actes SOS Médecins (Département)", "Santé publique France (Odissé, réseau OSCOUR®)",
       "https://odisse.santepubliquefrance.fr/explore/dataset/grippe-passages-aux-urgences-et-actes-sos-medecins-departement/information/"],
@@ -1852,7 +1908,7 @@ const ONGLETS = {
     [() => carteCirculation(false), "Circulation"], [carteAir, "Qualité de l'air"], [carteFoodTrucks, "Food trucks"], [() => carteActus(), "Actualités de la ville"]] },
   bouger: { titre: "Se déplacer", cartes: [[carteDeparts, "Métro et bus ViaSilva"], [carteParcRelais, "Parc relais ViaSilva"],
     [carteTrains, "Mon trajet en train"], [carteMonTrajet, "Mon trajet réseau Star"], [carteCirculation, "Circulation"],
-    [carteTravaux, "Travaux et rues fermées"], [carteCarburants, "Prix des carburants"], [carteBornes, "Bornes de recharge"]] },
+    [carteTravaux, "Travaux et rues fermées"], [carteVelo, "À vélo"], [carteCarburants, "Prix des carburants"], [carteBornes, "Bornes de recharge"]] },
   sortir: { titre: "Sortir", cartes: [[carteSaison, "Saison culturelle"], [carteAgenda, "Agenda"],
     [carteMediatheque, "Animations de la médiathèque"], [carteHandball, "Handball à la Glaz Arena"], [carteCinema, "Cinéma Le Sévigné"],
     [() => carteEquipements(), "Équipements"], [carteAssociations, "Associations"]] },

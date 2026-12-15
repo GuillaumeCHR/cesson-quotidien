@@ -26,9 +26,10 @@ Aujourd'hui
 
 Se déplacer
 • Métro b et bus en temps réel, votre arrêt habituel et une alerte avant le passage.
-• Trains à Halte-Cesson, circulation sur la rocade est et dans Cesson, travaux et rues fermées.
+• Trains à Halte-Cesson, circulation (rocade est, Cesson), travaux et rues fermées.
 • Places libres au parc relais ViaSilva.
-• Prix des carburants, avec leur date, et bornes de recharge.
+• À vélo : parkings, gonflage et pistes cyclables.
+• Prix des carburants datés, bornes de recharge.
 
 Sortir
 • Saison culturelle du Carré Sévigné et du Pont des Arts, agenda de la ville, animations de la médiathèque, handball à la Glaz Arena, cinéma Le Sévigné et fiches des films.
@@ -49,10 +50,10 @@ Pratique
 • Démarches de la mairie, élections, délibérations du conseil municipal, signalement d'un problème à la ville.
 
 À votre façon
-• Cartes, ordre, vue compacte ou détaillée, carte de Cesson filtrable ; textes agrandissables, TalkBack.
+• Choix et ordre des cartes, carte de Cesson filtrable, tablettes ; textes agrandissables, TalkBack.
 
 Aucun compte, aucune publicité, aucune donnée collectée
-• Données publiques, les mêmes pour tous, sans identifiant ; la position reste sur le téléphone.
+• Données publiques, sans identifiant ; la position reste sur le téléphone.
 • Un signalement part du téléphone directement vers la ville.
 • Logiciel libre (GNU GPL v3).
 
@@ -61,7 +62,7 @@ Une idée, une erreur ? Menu « Vos idées ».
 Sources (détail et date de chaque donnée dans l'app) :
 • Métro, bus, parc relais : STAR – https://data.explore.star.fr
 • Trains (SNCF), bornes de recharge (IRVE) : https://transport.data.gouv.fr
-• Circulation, déchetteries : https://data.rennesmetropole.fr
+• Circulation, vélo, déchetteries : https://data.rennesmetropole.fr
 • Travaux : https://travaux.rennesmetropole.fr
 • Niveau de la Vilaine : Hub'Eau – https://hubeau.eaufrance.fr
 • Vigilance crues : https://www.vigicrues.gouv.fr
