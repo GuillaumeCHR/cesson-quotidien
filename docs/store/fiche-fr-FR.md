@@ -19,8 +19,9 @@ Cesson-Sévigné au quotidien : cinéma, bus, métro, météo, horaires et sorti
 Cesson'App rassemble l'information pratique de Cesson-Sévigné, tirée de sources publiques datées.
 
 Aujourd'hui
-• Météo de la commune, vigilance météo et crues ; un bandeau dès qu'une vigilance est jaune ou plus.
-• Éphéméride : fête du jour, soleil et lune, calculés sur le téléphone.
+• Météo de la commune, vigilance météo et crues ; un bandeau dès la vigilance jaune.
+• Éphéméride : fête du jour, soleil et lune.
+• Food trucks du jour, du plus proche au plus loin.
 • Actualités de la ville.
 
 Se déplacer
@@ -31,7 +32,7 @@ Se déplacer
 
 Sortir
 • Saison culturelle du Carré Sévigné et du Pont des Arts, agenda de la ville, animations de la médiathèque, handball à la Glaz Arena, cinéma Le Sévigné et fiches des films.
-• Annuaire des associations ; horaires des équipements (piscine, médiathèque, golf…).
+• Annuaire des associations ; horaires des équipements (piscine, golf…).
 
 Écoles
 • Menus de la cantine, vacances scolaires, sorties scolaires au Pont des Arts, actualités du portail familles.
@@ -39,12 +40,12 @@ Sortir
 Environnement et santé
 • Niveau de la Vilaine à Pont Briand ; eau du robinet et restrictions d'eau.
 • Qualité de l'air, pollens et épisodes de pollution, avec des alertes réglables.
-• Maladies virales : grippe et Covid-19 (urgences d'Ille-et-Vilaine, eaux usées de Rennes), alerte facultative.
+• Maladies virales : grippe et Covid-19, alerte facultative.
 
 Pratique
 • Collecte des déchets, avec un rappel la veille ; déchetteries.
 • Pharmacie de garde, urgences.
-• Accessibilité de plus de 300 lieux publics ; défibrillateurs, du plus proche au plus loin.
+• Accessibilité de plus de 300 lieux publics ; défibrillateurs les plus proches.
 • Démarches de la mairie, élections, délibérations du conseil municipal, signalement d'un problème à la ville.
 
 À votre façon
@@ -80,6 +81,7 @@ Sources (détail et date de chaque donnée dans l'app) :
 • Cantine, familles : https://portail-familles.ville-cesson-sevigne.fr
 • Agenda : https://openagenda.com
 • Médiathèque : https://www.billetweb.fr
+• Food trucks : HelloTrucks, avec son accord – https://hellotrucks.app
 • Associations : https://cesson-sevigne.mademande.fr
 • Handball : club CRMHB – https://www.cesson-handball.com
 • Cinéma : https://www.cinesevigne.fr ; films : https://www.themoviedb.org

@@ -130,6 +130,20 @@ for onglet in "Se déplacer" "Sortir" "Écoles" "Environnement / Santé" "Enviro
 done
 ok "onglets parcourus"
 
+# Localisation autorisée : avant Android 11, un LocationListener incomplet faisait planter l'app (corrigé en 1.0.8).
+"${E[@]}" shell pm grant "$PAQUET" android.permission.ACCESS_FINE_LOCATION
+"${E[@]}" shell pm grant "$PAQUET" android.permission.ACCESS_COARSE_LOCATION
+"${E[@]}" shell am force-stop "$PAQUET"
+"${E[@]}" shell monkey -p "$PAQUET" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 8
+for _ in 1 2 3 4 5 6 7 8; do
+    "${E[@]}" shell input swipe 540 1800 540 600 250
+    "${E[@]}" emu geo fix -1.6036 48.1213 >/dev/null 2>&1 || true
+    sleep 1
+done
+vivante "recherche de la position"
+ok "position reçue sans plantage"
+
 lancer
 for _ in $(seq 1 12); do toucher "Suivant" || break; sleep 1; done
 toucher "C'est parti" || echec "bouton « C'est parti » introuvable"; vivante "guide terminé"
