@@ -1361,12 +1361,27 @@ async function carteTravaux() {
       el("div", { classe: "petit" }, [c.mesures.join(" · "), periodeChantier(c)].filter(Boolean).join(", ")),
       (c.nature || c.nuit) && el("div", { classe: "doux petit" }, [c.nature, c.nuit && "De nuit"].filter(Boolean).join(" · ")));
   };
-  return carte("Travaux et rues fermées", el("div", {},
-    el("p", {}, resume),
-    enCours.length > 0 && [el("h3", {}, "En ce moment"), el("ul", { classe: "liste" }, enCours.map(ligne))],
-    aVenir.length > 0 && [el("h3", {}, "À venir"), el("ul", { classe: "liste" }, aVenir.map(ligne))],
-    lien("https://travaux.rennesmetropole.fr/", "Plan des travaux de la Métropole", "bouton"),
-  ), f);
+  // Carte courte, comme la vue détaillée de l'app : 3 chantiers gênants de la semaine, « Secteur à éviter » d'abord.
+  const choisis = [...enCours, ...aVenir.filter((c) => c.debut <= isoJour(7))].filter((c) => c.fermeture || rang(c.gene) >= 1)
+    .sort((a, b) => (b.gene === "a_eviter") - (a.gene === "a_eviter")).slice(0, 3);
+  const titre = "Travaux et rues fermées", contenu = el("div", {});
+  const afficher = (tout) => {
+    const a = tout ? enCours : enCours.filter((c) => choisis.includes(c)), b = tout ? aVenir : aVenir.filter((c) => choisis.includes(c));
+    contenu.replaceChildren(...[el("p", {}, resume),
+      a.length > 0 && tout && el("h3", {}, "En ce moment"), a.length > 0 && el("ul", { classe: "liste" }, a.map(ligne)),
+      b.length > 0 && el("h3", {}, tout ? "À venir" : "Dans les prochains jours"), b.length > 0 && el("ul", { classe: "liste" }, b.map(ligne)),
+      !tout && a.length + b.length < actuels.length &&
+        el("button", { type: "button", classe: "tout-voir", onclick: ouvrir }, `Tous les chantiers (${actuels.length}) →`),
+      tout && lien("https://travaux.rennesmetropole.fr/", "Plan des travaux de la Métropole", "bouton")].filter(Boolean));
+  };
+  function ouvrir() {
+    const corps = contenu.closest(".corps");
+    afficher(true);
+    pleinEcran(titre, corps, [...corps.parentElement.querySelectorAll(":scope > .fraicheur")]);
+    document.querySelector("dialog.plein-ecran").addEventListener("close", () => afficher(false));
+  }
+  afficher(false);
+  return carte(titre, contenu, f);
 }
 
 /**

@@ -63,4 +63,18 @@ class TravauxTest {
         assertTrue(chantier("2026-12-01", "2026-12-09", gene = Gene.LIMITEE).notable())
         assertTrue(!chantier("2026-12-01", "2026-12-09").notable())
     }
+
+    @Test
+    fun carteSecteursAEviterDabord() {
+        val difficile = chantier("2026-12-01", "2026-12-09", gene = Gene.DIFFICILE).copy(id = 1)
+        val limitee = chantier("2026-12-01", "2026-12-09", gene = Gene.LIMITEE).copy(id = 2)
+        val aEviterDemain = chantier("2026-12-05", "2026-12-09", gene = Gene.A_EVITER).copy(id = 3)
+        val aEviterLoin = chantier("2026-12-20", "2026-12-22", gene = Gene.A_EVITER).copy(id = 4)
+        val sansGene = chantier("2026-12-01", "2026-12-09").copy(id = 5)
+        val v = vueTravaux(DonneesTravaux(listOf(limitee, difficile, aEviterDemain, aEviterLoin, sansGene)), le4)
+        val compact = v.pourCarte(le4, 3, 2)
+        assertEquals(listOf(1), compact.enCours.map { it.id })
+        assertEquals(listOf(3), compact.aVenir.map { it.id })
+        assertEquals(listOf(1, 2, 3), v.pourCarte(le4, 7, 5).let { it.enCours + it.aVenir }.map { it.id })
+    }
 }

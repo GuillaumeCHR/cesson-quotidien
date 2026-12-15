@@ -45,13 +45,15 @@ private const val TITRE = "Travaux et rues fermées"
 private const val JOURS_A_VENIR_COMPACT = 3L
 /** En détaillé (hors écran plein) : les chantiers gênants de la semaine, à venir compris. */
 private const val JOURS_A_VENIR_DETAILLE = 7L
-private const val CHANTIERS_DETAILLE = 4
+/** Nombre de chantiers montrés sur la carte : elle reste courte, l'écran plein a toute la liste. */
+private const val CHANTIERS_COMPACT = 2
+private const val CHANTIERS_DETAILLE = 3
 
 /**
  * Travaux sur la voirie de Cesson (Rennes Métropole), en cours et à venir dans les 30 jours : rues barrées,
  * circulation alternée, voies rétrécies. Toucher un chantier l'ouvre dans l'application de cartes.
- * En compact : le lieu, la gêne (« Secteur à éviter »…) et la raison des chantiers gênants du jour et des 3 prochains jours.
- * En détaillé : ceux de la semaine, une ligne de plus (période, mesures) ; « Tous les chantiers » ouvre l'écran plein.
+ * En compact : le lieu, la gêne (« Secteur à éviter »…) et la raison des chantiers gênants du jour et des 3 prochains jours, 2 au plus.
+ * En détaillé : ceux de la semaine, 3 au plus, une ligne de plus (période, mesures) ; « Tous les chantiers » ouvre l'écran plein.
  */
 @Composable
 fun CarteTravaux(etat: EtatModule<DonneesTravaux>, modifier: Modifier = Modifier) {
@@ -72,13 +74,13 @@ private fun ContenuTravaux(vue: VueTravaux, aujourdhui: LocalDate) {
     val compact = LocalCompact.current
     val plein = LocalPleinEcran.current
     val uri = LocalUriHandler.current
-    // Carte : les chantiers gênants seulement (3 jours en compact, 7 en détaillé) ; écran plein : tous, sur 30 jours.
-    val horizon = if (compact) JOURS_A_VENIR_COMPACT else JOURS_A_VENIR_DETAILLE
-    // Détaillé : 4 chantiers au plus (ceux en cours d'abord).
-    val max = if (plein) Int.MAX_VALUE else if (compact) Int.MAX_VALUE else CHANTIERS_DETAILLE
-    val enCours = (if (plein) vue.enCours else vue.enCours.filter { it.notable() }).take(max)
-    val aVenir = (if (plein) vue.aVenir else vue.aVenir.filter { it.notable() && !it.debut.isAfter(aujourdhui.plusDays(horizon)) })
-        .take((max - enCours.size).coerceAtLeast(0))
+    // Carte : 2 chantiers gênants au plus en compact (3 jours), 3 en détaillé (7 jours), « Secteur à éviter » d'abord.
+    // Écran plein : tous, sur 30 jours.
+    val (enCours, aVenir) = when {
+        plein -> vue
+        compact -> vue.pourCarte(aujourdhui, JOURS_A_VENIR_COMPACT, CHANTIERS_COMPACT)
+        else -> vue.pourCarte(aujourdhui, JOURS_A_VENIR_DETAILLE, CHANTIERS_DETAILLE)
+    }
     val caches = vue.enCours.size + vue.aVenir.size - enCours.size - aVenir.size
     Column(verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)) {
         Text(resumeTravaux(vue.enCours), style = MaterialTheme.typography.bodyMedium)
@@ -97,8 +99,7 @@ private fun ContenuTravaux(vue: VueTravaux, aujourdhui: LocalDate) {
             }
         }
         if (!plein && caches > 0) {
-            BoutonToutVoir(if (caches == 1) "Et 1 chantier de moindre gêne ou plus lointain"
-                else "Tous les chantiers (${vue.enCours.size + vue.aVenir.size})")
+            BoutonToutVoir("Tous les chantiers (${vue.enCours.size + vue.aVenir.size})")
         }
         if (plein) {
             TextButton(onClick = { runCatching { uri.openUri(URL_PLAN_TRAVAUX) } }) {
