@@ -65,6 +65,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -78,6 +86,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yogistudio.cesson.CessonApp
 import com.yogistudio.cesson.core.preferences.ConfigAccueil
+import com.yogistudio.cesson.core.preferences.PreferencesLocales
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import com.yogistudio.cesson.core.preferences.deplacer
 import com.yogistudio.cesson.core.preferences.ordonnerTuiles
 import kotlinx.coroutines.launch
@@ -97,7 +108,22 @@ data class Tuile(
 )
 
 /** Un onglet personnalisable : identifiant des préférences, nom pour les libellés, cartes. */
-data class OngletTuiles(val id: String, val nom: String, val tuiles: List<Tuile>)
+data class OngletTuiles(
+    val id: String,
+    val nom: String,
+    val tuiles: List<Tuile>,
+    /** Cartes proposées mais masquées tant que l'utilisateur ne les a pas choisies (guide ou Personnaliser). */
+    val masqueesParDefaut: Set<String> = emptySet(),
+)
+
+/**
+ * Réglages d'un onglet, cartes masquées par défaut comprises. Une carte absente de l'ordre enregistré n'a jamais été vue
+ * par l'utilisateur : elle suit le défaut. Dès qu'il règle l'onglet, l'ordre complet est enregistré et son choix prime.
+ */
+fun avecDefauts(onglet: OngletTuiles, config: ConfigAccueil): ConfigAccueil =
+    config.copy(masquees = config.masquees + onglet.masqueesParDefaut.filter { it !in config.ordre })
+
+fun PreferencesLocales.configDe(onglet: OngletTuiles): Flow<ConfigAccueil> = configOnglet(onglet.id).map { avecDefauts(onglet, it) }
 
 fun cartesVisibles(onglet: OngletTuiles, config: ConfigAccueil): List<Tuile> =
     ordonnerTuiles(onglet.tuiles.map { it.id }, config.ordre)
@@ -120,7 +146,7 @@ fun EcranTuiles(
 ) {
     val liste = rememberLazyListState()
     val portee = rememberCoroutineScope()
-    val config by remember(onglet.id) { app.preferences.configOnglet(onglet.id) }.collectAsState(initial = null)
+    val config by remember(onglet.id) { app.preferences.configDe(onglet) }.collectAsState(initial = null)
     val enCours by app.depot.rafraichissementEnCours.collectAsStateWithLifecycle()
     val erreur by app.depot.derniereErreur.collectAsStateWithLifecycle()
     val messages = remember { SnackbarHostState() }
@@ -151,8 +177,44 @@ fun EcranTuiles(
         },
         modifier = Modifier.fillMaxSize(),
     ) {
+        // Serveur figé : il répond peut-être, mais ne renouvelle plus ses données (Pi en panne, collectes arrêtées).
+        val genere = manifest?.genereLe
+        val avis: (@Composable () -> Unit)? = when {
+            genere != null && serveurFige(genere, maintenant) && !enCours -> { { AvisServeurFige(genere, maintenant) } }
+            erreur != null && !enCours -> { { AvisHorsConnexion() } }
+            else -> null
+        }
+        val carte: @Composable (Int, Tuile) -> Unit = { index, tuile ->
+            EntreeCarte(onglet.id, index) {
+                TuileMasquable(
+                    tuile = tuile,
+                    app = app,
+                    nomOnglet = onglet.nom,
+                    onMasquer = {
+                        val ordre = ordonnerTuiles(onglet.tuiles.map { it.id }, cfg.ordre)
+                        portee.launch {
+                            app.preferences.enregistrerOnglet(onglet.id, ConfigAccueil(ordre, cfg.masquees + tuile.id))
+                            val r = messages.showSnackbar("Carte « ${tuile.titre} » masquée", actionLabel = "Annuler",
+                                duration = SnackbarDuration.Long)
+                            if (r == SnackbarResult.ActionPerformed) app.preferences.enregistrerOnglet(onglet.id, cfg)
+                        }
+                    },
+                    onPersonnaliser = onPersonnaliser,
+                )
+            }
+        }
+        val vide: @Composable () -> Unit = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                Text("Toutes les cartes sont masquées.", style = MaterialTheme.typography.bodyLarge)
+                TextButton(onClick = onPersonnaliser) { Text("Personnaliser ${onglet.nom}") }
+            }
+        }
         CompositionLocalProvider(LocalMessages provides messages, LocalCompact provides !detaillees) {
-        LazyColumn(
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+        val colonnes = nombreColonnes(maxWidth, LocalDensity.current.fontScale)
+        if (colonnes > 1) {
+            GrilleTuiles(colonnes, ecranBas(LocalWindowInfo.current.containerDpSize.height), visibles, listOfNotNull(entete, avis), carte, vide, pied)
+        } else LazyColumn(
             state = liste,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -173,64 +235,77 @@ fun EcranTuiles(
                 rang++
             }
             if (entete != null) { item("entete") { entete() }; rang++ }
-            // Serveur figé : il répond peut-être, mais ne renouvelle plus ses données (Pi en panne, collectes arrêtées).
-            val genere = manifest?.genereLe
-            if (genere != null && serveurFige(genere, maintenant) && !enCours) {
-                rang++
-                item("serveur-fige") {
-                    Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
-                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.width(10.dp))
-                            Text("Les données de Cesson'App ne sont plus mises à jour depuis ${formaterHeure(genere, maintenant)}. " +
-                                "Les dernières reçues restent affichées, avec leur date.", style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            } else if (erreur != null && !enCours) {
-                rang++
-                item("hors-ligne") {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Hors connexion : dernières données reçues affichées.",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
+            if (avis != null) { item("avis") { avis() }; rang++ }
             premiereTuile.intValue = rang
-            itemsIndexed(visibles, key = { _, t -> t.id }) { index, tuile ->
-                EntreeCarte(onglet.id, index) {
-                TuileMasquable(
-                    tuile = tuile,
-                    app = app,
-                    nomOnglet = onglet.nom,
-                    onMasquer = {
-                        val avant = cfg
-                        val ordre = ordonnerTuiles(onglet.tuiles.map { it.id }, cfg.ordre)
-                        portee.launch {
-                            app.preferences.enregistrerOnglet(onglet.id, ConfigAccueil(ordre, cfg.masquees + tuile.id))
-                            val r = messages.showSnackbar("Carte « ${tuile.titre} » masquée", actionLabel = "Annuler",
-                                duration = SnackbarDuration.Long)
-                            if (r == SnackbarResult.ActionPerformed) app.preferences.enregistrerOnglet(onglet.id, avant)
-                        }
-                    },
-                    onPersonnaliser = onPersonnaliser,
-                )
-                }
-            }
-            if (visibles.isEmpty()) {
-                item("vide") {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                        Text("Toutes les cartes sont masquées.", style = MaterialTheme.typography.bodyLarge)
-                        TextButton(onClick = onPersonnaliser) { Text("Personnaliser ${onglet.nom}") }
-                    }
-                }
-            }
+            itemsIndexed(visibles, key = { _, t -> t.id }) { index, tuile -> carte(index, tuile) }
+            if (visibles.isEmpty()) item("vide") { vide() }
             if (pied != null) item("pied") { pied() }
         }
         }
+        }
         SnackbarHost(messages, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+/**
+ * Les cartes sur plusieurs colonnes (tablette, pliable, téléphone couché), dans l'ordre choisi : chaque carte se place dans
+ * la colonne la moins remplie. Sur un écran bas, les raccourcis défilent avec les cartes au lieu de rester en haut.
+ */
+@Composable
+private fun GrilleTuiles(
+    colonnes: Int,
+    bas: Boolean,
+    visibles: List<Tuile>,
+    tetes: List<@Composable () -> Unit>,
+    carte: @Composable (Int, Tuile) -> Unit,
+    vide: @Composable () -> Unit,
+    pied: (@Composable () -> Unit)?,
+) {
+    val grille = rememberLazyStaggeredGridState()
+    val portee = rememberCoroutineScope()
+    val puces = visibles.size >= 2
+    val premiere = (if (puces && bas) 1 else 0) + tetes.size
+    val raccourcis: @Composable () -> Unit = {
+        Raccourcis(visibles) { i -> portee.launch { grille.animateScrollToItem(premiere + i) } }
+    }
+    Column(Modifier.fillMaxSize()) {
+        if (puces && !bas) Box(Modifier.padding(horizontal = 16.dp)) { raccourcis() }
+        LazyVerticalStaggeredGrid(
+            columns = StaggeredGridCells.Fixed(colonnes),
+            state = grille,
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+            verticalItemSpacing = 12.dp,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            if (puces && bas) item("raccourcis", span = StaggeredGridItemSpan.FullLine) { raccourcis() }
+            tetes.forEachIndexed { i, tete -> item("tete$i", span = StaggeredGridItemSpan.FullLine) { tete() } }
+            itemsIndexed(visibles, key = { _, t -> t.id }) { index, tuile -> carte(index, tuile) }
+            if (visibles.isEmpty()) item("vide", span = StaggeredGridItemSpan.FullLine) { vide() }
+            if (pied != null) item("pied", span = StaggeredGridItemSpan.FullLine) { pied() }
+        }
+    }
+}
+
+@Composable
+private fun AvisServeurFige(genere: java.time.Instant, maintenant: java.time.Instant) {
+    Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(10.dp))
+            Text("Les données de Cesson'App ne sont plus mises à jour depuis ${formaterHeure(genere, maintenant)}. " +
+                "Les dernières reçues restent affichées, avec leur date.", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun AvisHorsConnexion() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(8.dp))
+        Text("Hors connexion : dernières données reçues affichées.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -336,7 +411,7 @@ private fun TuileMasquable(
 @Composable
 fun EcranPersonnaliser(app: CessonApp, onglet: OngletTuiles) {
     val portee = rememberCoroutineScope()
-    val config by remember(onglet.id) { app.preferences.configOnglet(onglet.id) }.collectAsState(initial = null)
+    val config by remember(onglet.id) { app.preferences.configDe(onglet) }.collectAsState(initial = null)
     val cfg = config ?: return
     val ordre = ordonnerTuiles(onglet.tuiles.map { it.id }, cfg.ordre)
 

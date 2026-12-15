@@ -28,6 +28,8 @@ import androidx.compose.material.icons.rounded.Train
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.yogistudio.cesson.core.preferences.MODE_STAR
 import com.yogistudio.cesson.core.preferences.MODE_TRAIN
+import com.yogistudio.cesson.core.preferences.MODE_VELO
+import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
 import com.yogistudio.cesson.core.preferences.MODE_VOITURE
 import com.yogistudio.cesson.core.preferences.MOTORISATION_ELECTRIQUE
 import com.yogistudio.cesson.core.preferences.MOTORISATION_HYBRIDE
@@ -151,7 +153,7 @@ private fun EtapeBienvenue() {
 }
 
 /**
- * Vos déplacements : voiture, bus et métro, train (plusieurs choix), et pour chacun ses réglages (motorisation et
+ * Vos déplacements : voiture, bus et métro, vélo, train (plusieurs choix), et pour chacun ses réglages (motorisation et
  * carburant, mon arrêt, mes trains). En quittant l'étape, l'accueil et l'onglet Bouger s'adaptent (appliquerDeplacements).
  */
 @Composable
@@ -184,6 +186,9 @@ private fun EtapeDeplacements(app: CessonApp) {
         Icons.Rounded.DirectionsBus, MODE_STAR in modes) { basculer(MODE_STAR) }
     if (MODE_STAR in modes) Column(Modifier.padding(start = 12.dp)) { MonArretGuide(app) }
 
+    ChoixDeplacement("À vélo", "Parkings vélos et stations de gonflage les plus proches, travaux et rues fermées.",
+        Icons.AutoMirrored.Rounded.DirectionsBike, MODE_VELO in modes) { basculer(MODE_VELO) }
+
     ChoixDeplacement("En train", "Trains à la halte de Cesson, retards et suppressions en temps réel.",
         Icons.Rounded.Train, MODE_TRAIN in modes) { basculer(MODE_TRAIN) }
     if (MODE_TRAIN in modes) Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -202,7 +207,7 @@ private suspend fun appliquerDeplacements(app: CessonApp) {
     if (modes.isEmpty()) return // rien de choisi : on ne touche à rien
     val utiles = tuilesUtiles(modes, app.preferences.motorisation.first())
     listOf(ONGLET_ACCUEIL to true, ONGLET_BOUGER to false).forEach { (onglet, masquer) ->
-        val actuelle = app.preferences.configOnglet(onglet.id).first()
+        val actuelle = app.preferences.configDe(onglet).first()
         app.preferences.enregistrerOnglet(onglet.id, configSelonDeplacements(onglet.tuiles.map { it.id }, actuelle, utiles, masquer))
     }
 }
@@ -429,7 +434,7 @@ private val JOUR_SPECTACLE_GUIDE = java.time.format.DateTimeFormatter.ofPattern(
 @Composable
 private fun ChoixTuiles(app: CessonApp, onglet: OngletTuiles) {
     val portee = rememberCoroutineScope()
-    val config by remember(onglet.id) { app.preferences.configOnglet(onglet.id) }.collectAsState(initial = null)
+    val config by remember(onglet.id) { app.preferences.configDe(onglet) }.collectAsState(initial = null)
     val cfg = config ?: return
     val ordre = ordonnerTuiles(onglet.tuiles.map { it.id }, cfg.ordre)
     ordre.mapNotNull { id -> onglet.tuiles.firstOrNull { it.id == id } }.forEach { tuile ->

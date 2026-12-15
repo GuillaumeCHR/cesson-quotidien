@@ -5,7 +5,23 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material.icons.rounded.UnfoldLess
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailDefaults
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Celebration
@@ -134,7 +150,22 @@ fun AppCesson(app: CessonApp, ongletDemande: String? = null, onOngletOuvert: () 
 
     val detaillees by app.preferences.cartesDetaillees.collectAsStateWithLifecycle(false)
     val portee = rememberCoroutineScope()
+    val aller = { o: Onglet ->
+        nav.navigate(o.route) {
+            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+    val fenetre = LocalWindowInfo.current.containerDpSize
+    val surLeCote = onglet != null && ongletsSurLeCote(fenetre.width, fenetre.height)
+    val bas = ecranBas(fenetre.height)
+    Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    if (surLeCote) OngletsLateraux(onglet, aller)
     Scaffold(
+        // La colonne d'onglets occupe déjà le bord gauche (barre système, encoche).
+        modifier = if (surLeCote) Modifier.weight(1f).consumeWindowInsets(NavigationRailDefaults.windowInsets.only(WindowInsetsSides.Start))
+            else Modifier.weight(1f),
         topBar = {
             TopAppBar(
                 // L'accueil porte le logotype : l'intro le fait glisser jusqu'ici.
@@ -162,11 +193,12 @@ fun AppCesson(app: CessonApp, ongletDemande: String? = null, onOngletOuvert: () 
                     }
                     if (onglet != null) MenuPlus(nav)
                 },
+                expandedHeight = if (bas) 48.dp else TopAppBarDefaults.TopAppBarExpandedHeight,
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
         bottomBar = {
-            if (onglet != null) BoxWithConstraints {
+            if (onglet != null && !surLeCote) BoxWithConstraints {
                 // Une seule taille de libellé pour les six onglets : la plus grande (12 sp au plus) qui fait tenir
                 // le plus long (« Se déplacer », « Aujourd'hui ») sur une ligne, selon la largeur de l'écran et la taille
                 // du texte. La NavigationBar laisse 8 dp entre deux onglets : on les retire, plus 2 dp de marge.
@@ -184,13 +216,7 @@ fun AppCesson(app: CessonApp, ongletDemande: String? = null, onOngletOuvert: () 
                     ONGLETS.forEach { o ->
                         NavigationBarItem(
                             selected = o == onglet,
-                            onClick = {
-                                nav.navigate(o.route) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { aller(o) },
                             icon = { Icon(o.icone, contentDescription = null) },
                             // TalkBack lit le nom complet, pas « Env. / Santé ».
                             label = { Text(o.court, maxLines = 1, softWrap = false, style = style.copy(fontSize = taille.sp),
@@ -210,14 +236,34 @@ fun AppCesson(app: CessonApp, ongletDemande: String? = null, onOngletOuvert: () 
             composable<RouteFamilles> { EcranFamilles(app) { nav.navigate(RoutePersonnaliser(ONGLET_FAMILLES.id)) } }
             composable<RoutePersonnaliser> { e ->
                 val id = e.toRoute<RoutePersonnaliser>().onglet
-                EcranPersonnaliser(app, ONGLETS_PERSONNALISABLES.firstOrNull { it.id == id } ?: ONGLET_ACCUEIL)
+                LargeurLimitee { EcranPersonnaliser(app, ONGLETS_PERSONNALISABLES.firstOrNull { it.id == id } ?: ONGLET_ACCUEIL) }
             }
-            composable<RouteReglages> { EcranReglages(app) }
+            composable<RouteReglages> { LargeurLimitee { EcranReglages(app) } }
             composable<RouteCarte> { EcranCarte(app) }
-            composable<RouteGuide> { EcranGuide(app, onTerminer = { nav.popBackStack() }) }
-            composable<RouteSources> { EcranSources(app) }
-            composable<RouteAPropos> { EcranAPropos(onVosIdees = { nav.navigate(RouteVosIdees) }) }
-            composable<RouteVosIdees> { EcranVosIdees() }
+            composable<RouteGuide> { LargeurLimitee { EcranGuide(app, onTerminer = { nav.popBackStack() }) } }
+            composable<RouteSources> { LargeurLimitee { EcranSources(app) } }
+            composable<RouteAPropos> { LargeurLimitee { EcranAPropos(onVosIdees = { nav.navigate(RouteVosIdees) }) } }
+            composable<RouteVosIdees> { LargeurLimitee { EcranVosIdees() } }
+        }
+    }
+    }
+}
+
+/** Les onglets en colonne, à gauche d'un grand écran ou d'un téléphone couché (elle défile si la hauteur manque). */
+@Composable
+private fun OngletsLateraux(choisi: Onglet?, onChoisir: (Onglet) -> Unit) {
+    NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
+            ONGLETS.forEach { o ->
+                NavigationRailItem(
+                    selected = o == choisi,
+                    onClick = { onChoisir(o) },
+                    icon = { Icon(o.icone, contentDescription = null) },
+                    label = { Text(o.court, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                        modifier = Modifier.clearAndSetSemantics { contentDescription = o.libelle }) },
+                )
+            }
         }
     }
 }

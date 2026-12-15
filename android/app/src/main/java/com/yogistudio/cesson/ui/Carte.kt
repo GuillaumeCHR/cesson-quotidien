@@ -7,7 +7,19 @@ import kotlin.math.PI
 import org.osmdroid.util.TileSystem
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.graphics.DashPathEffect
+import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.PathEffect
+import com.yogistudio.cesson.pratique.Piste
+import com.yogistudio.cesson.pratique.TypePiste
+import com.yogistudio.cesson.pratique.detail
+import com.yogistudio.cesson.pratique.velo
+import org.osmdroid.views.overlay.Polyline
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -99,6 +112,18 @@ enum class Categorie(val libelle: String, val couleur: Color) {
     BORNES("Bornes de recharge", Color(0xFF1565C0)),
     PARC_RELAIS("Parc relais", Color(0xFF6A3FA0)),
     ACCESSIBLES("Lieux accessibles", Color(0xFF00838F)),
+    PARKINGS_VELO("Parkings vélos", Color(0xFF5D4037)),
+    GONFLAGE("Gonflage vélo", Color(0xFFAD1457)),
+    PISTES("Pistes cyclables", Color(0xFF0D5BA6)),
+}
+
+/** Masquées à l'ouverture : elles couvriraient les autres. */
+private val MASQUEES_AU_DEPART = setOf(Categorie.BORNES, Categorie.ACCESSIBLES, Categorie.PARKINGS_VELO, Categorie.GONFLAGE, Categorie.PISTES)
+
+private val TypePiste.couleur: Color get() = when (this) {
+    TypePiste.PISTE -> Color(0xFF0D5BA6)
+    TypePiste.PARTAGEE -> Color(0xFF8E24AA)
+    TypePiste.CHAUSSEE -> Color(0xFFD84315)
 }
 
 /** Une épingle : ce que la fiche affiche quand on la touche. */
@@ -119,11 +144,12 @@ fun EcranCarte(app: CessonApp) {
     val bornes by remember(app) { app.depot.bornes() }.collectAsStateWithLifecycle(EtatModule.Absent)
     val carburants by remember(app) { app.depot.carburants() }.collectAsStateWithLifecycle(EtatModule.Absent)
     val accessibilite by remember(app) { app.depot.accessibilite() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val velo by remember(app) { app.depot.velo() }.collectAsStateWithLifecycle(EtatModule.Absent)
     var parcs by remember { mutableStateOf<List<ParcRelais>>(emptyList()) }
     LaunchedEffect(Unit) { parcs = try { app.star.parcsRelais() } catch (_: ErreurStar) { emptyList() } }
     val position by Position.actuelle.collectAsStateWithLifecycle()
     val demande = rememberDemandePosition()
-    var actives by rememberSaveable { mutableStateOf(Categorie.entries.map { it.name }.toSet() - Categorie.BORNES.name - Categorie.ACCESSIBLES.name) }
+    var actives by rememberSaveable { mutableStateOf((Categorie.entries - MASQUEES_AU_DEPART).map { it.name }.toSet()) }
     var choisie by remember { mutableStateOf<Epingle?>(null) }
     var horsCesson by remember { mutableStateOf(false) }
     var suivre by remember { mutableStateOf(false) }
@@ -155,6 +181,13 @@ fun EcranCarte(app: CessonApp) {
             add(Epingle(Categorie.ACCESSIBLES, e.lieu.nom,
                 listOfNotNull(e.activite, e.acces.pastilles().joinToString(" · ") { it.first }).joinToString("\n"), c, e.lieu.url))
         }
+        (velo as? EtatModule.Disponible)?.fichier?.donnees?.let { d ->
+            d.parkings.forEach { p ->
+                add(Epingle(Categorie.PARKINGS_VELO, p.lieu.nom, listOfNotNull("${p.type.libelle} · ${p.detail()}", p.lieu.adresse).joinToString("\n"),
+                    p.lieu.coord ?: return@forEach))
+            }
+            d.gonflages.forEach { g -> add(Epingle(Categorie.GONFLAGE, g.lieu.nom, g.detail(), g.lieu.coord ?: return@forEach)) }
+        }
         parcs.filter { it.idparc == "CVI" }.forEach { p ->
             val c = p.coordonnees ?: return@forEach
             add(Epingle(Categorie.PARC_RELAIS, "Parc relais ViaSilva",
@@ -163,6 +196,10 @@ fun EcranCarte(app: CessonApp) {
     }.filter { it.categorie.name in actives }
 
     val carte = remember { creerCarte(context) }
+    // Les pistes, une seule fois par jeu de données : plus de 200 tracés, inutile de les recréer à chaque image.
+    val pistes = (velo as? EtatModule.Disponible)?.fichier?.donnees?.pistes.orEmpty()
+    val traces = remember(pistes) { pistes.map { traceDePiste(carte, it) } }
+    val pistesVisibles = Categorie.PISTES.name in actives && traces.isNotEmpty()
     val cycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(cycle) {
         val obs = LifecycleEventObserver { _, e ->
@@ -185,7 +222,8 @@ fun EcranCarte(app: CessonApp) {
 
     Box(Modifier.fillMaxSize()) {
         AndroidView(factory = { carte }, modifier = Modifier.fillMaxSize(), update = { m ->
-            m.overlays.removeAll { it is Marker }
+            m.overlays.removeAll { it is Marker || it is Polyline }
+            if (pistesVisibles) m.overlays.addAll(traces) // sous les épingles
             epingles.forEach { e ->
                 m.overlays.add(Marker(m).apply {
                     this.position = GeoPoint(e.coord.lat, e.coord.lon)
@@ -208,6 +246,7 @@ fun EcranCarte(app: CessonApp) {
         })
 
         // Filtres
+        Column {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -223,13 +262,16 @@ fun EcranCarte(app: CessonApp) {
                 )
             }
         }
+        if (pistesVisibles) LegendePistes(Modifier.padding(horizontal = 12.dp))
+        }
 
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
             if (horsCesson) {
                 Bandeau("Vous êtes en dehors de Cesson-Sévigné : la carte reste sur la commune.") { horsCesson = false }
             }
             choisie?.let { e ->
-                Surface(shape = MaterialTheme.shapes.large, tonalElevation = 3.dp, shadowElevation = 4.dp, modifier = Modifier.fillMaxWidth()) {
+                Surface(shape = MaterialTheme.shapes.large, tonalElevation = 3.dp, shadowElevation = 4.dp, modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
                     Row(Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
                         Column(Modifier.weight(1f)) {
                             Text(e.categorie.libelle, style = MaterialTheme.typography.labelMedium, color = e.categorie.couleur)
@@ -258,9 +300,43 @@ fun EcranCarte(app: CessonApp) {
     }
 }
 
+/** Les trois sortes de pistes : la couleur, et le trait pointillé pour celles sur la chaussée. */
+@Composable
+private fun LegendePistes(modifier: Modifier = Modifier) {
+    Surface(shape = MaterialTheme.shapes.medium, shadowElevation = 2.dp, modifier = modifier) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            TypePiste.entries.forEach { t ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Canvas(Modifier.size(width = 28.dp, height = 4.dp)) {
+                        drawPath(Path().apply { moveTo(0f, center.y); lineTo(size.width, center.y) }, t.couleur,
+                            style = Stroke(size.height, pathEffect = if (t == TypePiste.CHAUSSEE)
+                                PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(), 4.dp.toPx())) else null))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(t.libelle, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+    }
+}
+
+/** Le tracé d'une piste ; il ne réagit pas au toucher, pour laisser les épingles et la carte répondre. */
+private fun traceDePiste(carte: MapView, piste: Piste): Polyline = Polyline(carte, true, false).apply { // par un Path : sinon, pas de pointillé avant Android 9
+    val d = carte.resources.displayMetrics.density
+    setPoints(piste.trace.map { (lat, lon) -> GeoPoint(lat, lon) })
+    outlinePaint.apply {
+        color = piste.type.couleur.toArgb()
+        strokeWidth = 3.5f * d
+        if (piste.type == TypePiste.CHAUSSEE) pathEffect = DashPathEffect(floatArrayOf(7 * d, 4 * d), 0f)
+        else strokeCap = Paint.Cap.ROUND
+    }
+    infoWindow = null
+    setOnClickListener { _, _, _ -> false }
+}
+
 @Composable
 private fun Bandeau(texte: String, onFermer: () -> Unit) {
-    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
         Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(texte, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(vertical = 10.dp))
             Spacer(Modifier.width(4.dp))

@@ -79,6 +79,8 @@ private val CREDITS = listOf(
     Bloc("Circulation", "Rennes Métropole",
         "L'état du trafic sur la rocade et dans Cesson, relu toutes les quelques minutes, et les travaux de voirie " +
             "annoncés pour le mois, sous licence ODbL."),
+    Bloc("À vélo", "Rennes Métropole",
+        "Parkings vélos, stations de gonflage et pistes cyclables, sous licence ODbL. Le coup de pédale reste à votre charge."),
     Bloc("La Vilaine", "Hub'Eau et Vigicrues (SCHAPI)",
         "Ils surveillent la rivière à Pont Briand. Nous ne faisons que relayer, et renvoyer vers eux."),
     Bloc("Météo", "Open-Meteo, modèles de Météo-France",

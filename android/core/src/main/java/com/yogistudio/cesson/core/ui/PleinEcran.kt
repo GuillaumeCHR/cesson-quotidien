@@ -27,7 +27,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -67,6 +73,14 @@ internal fun PleinEcranCarte(
     contenu: @Composable () -> Unit,
 ) {
     Dialog(onDismissRequest = onFermer, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        // La fenêtre du dialogue a ses propres barres : icônes sombres sur fond clair, sinon l'heure est invisible.
+        val vue = LocalView.current
+        val sombre = LocalSombre.current
+        SideEffect {
+            (vue.parent as? DialogWindowProvider)?.window?.let { f ->
+                WindowCompat.getInsetsController(f, vue).apply { isAppearanceLightStatusBars = !sombre; isAppearanceLightNavigationBars = !sombre }
+            }
+        }
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 TopAppBar(
@@ -77,7 +91,9 @@ internal fun PleinEcranCarte(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                     windowInsets = androidx.compose.foundation.layout.WindowInsets(0),
                 )
-                Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, bottom = 24.dp)) {
+                // Grand écran : le contenu reste à une largeur lisible, au centre.
+                Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 24.dp)) {
                     CompositionLocalProvider(LocalCompact provides false, LocalPleinEcran provides true, LocalToutVoir provides null) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             contenu()
@@ -88,6 +104,7 @@ internal fun PleinEcranCarte(
                             }
                         }
                     }
+                }
                 }
             }
         }

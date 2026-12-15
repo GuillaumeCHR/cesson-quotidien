@@ -88,6 +88,12 @@ private val JEUX_DETAILLES = listOf(
         "https://odisse.santepubliquefrance.fr/explore/dataset/sum-eau-indicateurs/information/", "Licence Ouverte 2.0"),
     JeuDetaille("deliberations", "Mégalis Bretagne, via data.gouv.fr", "Délibérations des organismes adhérents de Mégalis Bretagne",
         "https://www.data.gouv.fr/datasets/deliberations-des-organismes-adherents-de-megalis-bretagne", "Licence Ouverte 2.0"),
+    JeuDetaille("velo", "Rennes Métropole", "Parkings vélos sur Rennes Métropole",
+        "https://data.rennesmetropole.fr/explore/dataset/parkings_velos_sur_rennes_metropole/", "ODbL"),
+    JeuDetaille("velo", "Rennes Métropole", "Stations de réparation et gonflage pour vélo sur Rennes Métropole",
+        "https://data.rennesmetropole.fr/explore/dataset/stations-reparation-velo/", "ODbL"),
+    JeuDetaille("velo", "Rennes Métropole", "Aménagements cyclables sur Rennes Métropole",
+        "https://data.rennesmetropole.fr/explore/dataset/amenagement_cyclable/", "ODbL"),
 )
 
 private class LigneSource(

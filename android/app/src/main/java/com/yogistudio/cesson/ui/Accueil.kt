@@ -15,6 +15,9 @@ import com.yogistudio.cesson.environnement.epidemies
 import com.yogistudio.cesson.pratique.CarteDeliberations
 import com.yogistudio.cesson.pratique.CarteFoodTrucks
 import com.yogistudio.cesson.pratique.foodTrucks
+import com.yogistudio.cesson.pratique.CarteVelo
+import com.yogistudio.cesson.pratique.velo
+import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
 import androidx.compose.material.icons.rounded.LunchDining
 import com.yogistudio.cesson.pratique.deliberations
 import androidx.compose.material.icons.rounded.Coronavirus
@@ -243,6 +246,12 @@ private val BORNES = Tuile("bornes", "Bornes de recharge", Icons.Rounded.Electri
     val demande = rememberDemandePosition()
     CarteBornes(etat, position, demande.enCours, demande.demander)
 }
+private val VELO = Tuile("velo", "À vélo", Icons.AutoMirrored.Rounded.DirectionsBike) { app ->
+    val etat by remember(app) { app.depot.velo() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val position by Position.actuelle.collectAsStateWithLifecycle()
+    val demande = rememberDemandePosition()
+    CarteVelo(etat, position, demande.enCours, demande.demander)
+}
 private val ACTUS_VILLE = Tuile("actus_ville", "Actualités de la ville", Icons.Rounded.Newspaper) { ActusCesson(it, FLUX_VILLE) }
 private val FOOD_TRUCKS = Tuile("food_trucks", "Food trucks", Icons.Rounded.LunchDining) { app ->
     val etat by remember(app) { app.depot.foodTrucks() }.collectAsStateWithLifecycle(EtatModule.Absent)
@@ -254,8 +263,9 @@ private val FOOD_TRUCKS = Tuile("food_trucks", "Food trucks", Icons.Rounded.Lunc
 // Les actualités de la ville sont à l'accueil : c'est ce qui se passe aujourd'hui à Cesson. Les épisodes de pollution
 // et la vigilance crues y restent par leurs bandeaux ; leurs cartes sont dans l'onglet Env. / Santé.
 val ONGLET_ACCUEIL = OngletTuiles(ACCUEIL, "l'accueil",
-    listOf(METEO, EPHEMERIDE, MON_ARRET, TRAINS, CIRCULATION, AIR, FOOD_TRUCKS, ACTUS_VILLE))
-val ONGLET_BOUGER = OngletTuiles("bouger", "l'onglet Se déplacer", listOf(VIASILVA, PARC_RELAIS, TRAINS, MON_ARRET, CIRCULATION, TRAVAUX, CARBURANTS, BORNES))
+    listOf(METEO, EPHEMERIDE, MON_ARRET, TRAINS, CIRCULATION, VELO, AIR, FOOD_TRUCKS, ACTUS_VILLE),
+    masqueesParDefaut = setOf(VELO.id))  // à l'accueil, seulement pour qui se déplace à vélo
+val ONGLET_BOUGER = OngletTuiles("bouger", "l'onglet Se déplacer", listOf(VIASILVA, PARC_RELAIS, TRAINS, MON_ARRET, VELO, CIRCULATION, TRAVAUX, CARBURANTS, BORNES))
 private val AGENDA = Tuile("agenda", "Agenda", Icons.Rounded.Event) { app ->
     val etat by remember(app) { app.depot.agenda() }.collectAsStateWithLifecycle(EtatModule.Absent)
     val mediatheque by remember(app) { app.depot.mediatheque() }.collectAsStateWithLifecycle(EtatModule.Absent)
