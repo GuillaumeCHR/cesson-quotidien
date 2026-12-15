@@ -18,6 +18,7 @@ import com.yogistudio.cesson.transport.Depart
 import com.yogistudio.cesson.transport.DonneesTrains
 import com.yogistudio.cesson.transport.StatutTrain
 import com.yogistudio.cesson.transport.departsDeLaDirection
+import com.yogistudio.cesson.transport.formaterHeureTrain
 import com.yogistudio.cesson.transport.departsUtiles
 import com.yogistudio.cesson.transport.regrouper
 import kotlin.math.roundToInt
@@ -71,7 +72,7 @@ fun resumer(
                     StatutTrain.SUPPRIME -> " (supprimé)"
                     else -> ""
                 }
-                lignes += LigneWidget("Train", "${dir.libelle.removePrefix("Vers ")} · ${heure(tr.heureTheorique, maintenant)}$etat",
+                lignes += LigneWidget("Train", "${dir.libelle.removePrefix("Vers ")} · ${formaterHeureTrain(tr.heureTheorique, maintenant)}$etat",
                     alerte = tr.statut == StatutTrain.RETARD || tr.statut == StatutTrain.SUPPRIME)
             }
         }

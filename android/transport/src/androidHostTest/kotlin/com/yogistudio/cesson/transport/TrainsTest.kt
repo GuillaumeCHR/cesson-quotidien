@@ -24,14 +24,23 @@ class TrainsTest {
     }
 
     @Test
-    fun seulementLesTrainsDuJour() {
+    fun lesTrainsDesVingtQuatreHeuresAVenir() {
         val d = decoder()
-        // Dimanche 15 nov., 10h à Cesson : les trains de lundi ne sont pas montrés.
-        val dimanche = departsDeLaDirection(d, "rennes", Instant.parse("2026-11-15T09:00:00Z"))
-        assertEquals(listOf("2026-11-15T12:51:00Z", "2026-11-15T17:55:00Z"), dimanche.map { it.heureTheorique.toString() })
-        // Dimanche 21h : plus de train aujourd'hui, même si lundi en compte.
-        assertTrue(departsDeLaDirection(d, "rennes", Instant.parse("2026-11-15T20:00:00Z")).isEmpty())
-        assertTrue(d.departs.any { it.heureTheorique.toString().startsWith("2026-11-16") })
+        fun rennes(a: String) = departsDeLaDirection(d, "rennes", Instant.parse(a)).map { it.heureTheorique.toString() }
+        // Dimanche 15 nov., 6h à Cesson : ceux de lundi 6h42 et 7h08 sont à plus de 24 heures.
+        assertEquals(listOf("2026-11-15T12:51:00Z", "2026-11-15T17:55:00Z"), rennes("2026-11-15T05:00:00Z"))
+        // Dimanche 10h : ceux du dimanche, puis ceux de lundi matin.
+        assertEquals(listOf("2026-11-15T12:51:00Z", "2026-11-15T17:55:00Z", "2026-11-16T05:42:00Z", "2026-11-16T06:08:00Z"),
+            rennes("2026-11-15T09:00:00Z"))
+        // Dimanche 21h : plus de train ce soir, ceux de lundi matin.
+        assertEquals(listOf("2026-11-16T05:42:00Z", "2026-11-16T06:08:00Z"), rennes("2026-11-15T20:00:00Z"))
+    }
+
+    @Test
+    fun heureDuTrainLeLendemain() {
+        val soir = Instant.parse("2026-11-15T20:00:00Z")
+        assertEquals("21h55", formaterHeureTrain(Instant.parse("2026-11-15T20:55:00Z"), soir))
+        assertEquals("demain 06h42", formaterHeureTrain(Instant.parse("2026-11-16T05:42:00Z"), soir))
     }
 
     @Test

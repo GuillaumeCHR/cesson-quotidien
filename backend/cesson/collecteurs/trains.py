@@ -1,6 +1,6 @@
 """Prochains trains à la halte de Cesson-Sévigné (code 87334490), directions Rennes et Vitré.
 
-Deux sources SNCF, sous Licence Ouverte (transport.data.gouv.fr) :
+Deux sources SNCF, sous licence ODbL (transport.data.gouv.fr) :
 
 - le GTFS national, pour les horaires prévus. Il pèse 5 à 6 Mo compressé (84 Mo de stop_times) :
   on n'en extrait qu'une fois par jour les seuls trains qui desservent Cesson, gardés dans un
@@ -13,7 +13,15 @@ Deux sources SNCF, sous Licence Ouverte (transport.data.gouv.fr) :
 
 La grille extraite couvre cinq semaines : ses changements durables à venir (« le 7h08 passe à 7h06 à partir du
 14/12 ») sont publiés pour les trains favoris du téléphone, et signalés au développeur par ntfy (voir
-grille_trains). Chaque extraction est archivée (`archives/trains/AAAA-MM-JJ.json.gz`, gardée un an).
+grille_trains). Chaque extraction d'un nouvel export est archivée (`archives/trains/AAAA-MM-JJTHHMM.json.gz`, gardée
+un an) : un export fautif reste consultable même s'il est corrigé dans la journée.
+
+Changements de service SNCF : la période couverte par le GTFS (feed_info.txt) est publiée (`service`) ; le
+développeur est prévenu par ntfy quand la SNCF publie des horaires plus loin (nouveau service), et quand la fin des
+horaires connus approche sans qu'un nouveau service soit publié (les cartes se videraient).
+
+Le GTFS est revérifié toutes les heures, et un export incomplet ne peut pas effacer les trains d'un jour de la
+semaine à venir (voir gtfs_sncf).
 
 Cadence : toutes les 2 min en journée. Le téléphone ne télécharge jamais le flux national.
 """
@@ -39,20 +47,26 @@ from ..commun.collecteur import Collecteur, ErreurValidation, Resultat, obtenir
 from ..commun.modele import Coord, Etat, Depart, Lieu, Mode, Modele, StatutDepart
 from ..commun.publication import Publieur, ecrire_atomique
 from ..commun.sante import Sante
-from .grille_trains import ChangementGrille, changements_grille, cle, resume
+from . import gtfs_sncf
+from .gtfs_sncf import URL_GTFS
+from .grille_trains import (
+    ChangementGrille, annonce, changements_grille, cle, fusionner, precisions, resume, texte_precision,
+)
 from .memoire_trains import FENETRE_PASSE, TOLERANCE_PASSE, MemoireTrains, depart_suivant, visible_jusqu_a
 
-URL_GTFS = "https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip"
 URL_RT = "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates"
 ARRET = "StopPoint:OCETrain TER-87334490"
 PARIS = ZoneInfo("Europe/Paris")
 FICHIER_HORAIRES = "trains_horaires.json"
 FICHIER_MEMOIRE = "trains_memoire.json"
 FICHIER_CHANGEMENTS = "trains_changements.json"  # changements de grille déjà signalés par ntfy
+FICHIER_HISTORIQUE = "trains_historique.json"  # changements de grille détectés, gardés 60 jours après leur date
+FICHIER_ANNONCE = "trains_annonce.json"  # message écrit à la main (python -m cesson annonce-trains), prioritaire
+FICHIER_SERVICE = "trains_service.json"  # alertes de service (nouvelles périodes, fin proche) déjà envoyées
+FIN_PROCHE = timedelta(days=21)  # alerte si les horaires connus s'arrêtent dans moins de trois semaines
 # Cinq semaines : de quoi repérer un changement de grille à l'avance, et ne pas manquer de trains si le GTFS tombe.
 JOURS_GARDES = 36
 ARCHIVES_GARDEES = timedelta(days=366)
-AGE_MAX_HORAIRES = timedelta(hours=20)
 PAR_DIRECTION = 8  # la carte en montre 3 ; les autres servent aux alertes des trains favoris (dans l'heure qui précède)
 HORIZON = timedelta(hours=24)
 
@@ -90,6 +104,15 @@ class HoraireTrain(Modele):
     direction: str
     destination: str
     dates: list[date]  # jours où il circule, sur la semaine à venir
+    numeros: list[str] = []  # numéros des TER à cette heure (un même train garde le sien d'un service à l'autre)
+    precision: str | None = None  # « dès le 14/12 », « jusqu'au 13/12 » : la semaine d'un changement de grille
+
+
+class ServiceSncf(Modele):
+    """Période couverte par le GTFS SNCF (feed_info.txt) : au-delà, aucun horaire n'est connu."""
+    valide_du: date
+    valide_jusqu_au: date
+    version: str = ""
 
 
 class DonneesTrains(Modele):
@@ -97,8 +120,14 @@ class DonneesTrains(Modele):
     directions: list[Direction]
     departs: list[DepartTrain]
     horaires: list[HoraireTrain] = []
-    # Changements durables de la grille dans les cinq semaines (trains déplacés, supprimés, nouveaux).
+    service: ServiceSncf | None = None
+    # Changements durables de la grille dans les cinq semaines (trains déplacés, supprimés, nouveaux), et ceux des
+    # 60 derniers jours : un téléphone resté éteint pendant le changement y retrouve son train favori.
     changements: list[ChangementGrille] = []
+    # Vrai : [changements] contient aussi les changements passés, et le téléphone n'a plus à deviner (15 min) lui-même.
+    historique_changements: bool = True
+    # Message affiché sur la carte : changement de grille proche, ou texte écrit à la main sur le Pi.
+    annonce: str | None = None
     # Faux si le flux temps réel est injoignable, ou si aucun train de l'heure à venir n'y figure :
     # l'app prévient alors que les horaires affichés sont ceux prévus.
     temps_reel_disponible: bool
@@ -107,7 +136,9 @@ class DonneesTrains(Modele):
 # --- Extraction des horaires prévus depuis le GTFS national ---------------------------------------
 
 def numero_train(trip_id: str) -> str | None:
-    m = re.match(r"OCESN(\d+)", trip_id)
+    """« OCESN855207F… » → « 855207 ». Les lettres après OCE désignent la société exploitante : SN pour SNCF Voyageurs,
+    LO, BO ou EA pour ses filiales TER."""
+    m = re.match(r"OCE[A-Z]*(\d+)", trip_id)
     return m.group(1) if m else None
 
 
@@ -168,7 +199,19 @@ def extraire_horaires(zip_gtfs: bytes, aujourdhui: date) -> dict:
         })
     if not resultat:
         raise ErreurValidation("aucun départ de Cesson sur les 8 prochains jours dans le GTFS")
-    return {"genere_le": datetime.now(timezone.utc).isoformat(), "trains": resultat}
+    return {"genere_le": datetime.now(timezone.utc).isoformat(), "trains": resultat, "service": lire_service(z)}
+
+
+def lire_service(z: zipfile.ZipFile) -> dict | None:
+    """Période couverte par l'export (feed_info.txt), ou None si le fichier manque ou est illisible."""
+    try:
+        with z.open("feed_info.txt") as f:
+            info = next(csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig")))
+        jour = lambda x: datetime.strptime(x, "%Y%m%d").date().isoformat()
+        return {"valide_du": jour(info["feed_start_date"]), "valide_jusqu_au": jour(info["feed_end_date"]),
+                "version": info.get("feed_version") or ""}
+    except (KeyError, StopIteration, ValueError):
+        return None
 
 
 def heure_gtfs(jour: str, hms: str) -> datetime:
@@ -188,10 +231,38 @@ def horaires_reguliers(trains: list[dict], maintenant: datetime) -> list[Horaire
             local = heure_gtfs(jour, t["depart"]).astimezone(PARIS)
             if not aujourdhui <= local.date() < aujourdhui + timedelta(days=7):
                 continue
-            g = groupes.setdefault((local.strftime("%H:%M"), t["direction"]), {"destination": t["destination"], "dates": set()})
+            g = groupes.setdefault((local.strftime("%H:%M"), t["direction"]),
+                                   {"destination": t["destination"], "dates": set(), "numeros": set()})
             g["dates"].add(local.date())
-    return [HoraireTrain(heure=h, direction=d, destination=g["destination"], dates=sorted(g["dates"]))
+            if t.get("numero"):
+                g["numeros"].add(t["numero"])
+    return [HoraireTrain(heure=h, direction=d, destination=g["destination"], dates=sorted(g["dates"]),
+                         numeros=sorted(g["numeros"]))
             for (h, d), g in sorted(groupes.items())]
+
+
+def nom_gare(nom: str) -> str:
+    """Nom de gare pour l'écran : « Paris Montparnasse Hall 1 - 2 » → « Paris Montparnasse » (le hall n'aide pas le
+    voyageur qui rentre à Cesson)."""
+    return re.sub(r"\s+Hall\b.*$", "", nom).strip()
+
+
+def locaux_paris(trains: list[dict]) -> list:
+    """Départs extraits -> (heure de Paris, direction, destination, numéro), pour l'analyse de la grille."""
+    return [(heure_gtfs(jour, t["depart"]).astimezone(PARIS), t["direction"], t["destination"], t.get("numero"))
+            for t in trains for jour in t["dates"]]
+
+
+def lire_annonce(dossier_etat: Path | None, aujourdhui: date) -> str | None:
+    """Message écrit à la main sur le Pi ({"texte": …, "jusqu_au": "AAAA-MM-JJ"}), jusqu'à sa date de fin incluse."""
+    if dossier_etat is None or not (dossier_etat / FICHIER_ANNONCE).exists():
+        return None
+    try:
+        a = json.loads((dossier_etat / FICHIER_ANNONCE).read_text(encoding="utf-8"))
+        texte = str(a.get("texte") or "").strip()
+        return texte if texte and aujourdhui <= date.fromisoformat(a["jusqu_au"]) else None
+    except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+        return None
 
 
 # --- Temps réel ---------------------------------------------------------------------------------
@@ -250,7 +321,7 @@ def appliquer_rt(theorique: datetime, train: dict, tu: rt.TripUpdate | None, arr
 class CollecteurTrains(Collecteur[DonneesTrains]):
     module = "trains"
     source = "SNCF (GTFS et GTFS-RT, transport.data.gouv.fr)"
-    licence = "Licence Ouverte 2.0"
+    licence = "ODbL"
     url_source = "https://transport.data.gouv.fr/datasets/horaires-sncf"
     fraicheur = timedelta(minutes=5)  # 2 min en pointe, 5 min le reste du temps (deploy/crontab)
     modele_donnees = DonneesTrains
@@ -260,23 +331,33 @@ class CollecteurTrains(Collecteur[DonneesTrains]):
         self.dossier_archives: Path | None = None
         self._maintenant = datetime.now(timezone.utc)
         self._changements: list[ChangementGrille] = []
+        self._jours_combles: list[str] = []
+        self._service: ServiceSncf | None = None
+        self._locaux: list = []  # jours vidés par un export SNCF incomplet, repris de l'extraction précédente
 
     def _horaires(self, client: httpx.Client, maintenant: datetime) -> dict:
         chemin = (self.dossier_etat or Path("etat")) / FICHIER_HORAIRES
-        actuel = None
-        if chemin.exists():
-            actuel = json.loads(chemin.read_text(encoding="utf-8"))
-            if (maintenant - datetime.fromisoformat(actuel["genere_le"]) < AGE_MAX_HORAIRES
-                    and actuel.get("jours_gardes") == JOURS_GARDES):
-                return actuel
+        actuel = json.loads(chemin.read_text(encoding="utf-8")) if chemin.exists() else None
+        if actuel is not None and actuel.get("jours_gardes") != JOURS_GARDES:
+            actuel = None  # extraction d'une version précédente du collecteur : à refaire
+        if not gtfs_sncf.a_verifier(actuel, maintenant):
+            return actuel
+        aujourdhui = maintenant.astimezone(PARIS).date()
         try:
-            neuf = extraire_horaires(obtenir(client, URL_GTFS).content, maintenant.astimezone(PARIS).date())
+            r = gtfs_sncf.telecharger(client, actuel, maintenant)
+            if r is None:  # export inchangé : on le revérifiera dans une heure
+                actuel["verifie_le"] = maintenant.isoformat()
+                ecrire_atomique(chemin, json.dumps(actuel, ensure_ascii=False) + "\n")
+                return actuel
+            neuf = extraire_horaires(r.content, aujourdhui)
         except Exception:
             if actuel is not None:
                 return actuel  # GTFS indisponible : on garde la semaine déjà extraite
             raise
-        neuf["genere_le"] = maintenant.isoformat()
-        neuf["jours_gardes"] = JOURS_GARDES
+        self._jours_combles = gtfs_sncf.combler(neuf["trains"], actuel["trains"] if actuel else [], aujourdhui,
+                                                lambda t: (t["numero"], t["depart"], t["direction"]))
+        neuf.update(gtfs_sncf.signature(r), genere_le=maintenant.isoformat(), verifie_le=maintenant.isoformat(),
+                    jours_gardes=JOURS_GARDES, jours_combles=self._jours_combles)
         ecrire_atomique(chemin, json.dumps(neuf, ensure_ascii=False) + "\n")
         self._archiver(neuf, maintenant)
         return neuf
@@ -286,8 +367,10 @@ class CollecteurTrains(Collecteur[DonneesTrains]):
         dossier = self.dossier_archives or (self.dossier_etat or Path("etat")).parent / "archives" / "trains"
         try:
             dossier.mkdir(parents=True, exist_ok=True)
-            jour = maintenant.astimezone(PARIS).date()
-            (dossier / f"{jour}.json.gz").write_bytes(gzip.compress(json.dumps(horaires, ensure_ascii=False).encode()))
+            local = maintenant.astimezone(PARIS)
+            jour = local.date()
+            nom = local.strftime("%Y-%m-%dT%H%M")  # une archive par export extrait, pas par jour
+            (dossier / f"{nom}.json.gz").write_bytes(gzip.compress(json.dumps(horaires, ensure_ascii=False).encode()))
             for f in dossier.glob("*.json.gz"):
                 if f.name[:10] < str(jour - ARCHIVES_GARDEES):
                     f.unlink()
@@ -305,15 +388,69 @@ class CollecteurTrains(Collecteur[DonneesTrains]):
         if set(actuels) != connus:
             ecrire_atomique(chemin, json.dumps(sorted(actuels), ensure_ascii=False) + "\n")
 
+    def _historique(self, aujourdhui: date) -> list[ChangementGrille]:
+        """Changements détectés, plus ceux passés depuis moins de 60 jours (gardés dans l'état). Sans état (premier
+        passage), l'historique est reconstitué à partir des archives des 60 derniers jours."""
+        if self.dossier_etat is None:
+            return self._changements
+        chemin = self.dossier_etat / FICHIER_HISTORIQUE
+        if chemin.exists():
+            anciens = [ChangementGrille.model_validate(c) for c in json.loads(chemin.read_text(encoding="utf-8"))]
+        else:
+            anciens = []
+            for jour, trains in self._archives_recentes(aujourdhui):
+                departs = locaux_paris(trains)
+                anciens = fusionner(anciens, changements_grille(departs, jour), jour, departs)
+        historique = fusionner(anciens, self._changements, aujourdhui, self._locaux)
+        texte = json.dumps([c.model_dump(mode="json") for c in historique], ensure_ascii=False) + "\n"
+        if not chemin.exists() or chemin.read_text(encoding="utf-8") != texte:
+            ecrire_atomique(chemin, texte)
+        return historique
+
+    def _archives_recentes(self, aujourdhui: date):
+        dossier = self.dossier_archives or self.dossier_etat.parent / "archives" / "trains"
+        for f in sorted(dossier.glob("*.json.gz")) if dossier.exists() else []:
+            try:
+                jour = date.fromisoformat(f.name[:10])
+                if aujourdhui - timedelta(days=60) <= jour < aujourdhui:
+                    yield jour, json.loads(gzip.decompress(f.read_bytes()))["trains"]
+            except (ValueError, OSError, KeyError, json.JSONDecodeError):
+                continue
+
+    def _signaler_service(self, sante: Sante, service: ServiceSncf | None, maintenant: datetime) -> None:
+        """Alerte ntfy, une fois chacune : horaires publiés plus loin (nouveau service SNCF), fin des horaires proche."""
+        if service is None:
+            return
+        chemin = self.dossier_etat / FICHIER_SERVICE
+        etat = json.loads(chemin.read_text(encoding="utf-8")) if chemin.exists() else {}
+        fin = service.valide_jusqu_au
+        neuf = dict(etat)
+        connue = etat.get("fin")
+        if connue and fin.isoformat() > connue:
+            sante.alerter(f"[cesson] Trains : la SNCF publie des horaires jusqu'au {fin:%d/%m/%Y} "
+                          f"(avant : {connue[8:10]}/{connue[5:7]}/{connue[:4]}). Nouveau service : vérifier la carte.")
+        neuf["fin"] = fin.isoformat()
+        if fin - maintenant.astimezone(PARIS).date() < FIN_PROCHE and etat.get("fin_proche") != fin.isoformat():
+            sante.alerter(f"[cesson] Trains : aucun horaire SNCF connu après le {fin:%d/%m/%Y}, "
+                          "pas encore de nouveau service publié.")
+            neuf["fin_proche"] = fin.isoformat()
+        if neuf != etat:
+            ecrire_atomique(chemin, json.dumps(neuf, ensure_ascii=False) + "\n")
+
     def executer(self, publieur: Publieur, sante: Sante, client: httpx.Client | None = None,
                  maintenant: datetime | None = None) -> Resultat:
         # Le fichier d'horaires extrait vit avec l'état de santé, hors du dossier publié.
         if self.dossier_etat is None:
             self.dossier_etat = sante.chemin.parent
         self._maintenant = maintenant or datetime.now(timezone.utc)
+        self._service = None
         resultat = super().executer(publieur, sante, client, self._maintenant)
         if resultat.etat == Etat.OK:
             self._signaler_changements(sante)
+            self._signaler_service(sante, self._service, self._maintenant)
+        if self._jours_combles:
+            sante.alerter("Trains : export GTFS SNCF incomplet, horaires précédents gardés pour le "
+                          + ", ".join(f"{j[6:]}/{j[4:6]}" for j in self._jours_combles))
         return resultat
 
     def telecharger(self, client: httpx.Client) -> Any:
@@ -349,7 +486,7 @@ class CollecteurTrains(Collecteur[DonneesTrains]):
                     dans_l_heure += 1
                     trouves += tu is not None
                 departs.append(DepartTrain(
-                    arret=HALTE.id, ligne=t["ligne"], mode=Mode.TRAIN, destination=t["destination"],
+                    arret=HALTE.id, ligne=t["ligne"], mode=Mode.TRAIN, destination=nom_gare(t["destination"]),
                     heure_theorique=theorique, heure_reelle=reelle, statut=statut,
                     numero=t["numero"], direction=t["direction"], retard_min=retard,
                 ))
@@ -369,12 +506,18 @@ class CollecteurTrains(Collecteur[DonneesTrains]):
             elif vus.get(d.direction, 0) < PAR_DIRECTION:
                 gardes.append(d)
                 vus[d.direction] = vus.get(d.direction, 0) + 1
-        locaux = [(heure_gtfs(jour, t["depart"]).astimezone(PARIS), t["direction"], t["destination"])
-                  for t in brut["horaires"]["trains"] for jour in t["dates"]]
-        self._changements = changements_grille(locaux, maintenant.astimezone(PARIS).date())
+        self._locaux = locaux_paris(brut["horaires"]["trains"])
+        self._changements = changements_grille(self._locaux, maintenant.astimezone(PARIS).date())
+        service = brut["horaires"].get("service")
+        self._service = ServiceSncf.model_validate(service) if service else None
+        aujourdhui = maintenant.astimezone(PARIS).date()
+        historique = self._historique(aujourdhui)
+        textes = precisions(historique, aujourdhui)
+        horaires = [h.model_copy(update={"precision": texte_precision(textes.get((h.direction, h.heure)), h.dates)})
+                    for h in horaires_reguliers(brut["horaires"]["trains"], maintenant)]
         return DonneesTrains(halte=HALTE, directions=list(DIRECTIONS.values()), departs=gardes,
-                             changements=self._changements,
-                             horaires=horaires_reguliers(brut["horaires"]["trains"], maintenant),
+                             changements=historique, service=self._service, horaires=horaires,
+                             annonce=lire_annonce(self.dossier_etat, aujourdhui) or annonce(historique, aujourdhui),
                              temps_reel_disponible=brut["flux"] is not None and (dans_l_heure == 0 or trouves > 0))
 
     def valide_jusqu_a(self, donnees: DonneesTrains, maintenant: datetime) -> datetime:

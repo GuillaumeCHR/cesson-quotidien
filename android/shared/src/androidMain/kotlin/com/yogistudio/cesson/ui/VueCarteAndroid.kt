@@ -1,6 +1,8 @@
 package com.yogistudio.cesson.ui
 
 import android.content.Context
+import android.graphics.DashPathEffect
+import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -16,6 +18,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.yogistudio.cesson.InfosApp
 import com.yogistudio.cesson.core.modele.Coord
+import com.yogistudio.cesson.pratique.Piste
+import com.yogistudio.cesson.pratique.TypePiste
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.BoundingBox
@@ -25,11 +29,13 @@ import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Polyline
 import java.io.File
 
 @Composable
 actual fun VueCarte(
     epingles: List<Epingle>,
+    pistes: List<Piste>,
     position: Coord?,
     centrage: DemandeCentrage?,
     infos: InfosApp,
@@ -38,6 +44,8 @@ actual fun VueCarte(
 ) {
     val context = LocalContext.current
     val carte = remember { creerCarte(context, infos) }
+    // Les pistes, une seule fois par jeu de données : plus de 200 tracés, inutile de les recréer à chaque image.
+    val traces = remember(pistes) { pistes.map { traceDePiste(carte, it) } }
     val cycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(cycle) {
         val obs = LifecycleEventObserver { _, e ->
@@ -56,7 +64,8 @@ actual fun VueCarte(
     }
 
     AndroidView(factory = { carte }, modifier = modifier, update = { m ->
-        m.overlays.removeAll { it is Marker }
+        m.overlays.removeAll { it is Marker || it is Polyline }
+        m.overlays.addAll(traces) // sous les épingles
         epingles.forEach { e ->
             m.overlays.add(Marker(m).apply {
                 this.position = GeoPoint(e.coord.lat, e.coord.lon)
@@ -121,4 +130,18 @@ private fun pastille(context: Context, couleur: Color, rayonDp: Int, halo: Boole
         setStroke(((if (halo) 4 else 2) * d).toInt(), if (halo) Color(0x551A73E8).toArgb() else android.graphics.Color.WHITE)
         setSize((2 * rayonDp * d).toInt(), (2 * rayonDp * d).toInt())
     }
+}
+
+/** Le tracé d'une piste ; il ne réagit pas au toucher, pour laisser les épingles et la carte répondre. */
+private fun traceDePiste(carte: MapView, piste: Piste): Polyline = Polyline(carte, true, false).apply { // par un Path : sinon, pas de pointillé avant Android 9
+    val d = carte.resources.displayMetrics.density
+    setPoints(piste.trace.map { (lat, lon) -> GeoPoint(lat, lon) })
+    outlinePaint.apply {
+        color = piste.type.couleur.toArgb()
+        strokeWidth = 3.5f * d
+        if (piste.type == TypePiste.CHAUSSEE) pathEffect = DashPathEffect(floatArrayOf(7 * d, 4 * d), 0f)
+        else strokeCap = Paint.Cap.ROUND
+    }
+    infoWindow = null
+    setOnClickListener { _, _, _ -> false }
 }

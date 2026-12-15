@@ -61,6 +61,18 @@ fun vueTravaux(d: DonneesTravaux, aujourdhui: LocalDate): VueTravaux {
     )
 }
 
+/**
+ * Les [max] chantiers montrés sur la carte, parmi les gênants en cours ou qui commencent d'ici [horizon] jours : les
+ * « Secteur à éviter » d'abord, même à venir, puis ceux en cours, puis les prochains.
+ */
+fun VueTravaux.pourCarte(aujourdhui: LocalDate, horizon: Long, max: Int): VueTravaux {
+    val proches = aVenir.filter { !it.debut.isAfter(aujourdhui.plusDays(horizon)) }
+    val choisis = (enCours + proches).filter { it.notable() }
+        .sortedByDescending { it.gene == Gene.A_EVITER }  // tri stable : le reste garde son ordre
+        .take(max).toSet()
+    return VueTravaux(enCours.filter { it in choisis }, proches.filter { it in choisis })
+}
+
 /** « 2 rues barrées, 5 autres chantiers » ; « Aucun chantier » quand la commune est tranquille. */
 fun resumeTravaux(enCours: List<Chantier>): String {
     if (enCours.isEmpty()) return "Aucun chantier sur la voirie de Cesson aujourd'hui."

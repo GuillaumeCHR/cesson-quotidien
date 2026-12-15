@@ -20,6 +20,10 @@ fun decimales(x: Double, n: Int): String {
     return (if (negatif) "-" else "") + entier + (if (n > 0) ",$fraction" else "")
 }
 
+/** Entier avec une espace fine insécable entre les milliers (« 12 345 ») : String.format(Locale.FRANCE, "%,d", n). */
+fun milliers(n: Int): String =
+    (if (n < 0) "-" else "") + n.toString().removePrefix("-").reversed().chunked(3).joinToString("\u202F").reversed()
+
 /** Entier sur deux chiffres au moins (« 07 ») : "%02d".format(n). */
 fun deuxChiffres(n: Int): String = n.toString().padStart(2, '0')
 

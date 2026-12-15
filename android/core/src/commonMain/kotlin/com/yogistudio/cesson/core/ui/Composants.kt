@@ -2,6 +2,14 @@ package com.yogistudio.cesson.core.ui
 
 import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Instant
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,8 +61,17 @@ fun CarteDonnee(
 ) {
     val fond = MaterialTheme.colorScheme.surfaceContainerLowest
     val compact = LocalCompact.current
+    val densite = LocalDensity.current
+    var pleinEcran by rememberSaveable(titre) { mutableStateOf(false) }
+    if (pleinEcran) PleinEcranCarte(titre, fraicheur, maintenant, onFermer = { pleinEcran = false }, contenu = contenu)
+    // Détaillé : la carte entière tient dans 3 × sa hauteur compacte ; on retire l'en-tête, la fraîcheur et « Étendre ».
+    val hauteurContenu = if (compact) hauteurRepliee
+        else HauteursCompactes.maxDetaille(titre) - (if (fraicheur != null) ENTETE_ET_PIED else ENTETE)
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().onSizeChanged {
+            val h = with(densite) { it.height.toDp() }
+            if (compact) HauteursCompactes.noter(titre, h)
+        },
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = fond),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
@@ -74,7 +91,10 @@ fun CarteDonnee(
                 Spacer(Modifier.width(12.dp))
                 Text(titre, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             }
-            if (repliable) ContenuRepliable(fond, hauteurRepliee, contenu = contenu) else contenu()
+            CompositionLocalProvider(LocalToutVoir provides { pleinEcran = true }) {
+                if (repliable) ContenuRepliable(fond, hauteurContenu, contenu = contenu)
+                else contenu()
+            }
             if (fraicheur != null && (!compact || fraicheur.estPerimee(maintenant))) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 LigneFraicheur(fraicheur, maintenant)
@@ -82,6 +102,13 @@ fun CarteDonnee(
         }
     }
 }
+
+/**
+ * Hors contenu, en détaillé : marges, en-tête (pastille d'icône et titre) et ligne de fraîcheur (mesurés : 110 et 150 dp),
+ * plus 48 dp pour « Étendre » ou la marge de tolérance du repli : la carte ne dépasse jamais son plafond.
+ */
+private val ENTETE = 160.dp
+private val ENTETE_ET_PIED = 200.dp
 
 /** Une donnée périmée est signalée comme telle, jamais masquée. */
 @Composable

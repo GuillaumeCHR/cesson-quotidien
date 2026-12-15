@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.actus
 
+import com.yogistudio.cesson.core.ui.ImageServeur
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,7 +28,9 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.EtatModule
+import com.yogistudio.cesson.core.ui.BoutonToutVoir
 import com.yogistudio.cesson.core.ui.CarteDonnee
+import com.yogistudio.cesson.core.ui.LocalPleinEcran
 import com.yogistudio.cesson.core.ui.LocalCompact
 import com.yogistudio.cesson.core.ui.Pastille
 import com.yogistudio.cesson.core.ui.TexteBientot
@@ -35,7 +38,8 @@ import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.rememberMaintenant
 
 private const val ANIMATIONS_COMPACT = 3
-private const val ANIMATIONS_DETAILLE = 8
+private const val ANIMATIONS_DETAILLE = 3
+private const val ANIMATIONS_PLEIN = 12
 private val TAILLE_VIGNETTE = 64.dp
 private val TAILLE_VIGNETTE_COMPACTE = 48.dp
 
@@ -58,11 +62,12 @@ fun CarteMediatheque(
     val animations = (etat as? EtatModule.Disponible)?.fichier?.donnees?.let { prochainesAnimations(it, maintenant) }.orEmpty()
     CarteDonnee("Animations de la médiathèque", Icons.Rounded.LocalLibrary, modifier, (etat as? EtatModule.Disponible)?.fraicheur, maintenant) {
         val compact = LocalCompact.current
+        val plein = LocalPleinEcran.current
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!compact) Text("Ateliers, lectures et rendez-vous de la médiathèque du Pont des Arts, sur inscription : " +
+            if (plein) Text("Ateliers, lectures et rendez-vous de la médiathèque du Pont des Arts, sur inscription : " +
                 "Réserver ouvre la page de l'animation sur Billetweb.", style = MaterialTheme.typography.bodyMedium)
             if (animations.isEmpty()) TexteBientot("Pas d'animation annoncée pour l'instant.")
-            animations.take(if (compact) ANIMATIONS_COMPACT else ANIMATIONS_DETAILLE).forEach { a ->
+            animations.take(when { compact -> ANIMATIONS_COMPACT; plein -> ANIMATIONS_PLEIN; else -> ANIMATIONS_DETAILLE }).forEach { a ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     a.vignette?.let {
                         val taille = if (compact) TAILLE_VIGNETTE_COMPACTE else TAILLE_VIGNETTE
@@ -73,8 +78,13 @@ fun CarteMediatheque(
                         Text(libelleSeance(a.seances.first()), style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary)
                         Text(a.titre, style = MaterialTheme.typography.titleSmall,
-                            maxLines = if (compact) 2 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
-                        if (!compact) {
+                            maxLines = if (plein) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
+                        // Détaillé : les autres séances sur une ligne ; présentation et thèmes en écran plein.
+                        if (!compact && !plein) autresSeances(a)?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        if (plein) {
                             a.description?.let {
                                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -99,7 +109,8 @@ fun CarteMediatheque(
                     }
                 }
             }
-            TextButton(onClick = { ouvrir(URL_ANIMATIONS_MEDIATHEQUE) }) {
+            if (!compact && !plein && animations.size > ANIMATIONS_DETAILLE) BoutonToutVoir("Toutes les animations (${animations.size})")
+            if (plein || compact) TextButton(onClick = { ouvrir(URL_ANIMATIONS_MEDIATHEQUE) }) {
                 Text("Toutes les animations")
                 Spacer(Modifier.width(6.dp))
                 Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))

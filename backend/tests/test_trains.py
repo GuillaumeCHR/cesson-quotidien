@@ -8,6 +8,7 @@ from google.transit import gtfs_realtime_pb2 as rt
 
 from cesson.collecteurs.trains import (
     ARRET, FICHIER_HORAIRES, URL_GTFS, URL_RT, CollecteurTrains, DonneesTrains, extraire_horaires, heure_gtfs,
+    index_rt, numero_train,
 )
 from cesson.commun.collecteur import ErreurValidation
 from cesson.commun.modele import Etat, FichierModule, StatutDepart
@@ -54,6 +55,15 @@ def mise_a_jour(train: dict, *, retard_s: int | None = None, supprime=False, sau
         s.stop_id = ARRET
         s.schedule_relationship = rt.TripUpdate.StopTimeUpdate.SKIPPED
     return tu
+
+
+@pytest.mark.parametrize("societe", ["SN", "LO", "BO", "EA"])
+def test_temps_reel_des_filiales_ter(societe):
+    """Les trains des filiales TER de la SNCF n'ont pas le préfixe OCESN : leur temps réel compte aussi."""
+    tu = rt.TripUpdate()
+    tu.trip.trip_id, tu.trip.start_date = f"OCE{societe}859741F1187_F:TER:x", "20261116"
+    assert numero_train(tu.trip.trip_id) == "859741"
+    assert ("859741", "20261116") in index_rt(flux(tu))
 
 
 def test_extraction_du_gtfs_reel():
@@ -272,7 +282,7 @@ def test_changements_publies_et_signales_une_fois(tmp_path):
             for _ in range(2):
                 assert collecteur.executer(publieur, sante, client, MAINTENANT).etat == Etat.OK
     archives = list((tmp_path / "archives" / "trains").glob("*.json.gz"))
-    assert [a.name for a in archives] == ["2026-11-16.json.gz"]
+    assert [a.name for a in archives] == ["2026-11-16T0700.json.gz"]  # 7h à Paris : une archive par export
     f = FichierModule[DonneesTrains].model_validate_json(publieur.chemin("trains").read_text())
     # Le GTFS de test ne couvre que quelques jours : aucun changement durable ne peut y être vu.
     assert f.donnees.changements == [] and envoyes == []

@@ -36,7 +36,9 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.EtatModule
+import com.yogistudio.cesson.core.ui.BoutonToutVoir
 import com.yogistudio.cesson.core.ui.CarteDonnee
+import com.yogistudio.cesson.core.ui.LocalPleinEcran
 import com.yogistudio.cesson.core.ui.FuseauCesson
 import com.yogistudio.cesson.core.ui.LocalCompact
 import com.yogistudio.cesson.core.ui.Pastille
@@ -45,7 +47,8 @@ import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.rememberMaintenant
 
 private const val COMPACT = 3
-private const val DETAILLE_PAR_DEFAUT = 8
+private const val DETAILLE = 3
+private const val PLEIN_PAR_DEFAUT = 8
 
 /**
  * Médiations scolaires du Pont des Arts : spectacles, expositions et ateliers proposés aux classes, d'après les guides
@@ -63,15 +66,16 @@ fun CarteMediations(etat: EtatModule<DonneesMediations>, modifier: Modifier = Mo
     val d = disponible?.fichier?.donnees
     CarteDonnee("Sorties au Pont des Arts", Icons.Rounded.LocalLibrary, modifier, disponible?.fraicheur, maintenant) {
         val compact = LocalCompact.current
+        val plein = LocalPleinEcran.current
         if (d == null) {
             TexteBientot("Programme des médiations pas encore reçu. Tirez vers le bas pour actualiser.")
             return@CarteDonnee
         }
         val liste = prochainesMediations(d, if (compact) null else niveau, aujourdhui)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (plein) Text("Spectacles, expositions et ateliers que le Pont des Arts propose aux classes, de la maternelle " +
+                "au lycée.", style = MaterialTheme.typography.bodyMedium)
             if (!compact) {
-                Text("Spectacles, expositions et ateliers que le Pont des Arts propose aux classes, de la maternelle au " +
-                    "lycée.", style = MaterialTheme.typography.bodyMedium)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = niveau == null, onClick = { niveau = null }, label = { Text("Tous") })
                     NIVEAUX_SCOLAIRES.forEach { (id, nom) ->
@@ -82,19 +86,21 @@ fun CarteMediations(etat: EtatModule<DonneesMediations>, modifier: Modifier = Mo
             if (liste.isEmpty()) TexteBientot("Plus de rendez-vous annoncé cette année.")
             val affiches = when {
                 compact -> liste.take(COMPACT)
+                !plein -> liste.take(DETAILLE)
                 tout -> liste
-                else -> liste.take(DETAILLE_PAR_DEFAUT)
+                else -> liste.take(PLEIN_PAR_DEFAUT)
             }
             affiches.forEachIndexed { i, r ->
-                if (i > 0 && !compact) HorizontalDivider()
-                LigneMediation(r, aujourdhui, compact)
+                if (i > 0 && plein) HorizontalDivider()
+                LigneMediation(r, aujourdhui, resume = !plein)
             }
-            if (!compact && liste.size > DETAILLE_PAR_DEFAUT) {
+            if (plein && liste.size > PLEIN_PAR_DEFAUT) {
                 TextButton(onClick = { tout = !tout }) {
                     Text(if (tout) "Afficher moins" else "Tout afficher (${liste.size})")
                 }
             }
-            if (!compact) {
+            if (!compact && !plein) BoutonToutVoir("Tout le programme (${liste.size}) et les guides")
+            if (plein) {
                 Text(d.inscriptions, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("D'après les guides des médiations ${d.annee} : le programme peut évoluer en cours d'année.",
                     style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic,
@@ -123,12 +129,13 @@ fun CarteMediations(etat: EtatModule<DonneesMediations>, modifier: Modifier = Mo
 }
 
 @Composable
-private fun LigneMediation(r: RendezVousScolaire, aujourdhui: LocalDate, compact: Boolean) {
+private fun LigneMediation(r: RendezVousScolaire, aujourdhui: LocalDate, resume: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(quandMediation(r), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Text(r.titre, style = MaterialTheme.typography.titleSmall, maxLines = if (compact) 2 else Int.MAX_VALUE,
+        Text(r.titre, style = MaterialTheme.typography.titleSmall, maxLines = if (resume) 2 else Int.MAX_VALUE,
             overflow = TextOverflow.Ellipsis)
-        if (compact) {
+        // Carte (compacte ou détaillée) : le type et les classes sur une ligne ; le reste en écran plein.
+        if (resume) {
             Text("${r.type} · ${r.classes}", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             return@Column

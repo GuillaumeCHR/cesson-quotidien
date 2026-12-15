@@ -1,0 +1,315 @@
+{
+  "$defs": {
+    "Coord": {
+      "additionalProperties": false,
+      "properties": {
+        "lat": {
+          "maximum": 90,
+          "minimum": -90,
+          "title": "Lat",
+          "type": "number"
+        },
+        "lon": {
+          "maximum": 180,
+          "minimum": -180,
+          "title": "Lon",
+          "type": "number"
+        }
+      },
+      "required": [
+        "lat",
+        "lon"
+      ],
+      "title": "Coord",
+      "type": "object"
+    },
+    "DonneesVelo": {
+      "additionalProperties": false,
+      "properties": {
+        "parkings": {
+          "items": {
+            "$ref": "#/$defs/ParkingVelo"
+          },
+          "title": "Parkings",
+          "type": "array"
+        },
+        "gonflages": {
+          "items": {
+            "$ref": "#/$defs/StationGonflage"
+          },
+          "title": "Gonflages",
+          "type": "array"
+        },
+        "pistes": {
+          "items": {
+            "$ref": "#/$defs/Piste"
+          },
+          "title": "Pistes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "parkings",
+        "gonflages",
+        "pistes"
+      ],
+      "title": "DonneesVelo",
+      "type": "object"
+    },
+    "Etat": {
+      "enum": [
+        "ok",
+        "perime",
+        "erreur"
+      ],
+      "title": "Etat",
+      "type": "string"
+    },
+    "Lieu": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "nom": {
+          "title": "Nom",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "coord": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Coord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "adresse": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Adresse"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        }
+      },
+      "required": [
+        "id",
+        "nom",
+        "type"
+      ],
+      "title": "Lieu",
+      "type": "object"
+    },
+    "Meta": {
+      "additionalProperties": false,
+      "description": "Accompagne chaque fichier publié : source, licence et fraîcheur.",
+      "properties": {
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "url_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url Source"
+        },
+        "recupere_le": {
+          "format": "date-time",
+          "title": "Recupere Le",
+          "type": "string"
+        },
+        "valide_jusqu_a": {
+          "format": "date-time",
+          "title": "Valide Jusqu A",
+          "type": "string"
+        },
+        "etat": {
+          "$ref": "#/$defs/Etat",
+          "default": "ok"
+        }
+      },
+      "required": [
+        "source",
+        "licence",
+        "recupere_le",
+        "valide_jusqu_a"
+      ],
+      "title": "Meta",
+      "type": "object"
+    },
+    "ParkingVelo": {
+      "additionalProperties": false,
+      "properties": {
+        "lieu": {
+          "$ref": "#/$defs/Lieu"
+        },
+        "type": {
+          "$ref": "#/$defs/TypeParking"
+        },
+        "places": {
+          "title": "Places",
+          "type": "integer"
+        },
+        "acces": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Acces"
+        }
+      },
+      "required": [
+        "lieu",
+        "type",
+        "places"
+      ],
+      "title": "ParkingVelo",
+      "type": "object"
+    },
+    "Piste": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/TypePiste"
+        },
+        "trace": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Trace",
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "trace"
+      ],
+      "title": "Piste",
+      "type": "object"
+    },
+    "StationGonflage": {
+      "additionalProperties": false,
+      "properties": {
+        "lieu": {
+          "$ref": "#/$defs/Lieu"
+        },
+        "reparation": {
+          "title": "Reparation",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "lieu",
+        "reparation"
+      ],
+      "title": "StationGonflage",
+      "type": "object"
+    },
+    "TypeParking": {
+      "enum": [
+        "arceaux",
+        "abrite",
+        "box",
+        "securise"
+      ],
+      "title": "TypeParking",
+      "type": "string"
+    },
+    "TypePiste": {
+      "enum": [
+        "piste",
+        "partagee",
+        "chaussee"
+      ],
+      "title": "TypePiste",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "module": {
+      "title": "Module",
+      "type": "string"
+    },
+    "version_schema": {
+      "default": 1,
+      "title": "Version Schema",
+      "type": "integer"
+    },
+    "meta": {
+      "$ref": "#/$defs/Meta"
+    },
+    "donnees": {
+      "$ref": "#/$defs/DonneesVelo"
+    }
+  },
+  "required": [
+    "module",
+    "meta",
+    "donnees"
+  ],
+  "title": "FichierModule[DonneesVelo]",
+  "type": "object"
+}

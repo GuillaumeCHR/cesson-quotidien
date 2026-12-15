@@ -197,6 +197,9 @@ private fun CarteNotifications(app: ServicesCesson) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text("Épisodes de pollution", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
             ReglageAlerteEpisodes(app)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text("Maladies virales", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+            com.yogistudio.cesson.rappels.ReglageAlerteMaladiesVirales(app)
         }
     }
 }

@@ -129,11 +129,16 @@ fun LocalTime.isAfter(autre: LocalTime): Boolean = this > autre
 fun LocalTime.isBefore(autre: LocalTime): Boolean = this < autre
 fun LocalTime.plusMinutes(n: Long): LocalTime = LocalTime.fromSecondOfDay(((toSecondOfDay() + n * 60) % 86400 + 86400).toInt() % 86400)
 
+fun LocalDateTime.Companion.of(annee: Int, mois: Int, jour: Int, heure: Int, minute: Int): LocalDateTime = LocalDateTime(annee, mois, jour, heure, minute)
 fun LocalDateTime.Companion.now(zone: TimeZone = FuseauParis): LocalDateTime = Clock.System.now().toLocalDateTime(zone)
 fun LocalDateTime.atZone(zone: TimeZone): ZonedDateTime = ZonedDateTime.of(this, zone)
 fun LocalDateTime.toLocalDate(): LocalDate = date
 fun LocalDateTime.toLocalTime(): LocalTime = time
 val LocalDateTime.dayOfMonth: Int get() = day
+fun LocalDateTime.plusDays(n: Long): LocalDateTime = LocalDateTime(date.plusDays(n), time)
+fun LocalDateTime.plusDays(n: Int): LocalDateTime = plusDays(n.toLong())
+fun LocalDateTime.isAfter(autre: LocalDateTime): Boolean = this > autre
+fun LocalDateTime.isBefore(autre: LocalDateTime): Boolean = this < autre
 
 // ---- Date et heure dans un fuseau ------------------------------------------------------------------------------
 

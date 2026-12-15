@@ -8,7 +8,7 @@ Nov 14, 2026 · @Guillaume Chéreau
 
 Périmètre fonctionnel, en 6 domaines :
 
-- **Se déplacer** : bus et métro STAR, trains à la halte de Cesson-Sévigné, vélos en libre-service, parcs-relais, carburants, bornes de recharge.
+- **Se déplacer** : bus et métro STAR, trains à la halte de Cesson-Sévigné, travaux et rues fermées, à vélo (parkings, gonflage, pistes cyclables), parcs-relais, carburants, bornes de recharge.
 - **Équipements** : piscine, médiathèque, Pont des Arts, golf municipal, Base Sports Nature, déchetterie.
 - **Sortir** : spectacles du Carré Sévigné, cinéma Le Sévigné, agenda de la ville, matchs à domicile du Cesson Rennes Métropole Handball (Glaz Arena).
 - **Environnement et risques** : météo, niveau de la Vilaine, vigilance crues, vigilance météo, qualité de l'air.
@@ -42,7 +42,7 @@ Toutes les données passent par des fichiers JSON statiques avant d'atteindre l'
 | Module | Source | Format, accès | Fraîcheur | Clé |
 | --- | --- | --- | --- | --- |
 | Bus et métro | [STAR GTFS + GTFS-RT](https://www.data.gouv.fr/datasets/versions-des-horaires-theoriques-des-lignes-de-bus-et-de-metro-du-reseau-star-au-format-gtfs) | GTFS publié chaque soir vers 23h30 ; GTFS-RT alertes, trip updates, positions | Temps réel | Non |
-| Prochains passages, vélos, parcs-relais | [API data.explore.star.fr](https://www.data.gouv.fr/organizations/star/datasets), GBFS | REST JSON, ODbL ; clé d'API gratuite du compte (quota propre de 2 millions d'appels par jour) | Temps réel | Oui (gratuite, embarquée) |
+| Prochains passages, parcs-relais | [API data.explore.star.fr](https://www.data.gouv.fr/organizations/star/datasets), GBFS | REST JSON, ODbL ; clé d'API gratuite du compte (quota propre de 2 millions d'appels par jour) | Temps réel | Oui (gratuite, embarquée) |
 | Trains (halte de Cesson) | [Horaires SNCF](https://www.data.gouv.fr/datasets/horaires-sncf) : GTFS national + GTFS-RT | Théorique : GTFS TER BreizhGo ou GTFS SNCF national. Temps réel : GTFS-RT SNCF national uniquement (TU toutes les 2 min pour les 60 prochaines minutes, SA pour les perturbations) | 2 min | Non |
 | Niveau de la Vilaine | [Hub'Eau Hydrométrie](https://www.data.gouv.fr/dataservices/hubeau-hydrometrie/reuses), station de Pont Briand (J709063002), hauteur H en mm | REST JSON, Licence Ouverte | Quotidien (carte informative) | Non |
 | Vigilance crues | [Flux Vigicrues des tronçons](https://www.data.gouv.fr/datasets/troncons-de-cours-deau-vigicrues-simplifies-avec-niveau-de-vigilance-crues) | GeoJSON national `services/InfoVigiCru.geojson` (≈ 2,2 Mo), champ `NivInfViCr` (1 vert à 4 rouge) ; Cesson est sur le tronçon BT9 « Vilaine amont » | 2 fois par jour au moins ; collecte toutes les 15 min | Non |
@@ -50,6 +50,7 @@ Toutes les données passent par des fichiers JSON statiques avant d'atteindre l'
 | Météo (prévisions) | [Open-Meteo](https://open-meteo.com/), modèles Météo-France AROME et ARPEGE | REST JSON, CC BY 4.0 ; pas de probabilité de pluie avec ces modèles, d'où des cumuls en mm | Horaire | Non |
 | Vigilance météo | [API Bulletin Vigilance](https://portail-api.meteofrance.fr/) de Météo-France | REST JSON, OAuth2 (identifiant d'application échangé contre un jeton d'une heure) ; carte (couleur par phénomène et chronologie, J et J+1) et textes du bulletin départemental, filtrés sur l'Ille-et-Vilaine | 15 min | Oui |
 | Carburants | [Flux instantané v2](https://data.economie.gouv.fr/explore/dataset/prix-des-carburants-en-france-flux-instantane-v2/table/?flg=fr-fr) | REST (API Opendatasoft), prix, horaires et services par station, filtré sur le code postal 35510 ; pas de nom de station, saisi dans `saisie/carburants.yaml` d'après OpenStreetMap (ODbL) | 10 min | Non |
+| Vélo : parkings, gonflage, pistes cyclables | Trois jeux de données de [Rennes Métropole](https://data.rennesmetropole.fr/explore/dataset/parkings_velos_sur_rennes_metropole/) | REST (API Opendatasoft), ODbL | Hebdomadaire | Non |
 | Bornes de recharge | Fichier national IRVE (data.gouv) | CSV | Hebdomadaire | Non |
 | Défibrillateurs | Base nationale Géo'DAE (data.gouv) | CSV | Hebdomadaire | Non |
 | Accessibilité | API acceslibre | REST | Hebdomadaire | Oui (clé d'essai de 3 mois reçue le 17/11/2026, clé pérenne à demander mi-février 2027) |
@@ -158,7 +159,7 @@ L'app est écrite en Kotlin avec Jetpack Compose, et organisée en un module Gra
 | Push | Firebase Cloud Messaging, par sujets | Seul moyen fiable de réveiller un téléphone en veille |
 | Architecture | MVVM, un module Gradle par domaine | Ajouter ou retirer un module sans toucher au reste |
 
-**Modules Gradle** : `core` (modèle, cache, manifest), `transport` (STAR, trains, vélos, parcs-relais), `eau` (Vilaine, vigilance crues), `equipements`, `agenda`, `environnement` (météo, air, vigilance météo), `pratique` (déchets, défibrillateurs, accessibilité, carburants, bornes), `actus`, `widget`.
+**Modules Gradle** : `core` (modèle, cache, manifest), `transport` (STAR, trains, parcs-relais), `eau` (Vilaine, vigilance crues), `equipements`, `agenda`, `environnement` (météo, air, vigilance météo), `pratique` (déchets, défibrillateurs, accessibilité, carburants, bornes, vélo), `actus`, `widget`.
 
 **Temps réel.** Les prochains passages STAR sont demandés directement à l'API data.explore.star.fr, en JSON. Pour les trains, le backend décode le GTFS-RT national (protobuf, toute la France) et publie un `trains.json` allégé, limité à la halte de Cesson. Le téléphone n'a ainsi jamais à télécharger le flux national.
 
@@ -216,12 +217,14 @@ Le jaune, l'orange et le rouge sont réservés aux niveaux de vigilance, pour qu
 
 ## Écrans
 
+**Grands écrans** (15/12/2026, `MiseEnPage.kt`). La mise en page suit la taille de la fenêtre, jamais le type d'appareil. Cartes sur 2 colonnes dès 600 dp, 3 dès 1 080 dp (largeur divisée par l'agrandissement du texte). Onglets sur le côté dès 720 dp, ou dès 600 dp sur un écran de moins de 480 dp de haut (téléphone couché) ; un pliable ouvert garde la barre en bas. Réglages, guide et plein écran gardent une largeur lisible. Version web : 2 colonnes dès 720 px.
+
 L'app compte 6 onglets et un widget d'accueil. L'onglet Aujourd'hui répond seul à l'essentiel.
 
 | Écran | Contenu | Données |
 | --- | --- | --- |
 | Aujourd'hui | Bandeau d'alertes (crues, vigilance météo, pollution) ; tuiles que l'utilisateur ordonne et masque (écran Personnaliser) ; météo ; mon arrêt ; trains à la halte ; circulation ; qualité de l'air ; actualités de la ville | Tous modules, version résumée |
-| Bouger | Pôle Cesson-ViaSilva ; halte ferroviaire ; lignes passant par Cesson ; vélos ; parcs-relais ; carburants ; bornes de recharge | STAR, SNCF, carburants, IRVE |
+| Bouger | Pôle Cesson-ViaSilva ; halte ferroviaire ; lignes passant par Cesson ; travaux ; à vélo ; parcs-relais ; carburants ; bornes de recharge | STAR, SNCF, Rennes Métropole, carburants, IRVE |
 | Sortir | Carré Sévigné ; cinéma Le Sévigné ; Pont des Arts et médiathèque ; golf ; Base Sports Nature ; piscine | Agenda, équipements, Vilaine (sur le golf et la base nautique) |
 | Environnement | Qualité de l'air ; indice pollen ; épisodes de pollution ; Vilaine et vigilance crues ; usage de l'eau ; collecte par secteur ; déchetterie | Atmo, Hub'Eau, Vigicrues, VigiEau, YAML collecte, Rennes Métropole |
 | Pratique | Démarches (identité, signalement, urbanisme, police municipale) ; pharmacies ; urgences ; défibrillateurs ; accessibilité des lieux | Ville, Géo'DAE, acceslibre |
@@ -243,7 +246,7 @@ L'app ne collecte aucune donnée personnelle. Le seul identifiant technique est 
 - **Tableau de santé.** Pour chaque source : dernière récupération réussie, fraîcheur attendue, état. Une alerte part vers le développeur quand une source décroche, en priorité les pages extraites, qui cassent quand leur mise en page change.
 - **Secrets.** Les clés Atmo Data, Météo-France et acceslibre, ainsi que le compte de service FCM, restent côté serveur. Une seule exception, décidée le 16/11/2026 : la clé d'API du portail open data STAR est embarquée dans l'APK. Elle est gratuite, ne donne accès qu'à des données publiques, et les conditions du portail n'en interdisent pas le partage. Sans elle, les téléphones partagent le quota anonyme de tout le portail (150 000 appels par jour, épuisé certains soirs) ; avec elle, ils utilisent le quota du compte (2 millions par jour, soit environ 36 000 utilisateurs). Elle est injectée à la compilation, jamais versionnée, et l'app retente anonymement si elle est refusée ou si son quota est épuisé. Le serveur l'utilise aussi pour la collecte de nuit `lignes_star`. Même clé pour la version web (décision du 17/11/2026), écrite dans `config.js` au déploiement depuis le secret GitHub `STAR_CLE`, jamais versionnée.
 - **RGPD.** Aucun compte, aucun traceur, aucune statistique d'usage tierce. Les favoris (arrêts, secteur de collecte, équipements suivis) restent sur le téléphone.
-- **Licences.** Attribution affichée pour chaque source (ODbL pour STAR et Rennes Métropole, Licence Ouverte pour Hub'Eau, Vigicrues, carburants). Les JSON publiés dérivés de données ODbL sont eux-mêmes diffusés sous ODbL.
+- **Licences.** Attribution affichée pour chaque source (ODbL pour STAR, SNCF et Rennes Métropole, Licence Ouverte pour Hub'Eau, Vigicrues, carburants). Les JSON publiés dérivés de données ODbL sont eux-mêmes diffusés sous ODbL.
 - **Play Store.** Publication sous le compte développeur Yogi Studio. Fiche « Sécurité des données » : aucune donnée collectée ni partagée, en dehors du jeton FCM. Description et écran d'accueil indiquant clairement le statut non officiel.
 - **Mentions.** Écran « À propos » avec l'éditeur, le contact, la promesse « aucun compte, aucune publicité, aucune donnée collectée », le statut non officiel et les liens vers les canaux officiels (ville, Vigicrues, STAR, SNCF).
 
@@ -261,20 +264,36 @@ Le projet avance en 9 étapes, des données les plus sûres vers celles qui dema
 8. **Vie municipale et administration.**
    - *Délibérations du conseil municipal (Mégalis Bretagne).* Données tirées automatiquement des actes que les collectivités télétransmettent par la plateforme Mégalis, mises à jour chaque nuit ; la Ville de Rennes est déjà publiée ainsi. Chaque collectivité décide si elle publie ou non le document de la délibération. Le même organisme publie aussi les budgets et les marchés publics de ses adhérents.
      - *Vérifié le 11/12/2026 :* Cesson publie bien (SIREN 213500515), 120 délibérations en 2026, dernière séance publiée le 20 novembre (n° 2026103 à 2026113). Chaque délibération porte un numéro, une date, un objet, une matière (nomenclature des actes : urbanisme, finances, enseignement…) et l'URL de son PDF (`data.megalis.bretagne.bzh/OpenData/213500515/…`).
-     - *Accès :* API tabulaire de data.gouv.fr, sans clé, un fichier par année (2026 : ressource `5e30e87e-a812-4814-a7e2-52ab1290b988`, filtre `COLL_NOM__contains=CESSON`). Licence ODbL : citer la source dans l'app.
+     - *Accès :* API tabulaire de data.gouv.fr, sans clé, un fichier par année (2026 : ressource `5e30e87e-a812-4814-a7e2-52ab1290b988`, filtre `COLL_SIRET__contains=213500515`). Licence Ouverte 2.0 (`lov2` dans les métadonnées data.gouv.fr ; « ODbL » noté le 11/12 était une erreur) : citer la source dans l'app.
      - *Limites :* objets en majuscules, sans accents et tronqués ; les votes ne sont pas renseignés.
      - *Vie privée :* certains objets nomment des particuliers (cession de parcelle, protocole transactionnel) : masquer ces lignes ou retirer les noms. N'afficher que le titre et le lien vers le PDF.
+     - *Codé le 13/12/2026 (`deliberations.py`, carte Délibérations de l'onglet Pratique) :* les 3 dernières séances, chaque objet remis en casse normale (accents et noms propres par un dictionnaire, sigles gardés) et lien vers le PDF. Les noms de particuliers (après « M. », « Mme », « époux », « consorts »…) sont remplacés par « un particulier » sur le serveur : ils n'arrivent jamais sur les téléphones ; les personnes morales (sociétés, associations) restent nommées. Les matières (sans accents, parfois fautives) ne sont pas affichées. Collecte chaque nuit à 5 h 05.
    - *Annuaire de l'administration (Service-public).* API donnant, pour la mairie, la CAF, la CPAM, le centre des impôts, etc., adresses, téléphones, sites, horaires d'ouverture et coordonnées GPS : une fiche « services publics près de chez moi » toujours à jour, sans saisie à la main.
    - *Annuaire de l'éducation.* Écoles, collèges et lycées publics et privés de Cesson avec leurs coordonnées, et d'autres informations (cantine, sections européennes…).
      - *Vérifié le 11/12/2026 :* jeu `fr-en-annuaire-education` de data.education.gouv.fr (Opendatasoft, API sans clé, mis à jour chaque jour), filtre `code_commune="35051"` : 14 établissements ouverts. Écoles publiques Beausoleil et Bourgchevreuil (maternelle et élémentaire), écoles privées Notre-Dame et Montesso City (hors contrat), collèges Bourgchevreuil, Saint-Louis La Hublais et Léontine Dolivet, lycée Sévigné, lycée Frédéric Ozanam et sa section professionnelle, plus deux écoles de BTS (Alterna, Totem Formation).
      - *Champs utiles :* adresse, téléphone, courriel, site (collèges et lycées), coordonnées GPS, public ou privé (sous contrat ou hors contrat), restauration, internat, ULIS, SEGPA, sections européenne, sport, arts, théâtre, voies générale, technologique et professionnelle, fiche Onisep.
      - *Limites :* l'école des Pierrins (Via Silva, délibération du 7 octobre 2026) n'y figure pas encore ; les deux écoles de BTS n'ont ni téléphone ni courriel. À rapprocher de l'onglet Écoles existant plutôt que d'en faire un nouveau.
-9. **Santé : épidémies de l'hiver.** Source officielle pour la grippe, le Covid-19 et la bronchiolite : Odissé, le portail open data de Santé publique France. On y trouve les passages aux urgences (réseau OSCOUR®) et les actes SOS Médecins, à l'échelle nationale, régionale et souvent départementale.
+9. **Santé : maladies virales de l'hiver** (à l'écran, « maladies virales », jamais « épidémie »). Source officielle pour la grippe, le Covid-19 et la bronchiolite : Odissé, le portail open data de Santé publique France. On y trouve les passages aux urgences (réseau OSCOUR®) et les actes SOS Médecins, à l'échelle nationale, régionale et souvent départementale.
    - *Accès :* portail Opendatasoft, API REST JSON sans clé : `odisse.santepubliquefrance.fr/api/explore/v2.1/catalog/datasets/<id>/records`.
    - *Vérifié le 11/12/2026 :* l'Ille-et-Vilaine (`dep=35`) est à jour à la semaine 2026-S49 dans `grippe-passages-aux-urgences-et-actes-sos-medecins-departement` (taux de passages, d'hospitalisations et d'actes SOS Médecins pour grippe, par classe d'âge). Mêmes jeux par département pour la bronchiolite (`bronchiolite-…-departement`), le Covid-19 (`covid-19-…-departement`) et les infections respiratoires aiguës (`infections-respiratoires-aigues-ira-…-departement`) ; synthèse régionale dans `ma-region-epidemies-hivernales-grippe`.
    - *Limites :* données hebdomadaires et départementales, pas à l'échelle de Cesson ; ce sont des taux pour 100 000 passages ou actes, à traduire en tendance (en hausse, stable, en baisse) plutôt qu'en chiffres bruts.
    - *Graphe du 11/12/2026 (depuis septembre 2024) :* vagues de grippe très nettes (pic à 4 758 le 22/12/2025), bronchiolite des moins d'un an jusqu'à près d'un passage sur trois en décembre 2024, Covid-19 bas avec de petites vagues de rentrée. Hors épidémie, les courbes sautent d'une semaine à l'autre : lisser sur 2 ou 3 semaines avant de parler de tendance, comparer chaque maladie à son propre passé, et n'afficher la carte qu'en période d'épidémie.
-   - *Statut :* gardé dans la feuille de route, pas encore codé.
+   - *Codé le 13/12/2026 (`epidemies.py`, carte « Maladies virales : grippe et Covid-19 » de l'onglet Env. / Santé, renommé) :* grippe et Covid-19 par les passages aux urgences d'Ille-et-Vilaine, tous âges (taux pour 100 000 passages, affiché en pourcentage) ; Covid-19 complété par les eaux usées de Rennes (SUM'eau, `sum-eau-indicateurs`, environ 4 semaines de retard). Tendance : moyenne des 2 dernières semaines contre les 2 précédentes, ±10 %. Niveau faible / modéré / élevé / très élevé : percentiles 50, 75 et 90 des saisons passées (au moins 26 semaines d'historique ; pour le Covid-19, urgences et eaux usées, historique depuis 2023 seulement, sans les vagues de la pandémie). Comparaison avec la même semaine de la saison précédente. Carte toujours visible ; pas de bronchiolite ni de réseau Sentinelles pour l'instant. Licence Ouverte 2.0. Collecte chaque jour à 9 h 10.
+   - *Alertes (Android) :* par maladie, éteintes par défaut, au niveau très élevé (ou élevé, au choix) ; au plus une par maladie et par semaine, et plus rien tant que le niveau n'est pas redescendu sous le seuil. Calculées sur le téléphone avec les alertes air (WorkManager) ; la notification ouvre l'onglet Env. / Santé.
+
+**Food trucks** (15/12/2026, `food_trucks.py`, carte de l'onglet Aujourd'hui, app et web). Passages des camions à Cesson, par l'API partenaires de HelloTrucks, avec son accord (reçu le 14/12/2026).
+
+- **Accès.** `GET https://api-partners.hellotrucks.app/v1/slots/35/cesson-sevigne`, en-tête `X-API-Key`, clé dans `/srv/cesson/secrets/hellotrucks.env`, jamais dans l'app ni dans git. Deux collectes par jour (5 h 20 et 10 h 40), la limite demandée par HelloTrucks. Ce n'est pas une donnée ouverte : HelloTrucks est cité, les liens gardent `utm_source=cesson-app`, un camion est retiré sur demande.
+- **Contenu.** Une semaine type (jour, heures, lieu, coordonnées), sans dates ni absences : la carte dit « horaires habituels », et un avertissement remplace la liste les jours fériés (calculés par le serveur).
+- **Photos.** Réduites et publiées par le Pi (`public/food-trucks/`) : les téléphones ne contactent pas HelloTrucks avant d'ouvrir une fiche.
+- **Position.** Tri au plus proche, calculé sur le téléphone ou dans le navigateur. Elle est relevée sans appui seulement si l'autorisation est déjà donnée (politique de confidentialité, § 4).
+
+**À vélo** (15/12/2026, `velo.py`, carte de l'onglet Se déplacer, app et web). Parkings vélos, stations de gonflage et aménagements cyclables de Rennes Métropole, sous ODbL.
+
+- **Accès.** Jeux `parkings_velos_sur_rennes_metropole`, `stations-reparation-velo` et `amenagement_cyclable` de data.rennesmetropole.fr. Une collecte par semaine (lundi à 3 h 30), trois appels.
+- **Contenu.** Les parkings de la commune (122 au 15/12/2026 : arceaux, abris, box, parking sécurisé). Les stations de gonflage en service jusqu'à 3 km du centre, car les plus proches de l'ouest de la commune sont à Rennes ; le jeu ne les nomme pas, leur lieu est noté dans le collecteur. Les pistes en trois sortes : séparées, partagées avec les piétons (voies vertes et trottoirs mixtes), sur la chaussée.
+- **Affichage.** Du plus proche au plus loin si la position est connue (calcul sur le téléphone ou dans le navigateur), sinon les parkings abrités ou sécurisés d'abord. Sur Android, trois filtres de la carte de Cesson, masqués à l'ouverture, et un choix « À vélo » dans le guide ; la carte reste absente de l'accueil tant qu'on ne l'a pas choisie.
+- **Écarté.** Les vélos STAR en libre-service (aucune station à Cesson, la plus proche est Beaulieu Chimie, à 2,3 km), les boucles de balade et le calcul d'itinéraire.
 
 **Version web** (17/11/2026) : https://guillaumechr.github.io/cesson-quotidien/ (dossier `web/`, GitHub Pages, déployée à chaque envoi). Pour l'iPhone et les ordinateurs : mêmes JSON (le Pi les sert avec `Access-Control-Allow-Origin: *`), prochains passages demandés à STAR depuis le navigateur. HTML, CSS et JavaScript sans framework ni compilation, installable (PWA) et lisible hors connexion. Sans rappels, alertes ni widget : ils supposeraient un serveur de notifications.
 

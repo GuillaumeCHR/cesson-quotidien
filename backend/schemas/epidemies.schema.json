@@ -1,0 +1,267 @@
+{
+  "$defs": {
+    "DonneesEpidemies": {
+      "additionalProperties": false,
+      "properties": {
+        "indicateurs": {
+          "items": {
+            "$ref": "#/$defs/Indicateur"
+          },
+          "title": "Indicateurs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "indicateurs"
+      ],
+      "title": "DonneesEpidemies",
+      "type": "object"
+    },
+    "Etat": {
+      "enum": [
+        "ok",
+        "perime",
+        "erreur"
+      ],
+      "title": "Etat",
+      "type": "string"
+    },
+    "Indicateur": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "maladie": {
+          "title": "Maladie",
+          "type": "string"
+        },
+        "titre": {
+          "title": "Titre",
+          "type": "string"
+        },
+        "explication": {
+          "title": "Explication",
+          "type": "string"
+        },
+        "zone": {
+          "title": "Zone",
+          "type": "string"
+        },
+        "unite": {
+          "title": "Unite",
+          "type": "string"
+        },
+        "pour_cent_mille": {
+          "title": "Pour Cent Mille",
+          "type": "boolean"
+        },
+        "url_source": {
+          "title": "Url Source",
+          "type": "string"
+        },
+        "semaine": {
+          "title": "Semaine",
+          "type": "string"
+        },
+        "debut_semaine": {
+          "format": "date",
+          "title": "Debut Semaine",
+          "type": "string"
+        },
+        "valeur": {
+          "title": "Valeur",
+          "type": "number"
+        },
+        "tendance": {
+          "$ref": "#/$defs/Tendance"
+        },
+        "variation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Variation"
+        },
+        "niveau": {
+          "$ref": "#/$defs/Niveau"
+        },
+        "seuils": {
+          "default": [],
+          "items": {
+            "type": "number"
+          },
+          "title": "Seuils",
+          "type": "array"
+        },
+        "meme_semaine_saison_precedente": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Meme Semaine Saison Precedente"
+        },
+        "saison": {
+          "items": {
+            "$ref": "#/$defs/Point"
+          },
+          "title": "Saison",
+          "type": "array"
+        },
+        "notifiable": {
+          "title": "Notifiable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "maladie",
+        "titre",
+        "explication",
+        "zone",
+        "unite",
+        "pour_cent_mille",
+        "url_source",
+        "semaine",
+        "debut_semaine",
+        "valeur",
+        "tendance",
+        "niveau",
+        "saison",
+        "notifiable"
+      ],
+      "title": "Indicateur",
+      "type": "object"
+    },
+    "Meta": {
+      "additionalProperties": false,
+      "description": "Accompagne chaque fichier publié : source, licence et fraîcheur.",
+      "properties": {
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "url_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url Source"
+        },
+        "recupere_le": {
+          "format": "date-time",
+          "title": "Recupere Le",
+          "type": "string"
+        },
+        "valide_jusqu_a": {
+          "format": "date-time",
+          "title": "Valide Jusqu A",
+          "type": "string"
+        },
+        "etat": {
+          "$ref": "#/$defs/Etat",
+          "default": "ok"
+        }
+      },
+      "required": [
+        "source",
+        "licence",
+        "recupere_le",
+        "valide_jusqu_a"
+      ],
+      "title": "Meta",
+      "type": "object"
+    },
+    "Niveau": {
+      "enum": [
+        "faible",
+        "modere",
+        "eleve",
+        "tres_eleve",
+        "inconnu"
+      ],
+      "title": "Niveau",
+      "type": "string"
+    },
+    "Point": {
+      "additionalProperties": false,
+      "properties": {
+        "semaine": {
+          "title": "Semaine",
+          "type": "string"
+        },
+        "debut": {
+          "format": "date",
+          "title": "Debut",
+          "type": "string"
+        },
+        "valeur": {
+          "title": "Valeur",
+          "type": "number"
+        }
+      },
+      "required": [
+        "semaine",
+        "debut",
+        "valeur"
+      ],
+      "title": "Point",
+      "type": "object"
+    },
+    "Tendance": {
+      "enum": [
+        "hausse",
+        "stable",
+        "baisse",
+        "inconnue"
+      ],
+      "title": "Tendance",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "module": {
+      "title": "Module",
+      "type": "string"
+    },
+    "version_schema": {
+      "default": 1,
+      "title": "Version Schema",
+      "type": "integer"
+    },
+    "meta": {
+      "$ref": "#/$defs/Meta"
+    },
+    "donnees": {
+      "$ref": "#/$defs/DonneesEpidemies"
+    }
+  },
+  "required": [
+    "module",
+    "meta",
+    "donnees"
+  ],
+  "title": "FichierModule[DonneesEpidemies]",
+  "type": "object"
+}

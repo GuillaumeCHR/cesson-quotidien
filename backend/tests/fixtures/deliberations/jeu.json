@@ -1,0 +1,57 @@
+{
+ "id": "60645c94e2bfd21cdc16c0be",
+ "title": "Délibérations des organismes adhérents de Mégalis Bretagne",
+ "page": "https://www.data.gouv.fr/datasets/deliberations-des-organismes-adherents-de-megalis-bretagne",
+ "license": "lov2",
+ "resources": [
+  {
+   "id": "5e30e87e-a812-4814-a7e2-52ab1290b988",
+   "title": "deliberation-2026.csv",
+   "format": "csv",
+   "url": "https://static.data.gouv.fr/resources/deliberations-des-organismes-adherents-de-megalis-bretagne/5e30e87e-a812-4814-a7e2-52ab1290b988/20261213-001504/deliberation-2026.csv",
+   "last_modified": "2026-12-13T00:15:06.993000+00:00"
+  },
+  {
+   "id": "ff4b045c-d7d5-45be-81db-4c77e39d0fef",
+   "title": "Description officielle du SCDL délibérations",
+   "format": "doc",
+   "url": "https://schema.data.gouv.fr/scdl/deliberations/2.1.5/documentation.html",
+   "last_modified": "2026-12-13T03:06:45+00:00"
+  },
+  {
+   "id": "6ecf0df9-3d4f-456a-80cc-1ab998fc97fb",
+   "title": "deliberation-2025.csv",
+   "format": "csv",
+   "url": "https://static.data.gouv.fr/resources/deliberations-des-organismes-adherents-de-megalis-bretagne/6ecf0df9-3d4f-456a-80cc-1ab998fc97fb/20261205-001410/deliberation-2025.csv",
+   "last_modified": "2026-12-05T00:14:34.551000+00:00"
+  },
+  {
+   "id": "fe235414-4d9a-484d-99e7-e673e93be933",
+   "title": "deliberation-2024.csv",
+   "format": "csv",
+   "url": "https://static.data.gouv.fr/resources/deliberations-des-organismes-adherents-de-megalis-bretagne/fe235414-4d9a-484d-99e7-e673e93be933/20261204-001442/deliberation-2024.csv",
+   "last_modified": "2026-12-04T00:15:05.593000+00:00"
+  },
+  {
+   "id": "7b1b1516-c8d0-425a-913d-ebe3b4842ee2",
+   "title": "deliberation-2023.csv",
+   "format": "csv",
+   "url": "https://static.data.gouv.fr/resources/deliberations-des-organismes-adherents-de-megalis-bretagne/20261203-011420/deliberation-2023.csv",
+   "last_modified": "2026-12-03T01:14:42.237000+00:00"
+  },
+  {
+   "id": "8a564bff-a7cb-4a8b-8361-b8de8a467e54",
+   "title": "deliberation-2022.csv",
+   "format": "csv",
+   "url": "https://static.data.gouv.fr/resources/deliberations-des-organismes-adherents-de-megalis-bretagne/20261202-011419/deliberation-2022.csv",
+   "last_modified": "2026-12-02T01:14:23.652000+00:00"
+  },
+  {
+   "id": "e60c6e93-3bf5-446d-b2b7-3ec32f05148d",
+   "title": "deliberation-2021.csv",
+   "format": "csv",
+   "url": "https://static.data.gouv.fr/resources/deliberations-des-organismes-adherents-de-megalis-bretagne/20261201-011108/deliberation-2021.csv",
+   "last_modified": "2026-12-01T01:11:27.788000+00:00"
+  }
+ ]
+}

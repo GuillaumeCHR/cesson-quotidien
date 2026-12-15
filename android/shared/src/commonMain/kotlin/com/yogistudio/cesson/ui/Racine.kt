@@ -19,9 +19,10 @@ import com.yogistudio.cesson.core.signalement.Signaleur
 import com.yogistudio.cesson.core.ui.CessonTheme
 import com.yogistudio.cesson.ui.intro.IntroCesson
 
-/** Racine de l'interface : thème choisi, intro au démarrage puis l'app. [signaleur] ouvre la messagerie. */
+/** Racine de l'interface : thème choisi, intro au démarrage puis l'app. [signaleur] ouvre la messagerie ;
+ * [ongletDemande] est l'onglet voulu par une notification touchée. */
 @Composable
-fun RacineCesson(app: ServicesCesson, signaleur: Signaleur) {
+fun RacineCesson(app: ServicesCesson, signaleur: Signaleur, ongletDemande: String? = null, onOngletOuvert: () -> Unit = {}) {
     val affichage by app.preferences.affichage.collectAsStateWithLifecycle(AFFICHAGE_TELEPHONE)
     val sombre = when (affichage) {
         AFFICHAGE_CLAIR -> false
@@ -38,7 +39,7 @@ fun RacineCesson(app: ServicesCesson, signaleur: Signaleur) {
             // Ouverte sans intro, l'app ne la joue pas en cours de route si on la réactive dans les Réglages.
             LaunchedEffect(intro) { if (intro == false) introVue = true }
             when {
-                introVue || intro == false -> AppCesson(app)
+                introVue || intro == false -> AppCesson(app, ongletDemande, onOngletOuvert)
                 intro == true -> IntroCesson(onFinished = { introVue = true })
             }
         }

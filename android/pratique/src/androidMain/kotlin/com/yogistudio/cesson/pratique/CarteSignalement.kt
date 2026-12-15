@@ -51,6 +51,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.modele.Coord
 import com.yogistudio.cesson.core.ui.CarteDonnee
+import com.yogistudio.cesson.core.ui.LocalPleinEcran
+import com.yogistudio.cesson.core.ui.LocalToutVoir
 import com.yogistudio.cesson.core.ui.LocalCompact
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -168,9 +170,10 @@ actual fun CarteSignalement(
         }
     }
 
-    // Compact : le formulaire se replie avec « Étendre », plus court que les autres cartes longues (la photo seulement).
-    CarteDonnee("Signaler un problème", Icons.Rounded.ReportProblem, modifier, repliable = compact,
-        hauteurRepliee = HAUTEUR_REPLIEE_SIGNALEMENT) {
+    // La carte présente le service ; le formulaire s'ouvre en écran plein (« Faire un signalement »), où il garde
+    // tout ce qui a été saisi (l'état est tenu ici, hors de la carte).
+    val uriCarte = LocalUriHandler.current
+    CarteDonnee("Signaler un problème", Icons.Rounded.ReportProblem, modifier) {
         val envoye = resultat as? ResultatEnvoi.Envoye
         if (envoye != null) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -186,8 +189,27 @@ actual fun CarteSignalement(
             }
             return@CarteDonnee
         }
+        if (!LocalPleinEcran.current) {
+            val brouillon = photo != null || description.isNotBlank() || lieu.isNotBlank()
+            val toutVoir = LocalToutVoir.current
+            Column(verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)) {
+                Text(if (compact) "Un problème dans la ville ? La ville le reçoit directement." else
+                    "Un jeu cassé, une branche tombée, un trottoir sale, une plaque de rue abîmée : décrivez-le, " +
+                        "photo à l'appui, la ville reçoit votre signalement directement.",
+                    style = MaterialTheme.typography.bodyMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                    Button(onClick = { toutVoir?.invoke() }) {
+                        IconeTexte(Icons.Rounded.ReportProblem, if (brouillon) "Reprendre mon signalement" else "Faire un signalement")
+                    }
+                    if (!compact) TextButton(onClick = { runCatching { uriCarte.openUri(URL_SIGNALEMENT_METROPOLE) } }) {
+                        Text("Voirie, éclairage : la Métropole")
+                    }
+                }
+            }
+            return@CarteDonnee
+        }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (!compact) Text("Un jeu cassé, une branche tombée, un trottoir sale, une plaque de rue abîmée : " +
+            Text("Un jeu cassé, une branche tombée, un trottoir sale, une plaque de rue abîmée : " +
                 "décrivez-le ici, la ville reçoit votre signalement directement.",
                 style = MaterialTheme.typography.bodyMedium)
 
@@ -246,7 +268,7 @@ actual fun CarteSignalement(
                     TextButton(onClick = { modifierCoordonnees = true }) { Text("Modifier") }
                 }
             } else {
-                if (!compact) Text("La ville les demande pour vous répondre.", style = MaterialTheme.typography.bodySmall,
+                Text("La ville les demande pour vous répondre.", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(prenom, { prenom = it }, Modifier.weight(1f), singleLine = true,
@@ -297,7 +319,7 @@ actual fun CarteSignalement(
                 }
                 else -> {}
             }
-            if (!compact) Text("Rien ne passe par nous : l'app envoie directement au site de la ville.",
+            Text("Rien ne passe par nous : l'app envoie directement au site de la ville.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

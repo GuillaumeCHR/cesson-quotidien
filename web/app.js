@@ -139,7 +139,35 @@ function carte(titre, contenu, fichier = null, { classe = "", source = null } = 
   } else if (source) {
     pied.push(el("p", { classe: "fraicheur" }, source));
   }
-  return el("section", { classe: `carte ${classe}`, "aria-label": titre }, el("h2", {}, titre), contenu, pied);
+  // Pages du menu (larges, sans fichier de données) et bandeaux : jamais repliés.
+  if (classe.includes("bandeau") || (classe.includes("large") && !fichier)) return el("section", { classe: `carte ${classe}`, "aria-label": titre }, el("h2", {}, titre), contenu, pied);
+  // Comme dans l'app : une carte ne dépasse pas HAUTEUR_CARTE ; au-delà, un fondu et « Tout voir » ouvre la carte
+  // entière en plein écran. Réévalué quand le contenu change (un <details> ouvert, des données arrivées).
+  const corps = el("div", { classe: "corps" }, contenu);
+  const bouton = el("button", { type: "button", classe: "tout-voir", hidden: true, onclick: () => pleinEcran(titre, corps, pied) }, "Tout voir →");
+  if ("ResizeObserver" in window) new ResizeObserver(() => {
+    if (corps.closest("dialog")) return;
+    const deborde = corps.scrollHeight > HAUTEUR_CARTE + 48;  // pas pour quelques lignes
+    corps.classList.toggle("repliee", deborde);
+    bouton.hidden = !deborde;
+  }).observe(corps);
+  return el("section", { classe: `carte ${classe}`, "aria-label": titre }, el("h2", {}, titre), corps, bouton, pied);
+}
+
+/** Hauteur maximale du contenu d'une carte (px CSS) : avec le titre et la ligne de fraîcheur, environ 560. */
+const HAUTEUR_CARTE = 440;
+
+/** La carte entière en plein écran (élément <dialog>) : son contenu y est déplacé, puis rendu à la carte à la fermeture. */
+function pleinEcran(titre, corps, pied) {
+  const enfants = [...corps.childNodes];
+  const fermer = el("button", { type: "button", classe: "bouton-icone", "aria-label": "Retour", onclick: () => d.close() }, "←");
+  const d = el("dialog", { classe: "plein-ecran", "aria-label": titre },
+    el("header", {}, fermer, el("h2", {}, titre)),
+    el("div", { classe: "plein-ecran-corps" }, ...enfants, ...pied.map((n) => n.cloneNode(true))));
+  d.addEventListener("close", () => { corps.replaceChildren(...enfants); d.remove(); });
+  document.body.append(d);
+  d.showModal();
+  fermer.focus();
 }
 const absent = (titre, texte = "Données pas encore reçues.") => carte(titre, el("p", { classe: "vide" }, texte));
 
@@ -642,6 +670,10 @@ const statutTrain = (x) => x.statut === "supprime" ? pastille("Supprimé", "ferm
  * départements voisins ou Paris), avec seulement les trains qui vont ensuite à Rennes ou à Cesson (comme l'app).
  * [complet] : 3 trains par sens et 4 au retour ; sinon 2.
  */
+// Les trains des 24 heures à venir (comme l'app) : le soir, ceux du lendemain matin, marqués « demain ».
+const dans24h = (x) => new Date(x.heure_theorique) - Date.now() < 24 * 3600e3;
+const heureTrain = (d) => (jourCesson(d) === isoJour(1) ? "demain " : "") + heure(d);
+
 async function carteTrains(complet = true) {
   const [f, r] = await Promise.all([module("trains"), module("trains_retour")]);
   if (!f) return absent("Mon trajet en train");
@@ -649,27 +681,29 @@ async function carteTrains(complet = true) {
   const n = complet ? 3 : 2;
   const corps = el("div");
   const aller = () => {
-    const futurs = d.departs.filter((x) => jourCesson(x.heure_theorique) === isoJour() && trainVisible(x))
+    const futurs = d.departs.filter((x) => dans24h(x) && trainVisible(x))
       .sort((a, b) => new Date(a.heure_theorique) - new Date(b.heure_theorique));
-    return d.directions.map((dir) => {
+    // Message du serveur (nouvelle grille SNCF, travaux…), affiché tel quel comme dans l'app.
+    return [complet && d.annonce && el("p", { classe: "petit" }, d.annonce), ...d.directions.map((dir) => {
       const liste = prochainsEtPasses(futurs.filter((x) => x.direction === dir.id), n);
-      return el("div", {}, el("h3", {}, dir.libelle), liste.length === 0 ? el("p", { classe: "vide" }, "Plus de train aujourd'hui.") :
+      return el("div", {}, el("h3", {}, dir.libelle), liste.length === 0 ? el("p", { classe: "vide" }, "Aucun train dans les 24 prochaines heures.") :
         el("ul", { classe: "liste" }, liste.map((x) => el("li", { classe: "ligne" },
-          el("span", { classe: "chiffre" }, heure(x.heure_reelle || x.heure_theorique)),
+          el("span", { classe: "chiffre" }, heureTrain(x.heure_reelle || x.heure_theorique)),
           el("span", { classe: "etire" }, `${x.ligne} · ${x.destination}`), statutTrain(x)))));
-    });
+    })];
   };
   const retour = (gare) => {
-    const trains = prochainsEtPasses(r.donnees.departs.filter((x) => x.arret === gare
-      && jourCesson(x.heure_theorique) === isoJour() && trainVisible(x))
+    const trains = prochainsEtPasses(r.donnees.departs.filter((x) => x.arret === gare && dans24h(x) && trainVisible(x))
       .sort((a, b) => new Date(a.heure_theorique) - new Date(b.heure_theorique)), complet ? 4 : 2);
     return [el("h3", {}, "Trains vers Rennes ou Cesson uniquement"),
       !r.donnees.temps_reel_disponible && el("p", { classe: "doux petit" }, "Temps réel SNCF indisponible : horaires prévus."),
-      trains.length === 0 ? el("p", { classe: "vide" }, "Plus de train vers Rennes ou Cesson aujourd'hui.") :
+      trains.length === 0 ? el("p", { classe: "vide" }, "Aucun train vers Rennes ou Cesson dans les 24 prochaines heures.") :
         el("ul", { classe: "liste" }, trains.map((x) => el("li", { classe: "ligne" },
-          el("span", { classe: "chiffre" }, heure(x.statut === "retard" && x.heure_reelle ? x.heure_reelle : x.heure_theorique)),
-          el("span", { classe: "etire" }, `${x.ligne} · n° ${x.numero}`, el("br"),
-            el("span", { classe: "doux petit" }, `arrivée à ${x.arrivee} à ${heure(x.heure_arrivee)}`)),
+          el("span", { classe: "chiffre" }, heureTrain(x.statut === "retard" && x.heure_reelle ? x.heure_reelle : x.heure_theorique)),
+          // La gare où l'on descend, pas le terminus : un TGV Saint-Malo → Paris s'arrête à Rennes.
+          el("span", { classe: "etire" }, `→ ${x.arrivee}`, el("br"),
+            el("span", { classe: "doux petit" }, [x.statut !== "supprime" && `arrivée à ${heureTrain(x.heure_arrivee)}`,
+              `${x.ligne} n° ${x.numero}`, x.destination !== x.arrivee && `direction ${x.destination}`].filter(Boolean).join(" · "))),
           statutTrain(x))))];
   };
   const rendre = () => {
@@ -1121,6 +1155,71 @@ function texteInscription(i) {
   return base;
 }
 
+// --- Maladies virales (Santé publique France, Odissé) -------------------------------------------
+// Synthèse calculée par le serveur (tendance lissée sur deux semaines, niveau par percentiles de l'historique).
+// À l'écran : « maladies virales » et « circulation », jamais « épidémie » ni « viralité ».
+const NIVEAUX_MALADIES = { faible: ["faible", "ouvert"], modere: ["modéré", "info"], eleve: ["élevé", "jaune"], tres_eleve: ["très élevé", "ferme"] };
+const TENDANCES_MALADIES = { hausse: ["en hausse", "↑"], baisse: ["en baisse", "↓"], stable: ["stable", "→"], inconnue: ["tendance inconnue", ""] };
+const valeurMaladie = (v, pourCentMille) => pourCentMille
+  ? `${(v / 1000).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
+  : Math.round(v).toLocaleString("fr-FR");
+const semaineDu = (iso) => `semaine du ${jourCalendaire(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" })}`;
+const pastilleNiveau = (n) => NIVEAUX_MALADIES[n] ? pastille(`Niveau ${NIVEAUX_MALADIES[n][0]}`, NIVEAUX_MALADIES[n][1]) : null;
+
+async function carteMaladiesVirales() {
+  const titre = "Maladies virales : grippe et Covid-19";
+  const f = await module("epidemies");
+  if (!f) return absent(titre, "Données de Santé publique France pas encore reçues.");
+  const urgences = f.donnees.indicateurs.filter((i) => i.notifiable);
+  const eaux = f.donnees.indicateurs.find((i) => !i.notifiable);
+  const tendance = (i) => `${TENDANCES_MALADIES[i.tendance][0]} ${TENDANCES_MALADIES[i.tendance][1]}`.trim();
+  const detail = (i, complement = false) => {
+    const quatre = i.saison.slice(-4);
+    return el("div", {},
+      el("div", { classe: "ligne" }, el(complement ? "h4" : "h3", { classe: "etire" },
+        complement ? `${i.maladie} dans les eaux usées de ${i.zone}` : i.maladie), pastilleNiveau(i.niveau)),
+      el("p", {}, `${i.pour_cent_mille ? `${valeurMaladie(i.valeur, true)} des passages aux urgences (${i.zone})` : `Indicateur ${valeurMaladie(i.valeur, false)} (sans unité)`}, ${semaineDu(i.debut_semaine)}.`),
+      quatre.length >= 2 && el("p", {}, `Sur ${quatre.length} semaines : de ${valeurMaladie(quatre[0].valeur, i.pour_cent_mille)} à ${valeurMaladie(quatre[quatre.length - 1].valeur, i.pour_cent_mille)}, ${tendance(i)}.`),
+      i.meme_semaine_saison_precedente != null && el("p", { classe: "doux" }, `Même semaine l'an dernier : ${valeurMaladie(i.meme_semaine_saison_precedente, i.pour_cent_mille)}.`),
+      el("table", { classe: "tableau" }, el("tbody", {}, i.saison.slice(-6).map((p) =>
+        el("tr", {}, el("td", {}, semaineDu(p.debut)), el("td", {}, valeurMaladie(p.valeur, i.pour_cent_mille)))))),
+      el("p", { classe: "doux" }, i.explication),
+      el("p", {}, lien(i.url_source, "Données sur Odissé (Santé publique France)")));
+  };
+  return carte(titre, el("div", {},
+    urgences.map((i) => el("div", { classe: "ligne" },
+      el("p", { classe: "etire" }, el("strong", {}, `${i.maladie} : ${tendance(i)}`), el("br"),
+        el("span", { classe: "doux" }, `${valeurMaladie(i.valeur, true)} des passages aux urgences (${i.zone}, ${i.semaine.split("-")[1]})`)),
+      pastilleNiveau(i.niveau))),
+    el("details", {}, el("summary", {}, "Voir le détail"),
+      urgences.map((i) => [detail(i), i.id === "covid" && eaux ? detail(eaux, true) : null]),
+      el("p", { classe: "doux" }, "Information à titre indicatif. Pour toute question de santé, consultez un professionnel.")),
+    urgences[0] && el("p", { classe: "doux" }, `Source : Santé publique France (Odissé), données de la ${semaineDu(urgences[0].debut_semaine)}.`)), f);
+}
+
+// --- Délibérations du conseil municipal (Mégalis Bretagne, via data.gouv.fr) -------------------------
+// Objets déjà en casse normale, noms de particuliers déjà masqués par le serveur.
+async function carteDeliberations() {
+  const titre = "Délibérations du conseil municipal";
+  const f = await module("deliberations");
+  if (!f) return absent(titre, "Délibérations pas encore reçues.");
+  const d = f.donnees;
+  const derniere = d.seances[0];
+  const date = (iso) => jourCalendaire(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const pluriel = (n) => `${n} délibération${n > 1 ? "s" : ""}`;
+  if (!derniere) return carte(titre, el("p", { classe: "vide" }, "Pas de délibération publiée pour l'instant."), f);
+  const recents = [...derniere.deliberations].sort((a, b) => b.numero.localeCompare(a.numero)).slice(0, 3);
+  return carte(titre, el("div", {},
+    el("p", {}, el("strong", {}, `Dernier conseil : ${date(derniere.date)} – ${pluriel(derniere.deliberations.length)}`)),
+    el("ul", { classe: "liste" }, recents.map((x) => el("li", { classe: "une-ligne" }, x.objet))),
+    el("details", {}, el("summary", {}, "Voir la liste"),
+      d.seances.map((s) => [el("h3", {}, `Conseil du ${date(s.date)} · ${pluriel(s.deliberations.length)}`),
+        // Les matières de Mégalis sont sans accents et parfois fautives : on ne les montre pas.
+        el("ul", { classe: "liste" }, s.deliberations.map((x) => el("li", {}, x.url_pdf ? lien(x.url_pdf, x.objet) : x.objet)))])),
+    el("div", { classe: "pastilles" }, lien(d.url_jeu, "Voir les délibérations", "bouton")),
+    el("p", { classe: "doux" }, "Source : Mégalis Bretagne, via data.gouv.fr · Licence Ouverte 2.0")), f);
+}
+
 async function carteElections() {
   const f = await module("elections");
   if (!f) return absent("Élections", "Calendrier des élections pas encore reçu.");
@@ -1262,12 +1361,27 @@ async function carteTravaux() {
       el("div", { classe: "petit" }, [c.mesures.join(" · "), periodeChantier(c)].filter(Boolean).join(", ")),
       (c.nature || c.nuit) && el("div", { classe: "doux petit" }, [c.nature, c.nuit && "De nuit"].filter(Boolean).join(" · ")));
   };
-  return carte("Travaux et rues fermées", el("div", {},
-    el("p", {}, resume),
-    enCours.length > 0 && [el("h3", {}, "En ce moment"), el("ul", { classe: "liste" }, enCours.map(ligne))],
-    aVenir.length > 0 && [el("h3", {}, "À venir"), el("ul", { classe: "liste" }, aVenir.map(ligne))],
-    lien("https://travaux.rennesmetropole.fr/", "Plan des travaux de la Métropole", "bouton"),
-  ), f);
+  // Carte courte, comme la vue détaillée de l'app : 3 chantiers gênants de la semaine, « Secteur à éviter » d'abord.
+  const choisis = [...enCours, ...aVenir.filter((c) => c.debut <= isoJour(7))].filter((c) => c.fermeture || rang(c.gene) >= 1)
+    .sort((a, b) => (b.gene === "a_eviter") - (a.gene === "a_eviter")).slice(0, 3);
+  const titre = "Travaux et rues fermées", contenu = el("div", {});
+  const afficher = (tout) => {
+    const a = tout ? enCours : enCours.filter((c) => choisis.includes(c)), b = tout ? aVenir : aVenir.filter((c) => choisis.includes(c));
+    contenu.replaceChildren(...[el("p", {}, resume),
+      a.length > 0 && tout && el("h3", {}, "En ce moment"), a.length > 0 && el("ul", { classe: "liste" }, a.map(ligne)),
+      b.length > 0 && el("h3", {}, tout ? "À venir" : "Dans les prochains jours"), b.length > 0 && el("ul", { classe: "liste" }, b.map(ligne)),
+      !tout && a.length + b.length < actuels.length &&
+        el("button", { type: "button", classe: "tout-voir", onclick: ouvrir }, `Tous les chantiers (${actuels.length}) →`),
+      tout && lien("https://travaux.rennesmetropole.fr/", "Plan des travaux de la Métropole", "bouton")].filter(Boolean));
+  };
+  function ouvrir() {
+    const corps = contenu.closest(".corps");
+    afficher(true);
+    pleinEcran(titre, corps, [...corps.parentElement.querySelectorAll(":scope > .fraicheur")]);
+    document.querySelector("dialog.plein-ecran").addEventListener("close", () => afficher(false));
+  }
+  afficher(false);
+  return carte(titre, contenu, f);
 }
 
 /**
@@ -1562,17 +1676,199 @@ function distance(a, b) {
   return Math.hypot((b.lon - a.lon) * 111320 * Math.cos(a.lat * Math.PI / 180), (b.lat - a.lat) * 110540);
 }
 
+const formaterDistance = (m) => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} km`;
+
+// --- Food trucks (HelloTrucks) : comme FoodTrucks.kt et CarteFoodTrucks.kt (android/pratique) ----------------------
+
+/** « 11:30 » → « 11h30 », « 14:00 » → « 14h ». */
+const heureCourte = (h) => `${+h.slice(0, 2)}h${h.slice(3) === "00" ? "" : h.slice(3)}`;
+/**
+ * Journées avec des food trucks, sur une semaine : le serveur donne une semaine type, sans dates. Aujourd'hui, sans les
+ * services terminés ; absent s'ils le sont tous. Fin avant début : le service se termine après minuit.
+ */
+function journeesFoodTrucks(d, auj, maintenant) {
+  const camions = new Map(d.camions.map((c) => [c.id, c]));
+  const feries = new Map((d.jours_feries || []).map((f) => [f.jour, f.nom]));
+  return [0, 1, 2, 3, 4, 5, 6].map((n) => {
+    const jour = decaler(auj, n), numero = (joursemaine(jour) + 6) % 7 + 1;
+    const services = d.passages.filter((p) => p.jour === numero && camions.has(p.camion) && (n > 0 || p.fin <= p.debut || p.fin > maintenant))
+      .map((p) => ({ ...p, camion: camions.get(p.camion), enService: n === 0 && p.debut <= maintenant }));
+    return { jour, services, ferie: feries.get(jour) };
+  }).filter((j) => j.services.length);
+}
+/** Du plus proche au plus loin si la position est connue, sinon par heure de début. Le marché tient sur une ligne. */
+function lignesFoodTrucks(services, position) {
+  const marche = services.filter((s) => s.marche).sort((a, b) => a.camion.nom.localeCompare(b.camion.nom, "fr"));
+  const lignes = [...services.filter((s) => !s.marche).map((s) => [s]), ...(marche.length ? [marche] : [])].map((g) => {
+    const distances = position ? g.filter((s) => s.lieu.coord).map((s) => distance(position, s.lieu.coord)) : [];
+    return { services: g, marche: g[0].marche, lieu: g[0].lieu, enService: g.some((s) => s.enService),
+      debut: g.map((s) => s.debut).sort()[0], fin: g.map((s) => s.fin).sort().at(-1), m: distances.length ? Math.min(...distances) : null };
+  });
+  return lignes.sort((a, b) => (position ? (a.m ?? 1e9) - (b.m ?? 1e9) : 0) || a.debut.localeCompare(b.debut) || a.fin.localeCompare(b.fin)
+    || a.services[0].camion.nom.localeCompare(b.services[0].camion.nom, "fr"));
+}
+/** Comme texteRienAujourdhui (FoodTrucks.kt) : la carte s'ouvre sur un autre jour, on le dit. */
+function texteRienAujourdhui(d, prochaine, auj) {
+  if (prochaine.jour === auj) return null;
+  const passes = d.passages.some((p) => p.jour === (joursemaine(auj) + 6) % 7 + 1) && !(d.jours_feries || []).some((f) => f.jour === auj);
+  const debut = `${passes ? "Plus" : "Pas"} de food truck aujourd'hui.`;
+  if (prochaine.ferie) return debut;
+  return `${debut} Prochain passage : ${prochaine.jour === decaler(auj, 1) ? "demain, " : ""}${FMT_JOUR.format(jourCalendaire(prochaine.jour))}.`;
+}
+const NB_FOOD_TRUCKS = 2;
+
+async function carteFoodTrucks() {
+  const titre = "Food trucks";
+  const f = await module("food_trucks");
+  if (!f) return absent(titre, "Passages pas encore reçus.");
+  const auj = isoJour();
+  const maintenant = fmt({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+  const journees = journeesFoodTrucks(f.donnees, auj, maintenant);
+  if (!journees.length) return carte(titre, el("p", { classe: "vide" }, "Aucun passage annoncé cette semaine."), f);
+  let position = null, tout = false, choisi = journees[0].jour, recherche = "";
+  const resultats = el("div");
+  const horaires = (x) => pastille(x.enService ? `jusqu'à ${heureCourte(x.fin)}` : `${heureCourte(x.debut)} – ${heureCourte(x.fin)}`, x.enService ? "ouvert" : "neutre");
+  const photo = (c) => c.vignette && /^food-trucks\/[a-z0-9-]+\.jpg$/.test(c.vignette)
+    ? el("img", { classe: "vignette camion", src: DONNEES + c.vignette, alt: "", loading: "lazy", width: 84, height: 56 })
+    : el("span", { classe: "vignette camion sans-photo", "aria-hidden": "true" }, "🍔");
+  const plan = (lieu) => lieu.coord && lien(`https://www.openstreetmap.org/?mlat=${lieu.coord.lat}&mlon=${lieu.coord.lon}#map=18/${lieu.coord.lat}/${lieu.coord.lon}`, "Voir sur la carte");
+  const ligneCamion = (c, x, details) => el("div", { classe: "ligne film" }, photo(c), el("div", { classe: "etire" }, details));
+  const ligne = (l) => {
+    const c = l.services[0].camion;
+    const tete = el("div", { classe: "ligne" }, el("strong", { classe: "etire" }, l.marche ? `Marché : ${l.services.length} food trucks` : c.nom),
+      l.m != null && el("span", { classe: "chiffre" }, formaterDistance(l.m)));
+    if (l.marche) return el("li", {}, tete, horaires(l), " ", el("span", { classe: "doux petit" }, l.lieu.nom),
+      tout && el("ul", { classe: "liste" }, l.services.map((s) => el("li", {}, ligneCamion(s.camion, s, [lien(s.camion.lien, s.camion.nom),
+        el("div", {}, horaires(s), " ", el("span", { classe: "doux petit" }, s.camion.cuisines.join(", ")))])))));
+    return el("li", {}, ligneCamion(c, l, [tete,
+      el("div", { classe: tout ? null : "une-ligne" }, horaires(l), " ", el("span", { classe: "petit" }, c.cuisines.join(", "))),
+      el("div", { classe: `doux petit${tout ? "" : " une-ligne"}` }, l.lieu.nom),
+      tout && l.lieu.adresse && l.lieu.adresse !== l.lieu.nom && el("div", { classe: "doux petit" }, l.lieu.adresse),
+      el("div", { classe: "petit liens" }, plan(l.lieu), lien(c.lien, "Fiche HelloTrucks"))]));
+  };
+  /** Toute la journée en plein écran ; la carte reprend sa forme courte au retour. */
+  const ouvrir = (ev) => {
+    const corps = ev.currentTarget.closest(".corps");
+    tout = true; afficher();
+    pleinEcran(titre, corps, [...corps.parentElement.querySelectorAll(":scope > .fraicheur")]);
+    document.querySelector("dialog.plein-ecran").addEventListener("close", () => { tout = false; afficher(); });
+  };
+  const localiser = () => {
+    recherche = "Recherche de votre position…"; afficher();
+    navigator.geolocation.getCurrentPosition((p) => { position = { lat: p.coords.latitude, lon: p.coords.longitude }; afficher(); },
+      () => { recherche = "Position indisponible"; afficher(); }, { maximumAge: 600000, timeout: 15000 });
+  };
+  function afficher() {
+    const j = journees.find((x) => x.jour === choisi);
+    const fini = j === journees[0] && texteRienAujourdhui(f.donnees, j, auj);
+    const annonce = fini && el("p", {}, fini);
+    if (j.ferie) {
+      resultats.replaceChildren(...[annonce].filter(Boolean), el("p", {}, `${majuscule(FMT_JOUR.format(jourCalendaire(j.jour)))} : jour férié (${j.ferie}). Les camions ne suivent peut-être pas leurs horaires habituels, vérifiez sur leur fiche HelloTrucks.`),
+        lien("https://hellotrucks.app/35-cesson-sevigne?utm_source=cesson-app", "Voir sur HelloTrucks", "bouton"));
+      return;
+    }
+    const lignes = lignesFoodTrucks(j.services, position);
+    const tri = lignes.length < 2 ? null : position ? el("p", { classe: "doux petit" }, "Du plus proche au plus loin de vous")
+      : navigator.geolocation && el("button", { type: "button", classe: "bouton", onclick: localiser }, recherche || "Les plus proches de moi");
+    resultats.replaceChildren(...[annonce, tri, el("ul", { classe: "liste" }, (tout ? lignes : lignes.slice(0, NB_FOOD_TRUCKS)).map(ligne)),
+      !tout && (lignes.length > NB_FOOD_TRUCKS || lignes.some((l) => l.marche)) &&
+        el("button", { type: "button", classe: "tout-voir", onclick: ouvrir }, `Tout voir (${j.services.length}) →`)].filter(Boolean));
+  }
+  const libelle = (j) => j === auj ? "Aujourd'hui" : majuscule(fmt({ weekday: "short", day: "numeric" }).format(jourCalendaire(j)));
+  const jours = puces(journees.map((j) => [j.jour, libelle(j.jour)]), choisi, (j) => { choisi = j; afficher(); return resultats; });
+  // Comme l'app : tri automatique quand le navigateur a déjà l'autorisation ; sinon, rien n'est demandé sans un appui.
+  navigator.permissions?.query({ name: "geolocation" }).then((p) => { if (p.state === "granted") localiser(); }).catch(() => {});
+  return carte(titre, el("div", {}, jours,
+    el("p", { classe: "doux petit" }, "Horaires habituels, à vérifier auprès du camion. Votre food truck préféré n'est pas là ? ",
+      lien("https://hellotrucks.app/ajouter-un-food-truck?utm_source=cesson-app", "Invitez-le à s'inscrire sur HelloTrucks."))), f);
+}
+
+// --- À vélo : comme Velo.kt et CarteVelo.kt (android/pratique) ---------------------------------------------------
+
+const PARKING_VELO = { arceaux: ["Arceaux", "neutre"], abrite: ["Abrité", "ouvert"], box: ["Box", "ouvert"], securise: ["Sécurisé", "ouvert"] };
+async function carteVelo() {
+  const titre = "À vélo";
+  const f = await module("velo");
+  if (!f) return absent(titre, "Parkings vélos pas encore reçus.");
+  let position = null, tout = false, proteges = false, recherche = "";
+  const contenu = el("div");
+  // Avec la position, du plus proche au plus loin ; sinon l'ordre du fichier (abrités et sécurisés d'abord).
+  const trier = (liste) => position ? liste.map((x) => ({ ...x, m: x.lieu.coord ? distance(position, x.lieu.coord) : null })).sort((a, b) => (a.m ?? Infinity) - (b.m ?? Infinity)) : liste;
+  const ligne = (x, badge, details) => el("li", {},
+    el("div", { classe: "ligne" },
+      el("span", { classe: "etire" }, x.lieu.coord ? lien(`https://www.openstreetmap.org/?mlat=${x.lieu.coord.lat}&mlon=${x.lieu.coord.lon}#map=19/${x.lieu.coord.lat}/${x.lieu.coord.lon}`, x.lieu.nom) : x.lieu.nom),
+      x.m != null && el("span", { classe: "chiffre" }, formaterDistance(x.m)), badge),
+    details && el("div", { classe: "doux petit" }, details));
+  const parking = (p) => ligne(p, pastille(...(PARKING_VELO[p.type] || [p.type, "neutre"])),
+    [p.places && `${p.places} place${p.places > 1 ? "s" : ""}`, p.acces, p.lieu.adresse].filter(Boolean).join(" · "));
+  const localiser = () => {
+    recherche = "Recherche de votre position…"; afficher();
+    navigator.geolocation.getCurrentPosition((p) => { position = { lat: p.coords.latitude, lon: p.coords.longitude }; afficher(); },
+      () => { recherche = "Position indisponible"; afficher(); }, { maximumAge: 600000, timeout: 15000 });
+  };
+  /** Tous les parkings en plein écran ; la carte reprend sa forme courte au retour. */
+  const ouvrir = (ev) => {
+    const corps = ev.currentTarget.closest(".corps");
+    tout = true; afficher();
+    pleinEcran(titre, corps, [...corps.parentElement.querySelectorAll(":scope > .fraicheur")]);
+    document.querySelector("dialog.plein-ecran").addEventListener("close", () => { tout = proteges = false; afficher(); });
+  };
+  function afficher() {
+    const parkings = trier(f.donnees.parkings.filter((p) => !proteges || p.type !== "arceaux")), gonflages = trier(f.donnees.gonflages);
+    contenu.replaceChildren(...[
+      position ? el("p", { classe: "doux petit" }, "Du plus proche au plus loin de vous")
+        : navigator.geolocation && el("button", { type: "button", classe: "bouton", onclick: localiser }, recherche || "Les plus proches de moi"),
+      el("h3", {}, "Stationnement"),
+      tout && el("div", { classe: "puces" }, el("button", { type: "button", "aria-pressed": String(proteges), onclick: () => { proteges = !proteges; afficher(); } }, "Abrités ou sécurisés")),
+      el("ul", { classe: "liste" }, (tout ? parkings : parkings.slice(0, 3)).map(parking)),
+      el("h3", {}, "Gonflage"),
+      el("ul", { classe: "liste" }, (tout ? gonflages : gonflages.slice(0, 2)).map((g) =>
+        ligne(g, pastille(g.reparation ? "Gonflage et outils" : "Gonflage", "info"), g.lieu.adresse))),
+      !tout && el("button", { type: "button", classe: "tout-voir", onclick: ouvrir }, `Tous les parkings (${f.donnees.parkings.length}) →`),
+      tout && el("p", { classe: "doux petit" }, "Relevés de Rennes Métropole, qui peuvent être incomplets."),
+    ].filter(Boolean));
+  }
+  afficher();
+  // Comme l'app : tri automatique quand le navigateur a déjà l'autorisation ; sinon, rien n'est demandé sans un appui.
+  navigator.permissions?.query({ name: "geolocation" }).then((p) => { if (p.state === "granted") localiser(); }).catch(() => {});
+  return carte(titre, contenu, f);
+}
+
 // --- À propos -------------------------------------------------------------------------------------
+
+// Maladies virales et délibérations : une ligne par jeu de données, avec son intitulé exact (comme l'app), à la place
+// de la ligne générale du module.
+const JEUX_DETAILLES = {
+  velo: [
+    ["Parkings vélos sur Rennes Métropole", "Rennes Métropole", "https://data.rennesmetropole.fr/explore/dataset/parkings_velos_sur_rennes_metropole/"],
+    ["Stations de réparation et gonflage pour vélo sur Rennes Métropole", "Rennes Métropole", "https://data.rennesmetropole.fr/explore/dataset/stations-reparation-velo/"],
+    ["Aménagements cyclables sur Rennes Métropole", "Rennes Métropole", "https://data.rennesmetropole.fr/explore/dataset/amenagement_cyclable/"],
+  ],
+  epidemies: [
+    ["Grippe : Passages aux urgences et Actes SOS Médecins (Département)", "Santé publique France (Odissé, réseau OSCOUR®)",
+      "https://odisse.santepubliquefrance.fr/explore/dataset/grippe-passages-aux-urgences-et-actes-sos-medecins-departement/information/"],
+    ["COVID-19 : Passages aux urgences et Actes SOS Médecins (Département)", "Santé publique France (Odissé, réseau OSCOUR®)",
+      "https://odisse.santepubliquefrance.fr/explore/dataset/covid-19-passages-aux-urgences-et-actes-sos-medecins-departement/information/"],
+    ["SUM'eau : Surveillance du COVID-19 dans les eaux usées", "Santé publique France (Odissé, SUM'eau)",
+      "https://odisse.santepubliquefrance.fr/explore/dataset/sum-eau-indicateurs/information/"],
+  ],
+  deliberations: [
+    ["Délibérations des organismes adhérents de Mégalis Bretagne", "Mégalis Bretagne, via data.gouv.fr",
+      "https://www.data.gouv.fr/datasets/deliberations-des-organismes-adherents-de-megalis-bretagne"],
+  ],
+};
 
 async function carteSources() {
   const m = await fetch(`${DONNEES}manifest.json`, { cache: "no-cache" }).then((r) => r.json()).catch(() => null);
   const noms = Object.keys(m?.modules || {}).sort();
   const fichiers = (await Promise.all(noms.map(module))).filter(Boolean);
-  const sources = [...new Map(fichiers.map((f) => [f.meta.source, f.meta])).values()];
+  const sources = [...new Map(fichiers.map((f) => [f.meta.source, f])).values()].flatMap((f) =>
+    (JEUX_DETAILLES[f.module] || [[f.meta.source, null, f.meta.url_source]]).map(([titre, producteur, url]) =>
+      ({ titre, producteur, url, licence: f.meta.licence, recupere_le: f.meta.recupere_le })));
   return carte("Sources et licences", el("div", {},
-    el("p", {}, "Toutes les données proviennent de sources publiques. Chacune est citée avec sa licence."),
-    el("ul", { classe: "liste" }, sources.map((s) => el("li", {}, s.url_source ? lien(s.url_source, s.source) : s.source,
-      el("div", { classe: "doux petit" }, `Licence : ${s.licence} · mis à jour ${depuis(s.recupere_le)}`)))),
+    el("p", {}, "Les données proviennent de sources publiques, sauf les passages des food trucks, repris avec l'accord de HelloTrucks. Chacune est citée avec sa licence."),
+    el("ul", { classe: "liste" }, sources.map((s) => el("li", {}, s.url ? lien(s.url, s.titre) : s.titre,
+      el("div", { classe: "doux petit" }, [s.producteur, `Licence : ${s.licence}`, `mis à jour ${depuis(s.recupere_le)}`].filter(Boolean).join(" · "))))),
     el("p", { classe: "doux petit" }, "Prochains passages du métro et des bus, parc relais : STAR (Rennes Métropole, Keolis Rennes), temps réel, ODbL. " +
       "Qualité de l'air et pollens : source Atmo France / AASQA. Éphéméride : calculée dans votre navigateur avec Astronomy Engine (Don Cross, licence MIT)."),
     el("img", { classe: "logo-tmdb", src: "icones/tmdb.svg", alt: "Logo de The Movie Database (TMDB)", width: 96, height: 12 }),
@@ -1609,19 +1905,20 @@ const ONGLETS = {
   // (android/app/…/ui/Accueil.kt).
   aujourdhui: { titre: "Aujourd'hui", cartes: [[carteMeteo, "Météo"], [carteEphemeride, "Éphéméride"],
     [carteMonTrajet, "Mon trajet réseau Star"], [() => carteTrains(false), "Mon trajet en train"],
-    [() => carteCirculation(false), "Circulation"], [carteAir, "Qualité de l'air"], [() => carteActus(), "Actualités de la ville"]] },
+    [() => carteCirculation(false), "Circulation"], [carteAir, "Qualité de l'air"], [carteFoodTrucks, "Food trucks"], [() => carteActus(), "Actualités de la ville"]] },
   bouger: { titre: "Se déplacer", cartes: [[carteDeparts, "Métro et bus ViaSilva"], [carteParcRelais, "Parc relais ViaSilva"],
     [carteTrains, "Mon trajet en train"], [carteMonTrajet, "Mon trajet réseau Star"], [carteCirculation, "Circulation"],
-    [carteTravaux, "Travaux et rues fermées"], [carteCarburants, "Prix des carburants"], [carteBornes, "Bornes de recharge"]] },
+    [carteTravaux, "Travaux et rues fermées"], [carteVelo, "À vélo"], [carteCarburants, "Prix des carburants"], [carteBornes, "Bornes de recharge"]] },
   sortir: { titre: "Sortir", cartes: [[carteSaison, "Saison culturelle"], [carteAgenda, "Agenda"],
     [carteMediatheque, "Animations de la médiathèque"], [carteHandball, "Handball à la Glaz Arena"], [carteCinema, "Cinéma Le Sévigné"],
     [() => carteEquipements(), "Équipements"], [carteAssociations, "Associations"]] },
   familles: { titre: "Écoles", cartes: [[carteMenus, "Menus de la cantine"], [carteVacances, "Vacances scolaires"],
     [carteInfosFamilles, "Infos familles"], [cartePortailFamilles, "Portail familles"], [carteMediations, "Sorties au Pont des Arts"]] },
-  environnement: { titre: "Environnement", cartes: [[carteAir, "Qualité de l'air"], [cartePollens, "Indice pollen"],
-    [carteEpisodes, "Épisodes de pollution"], [carteVilaine, "La Vilaine et les crues"], [carteEau, "Usage de l'eau"],
+  environnement: { titre: "Env. / Santé", cartes: [[carteAir, "Qualité de l'air"], [cartePollens, "Indice pollen"],
+    [carteEpisodes, "Épisodes de pollution"], [carteMaladiesVirales, "Maladies virales"], [carteVilaine, "La Vilaine et les crues"], [carteEau, "Usage de l'eau"],
     [carteEauPotable, "Eau du robinet"], [carteCollecte, "Ma collecte de déchets"], [carteDechetterie, "Déchetterie"]] },
   pratique: { titre: "Pratique", cartes: [[carteDemarches, "Démarches"], [carteElections, "Élections"],
+    [carteDeliberations, "Délibérations du conseil municipal"],
     [carteSignalement, "Signaler un problème"], [cartePharmacies, "Pharmacies"], [carteUrgences, "Urgences"],
     [carteDefibrillateurs, "Défibrillateurs"], [carteAccessibilite, "Accessibilité des lieux"]] },
   // Pages du menu ⋮, comme dans l'app (sans Réglages ni Guide de démarrage, propres à Android).

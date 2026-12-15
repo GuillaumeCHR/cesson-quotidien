@@ -3,7 +3,7 @@
 Cesson'App (« Cesson au quotidien ») : app Android libre et non officielle (Yogi Studio) qui regroupe l'information
 pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucune publicité, aucune donnée collectée.
 
-- **Android** : APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (1.0.3, 12 décembre 2026).
+- **Android** : APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (1.0.8, 15 décembre 2026).
 - **iPhone et ordinateur** : [version web](https://guillaumechr.github.io/cesson-quotidien/), installable, avec les
   mêmes onglets, sans les notifications ni le widget.
 - Architecture : voir « Cesson au quotidien — Document d'architecture.md ».
@@ -21,15 +21,15 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
 
 Chaque onglet est une pile de cartes, dans l'ordre par défaut ci-dessous. En haut de chaque onglet : passer les cartes
 en compact ou en détaillé, ouvrir la **carte de Cesson** (équipements, défibrillateurs, carburants, bornes de
-recharge…) et **personnaliser** l'onglet (ordonner, masquer ; un appui long sur une carte la masque aussi).
+recharge, parkings vélos, gonflage, pistes cyclables…) et **personnaliser** l'onglet (ordonner, masquer ; un appui long sur une carte la masque aussi).
 
 - **Aujourd'hui** : météo à Cesson avec la vigilance Météo-France, éphéméride (fête du jour, soleil, lune), mon trajet
-  réseau Star, mon trajet en train, circulation, qualité de l'air, actualités de la ville. Des bandeaux s'ajoutent en
-  tête en cas de vigilance météo, de vigilance crues sur la Vilaine ou d'épisode de pollution.
+  réseau Star, mon trajet en train, circulation, qualité de l'air, food trucks (du plus proche au plus loin, avec
+  HelloTrucks), actualités de la ville. Des bandeaux s'ajoutent en tête en cas de vigilance météo, de vigilance crues sur la Vilaine ou d'épisode de pollution.
 - **Se déplacer** : métro et bus au pôle ViaSilva, places libres au parc relais ViaSilva, mon trajet en train (halte
   de Cesson, aller et retour), mon trajet réseau Star (aller et retour, cloche pour être prévenu avant le passage),
-  circulation (plan de Rennes et de sa couronne, rocade est, axes de Cesson), travaux et rues fermées, prix des
-  carburants, bornes de recharge.
+  circulation (plan de Rennes et de sa couronne, rocade est, axes de Cesson), travaux et rues fermées, à vélo
+  (parkings et stations de gonflage, du plus proche au plus loin), prix des carburants, bornes de recharge.
 - **Sortir** : saison culturelle du Carré Sévigné et du Pont des Arts (vignettes, « Complet », billetterie, étoile),
   agenda de la ville, animations de la médiathèque (réservation sur Billetweb), handball à la Glaz Arena (matchs à
   domicile, billetterie), cinéma Le Sévigné (séances par jour, VO ou VF, réservation, fiche de chaque film : affiche,
@@ -64,12 +64,49 @@ Toutes calculées sur le téléphone, sans compte ni serveur de notification, et
 
 Le **widget** « Aujourd'hui à Cesson » montre la météo, la vigilance crues, la collecte, les prochains bus et trains.
 
+Sur une tablette, un pliable ouvert ou un téléphone couché, les cartes passent sur deux ou trois colonnes ; sur un
+grand écran ou un écran bas, les onglets se placent sur le côté (`MiseEnPage.kt`). Le site passe à deux colonnes dès 720 px.
+
 ## Guide de démarrage
 
-Au premier lancement (et depuis le menu) : vos déplacements (voiture, bus et métro, train) règlent l'accueil et
+Au premier lancement (et depuis le menu) : vos déplacements (voiture, bus et métro, vélo, train) règlent l'accueil et
 l'onglet Se déplacer ; cartes compactes ou détaillées ; cartes de l'accueil ; vos sorties (cartes de Sortir, vos
 équipements, vos spectacles réservés) ; votre environnement (cartes, rappel de collecte et alertes). Tout se change
 ensuite dans Réglages ou avec le bouton de réglage de chaque onglet.
+
+## Nouveautés de la 1.0.8
+
+- **Food trucks** : une nouvelle carte dans Aujourd'hui, avec les horaires habituels des camions à Cesson, du plus
+  proche au plus loin, les jours suivants et le marché du samedi. Avec l'accord de HelloTrucks.
+- **Localisation** : l'app ne plante plus en cherchant votre position sur Android 8 à 10.
+
+## Nouveautés de la 1.0.7
+
+- **Trains sur 24 heures** : le soir, la carte montre les trains du lendemain matin (« demain 06h43 »), comme le widget.
+- **Retour** : chaque train indique la gare où l'on descend (« → Rennes ») et sa direction s'il va plus loin, quelle
+  que soit la gare de départ.
+- **Changements de grille SNCF** : la carte les annonce, « Mes trains » montre les horaires qui changent (« dès le
+  14/12 ») et les trains favoris suivent leur nouvel horaire, même si le téléphone était éteint ce jour-là.
+- **Sources et licences** : une ligne par jeu de données pour les maladies virales et les délibérations.
+
+## Nouveautés de la 1.0.6
+
+- **Onglet Environnement et santé** : carte « Maladies virales » (grippe et Covid-19 aux urgences d'Ille-et-Vilaine
+  et dans les eaux usées de Rennes, Santé publique France), avec une alerte facultative par maladie.
+- **Délibérations du conseil municipal** dans Pratique (Mégalis Bretagne).
+- **Cartes détaillées plus courtes** : contenu résumé, « Tout voir » ouvre la carte entière en plein écran.
+- **Favoris** : les animations de la médiathèque, avec un rappel 1 h avant.
+- Pratique : fin du défilement sans fin vers le haut.
+
+## Nouveautés de la 1.0.5
+
+- **Correctif Android 10 et 11** : l'app plantait à l'ouverture de l'accueil (calcul de la durée du jour de
+  l'éphéméride, avec une fonction absente avant Android 12).
+
+## Nouveautés de la 1.0.4
+
+- **Raccourcis vers les cartes** : toucher une puce en haut de l'écran amène la carte juste sous la barre de puces,
+  titre visible, au lieu de s'arrêter au milieu de la carte.
 
 ## Nouveautés de la 1.0.3
 
@@ -120,7 +157,7 @@ Planification et service : `backend/deploy/crontab`, `backend/deploy/nginx.conf`
 4. Ensuite, le Pi se met à jour seul depuis GitHub, toutes les heures, une fois les tests du commit réussis.
 
 Identifiants des API à compte, saisis à la main dans `/srv/cesson/secrets/` (root:cesson, 640), jamais dans le dépôt :
-`atmo.env` (Atmo Data), `meteofrance.env` (vigilance), `acceslibre.env`, `star.env`, `rennes.env` (« cle_api=… », compte data.rennesmetropole.fr :
+`atmo.env` (Atmo Data), `meteofrance.env` (vigilance), `acceslibre.env`, `hellotrucks.env` (« cle_api=… », food trucks), `star.env`, `rennes.env` (« cle_api=… », compte data.rennesmetropole.fr :
 circulation et déchèterie, sinon quota anonyme de l'adresse IP) et `tmdb.env` (« jeton=… », jeton
 d'accès en lecture TMDB, pour les fiches des films). Sans l'un d'eux, seul le module concerné reste vide ou incomplet.
 Les affiches des films et les vignettes des spectacles sont téléchargées par le Pi : les téléphones ne contactent

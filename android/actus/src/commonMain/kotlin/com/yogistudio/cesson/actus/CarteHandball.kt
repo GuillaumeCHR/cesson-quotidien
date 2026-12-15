@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.EtatModule
+import com.yogistudio.cesson.core.ui.LocalPleinEcran
 import com.yogistudio.cesson.core.ui.CarteDonnee
 import com.yogistudio.cesson.core.ui.FuseauCesson
 import com.yogistudio.cesson.core.ui.LocalCompact
@@ -36,7 +37,8 @@ import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.rememberMaintenant
 
 private const val SUIVANTS_COMPACT = 2
-private const val SUIVANTS_DETAILLE = 5
+private const val SUIVANTS_DETAILLE = 2
+private const val SUIVANTS_PLEIN = 12
 private val JOUR_MATCH = FormatFr("EEE d MMM")
 
 /**
@@ -90,7 +92,7 @@ fun CarteHandball(
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            val suivants = matchs.drop(1).take(if (compact) SUIVANTS_COMPACT else SUIVANTS_DETAILLE)
+            val suivants = matchs.drop(1).take(when { compact -> SUIVANTS_COMPACT; LocalPleinEcran.current -> SUIVANTS_PLEIN; else -> SUIVANTS_DETAILLE })
             if (suivants.isNotEmpty()) {
                 HorizontalDivider()
                 suivants.forEach { m ->

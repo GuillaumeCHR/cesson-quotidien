@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Horodatage
-import com.yogistudio.cesson.core.ui.FuseauCesson
 import com.yogistudio.cesson.core.ui.TexteBientot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
@@ -72,13 +71,13 @@ fun DepotModules.trainsRetour(): Flow<EtatModule<DonneesTrainsRetour>> =
     suivre(MODULE_TRAINS_RETOUR, DonneesTrainsRetour.serializer())
 
 /**
- * Départs encore visibles aujourd'hui (à Cesson) de la gare [gare] vers Rennes ou Cesson, comme pour l'aller ; un train
- * supprimé reste affiché, barré, jusqu'au départ du suivant. Le jour est celui de l'horaire prévu.
+ * Départs encore visibles de la gare [gare] vers Rennes ou Cesson sur les 24 heures à venir, comme pour l'aller ; un
+ * train supprimé reste affiché, barré, jusqu'au départ du suivant.
  */
 fun departsDeLaGare(d: DonneesTrainsRetour, gare: String, maintenant: Instant): List<DepartRetour> {
-    val aujourdhui = maintenant.atZone(FuseauCesson).toLocalDate()
+    val limite = maintenant.plus(HORIZON_TRAINS)
     return d.departs.filter { it.arret == gare }
-        .filter { it.heureTheorique.atZone(FuseauCesson).toLocalDate() == aujourdhui }
+        .filter { it.heureTheorique.isBefore(limite) }
         .filter { finAffichage(it.visibleJusquA, it.heureReelle, it.heureTheorique).isAfter(maintenant) }
         .sortedBy { it.heureTheorique }
 }

@@ -30,6 +30,8 @@ import androidx.compose.material.icons.rounded.Train
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.yogistudio.cesson.core.preferences.MODE_STAR
 import com.yogistudio.cesson.core.preferences.MODE_TRAIN
+import com.yogistudio.cesson.core.preferences.MODE_VELO
+import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
 import com.yogistudio.cesson.core.preferences.MODE_VOITURE
 import com.yogistudio.cesson.core.preferences.MOTORISATION_ELECTRIQUE
 import com.yogistudio.cesson.core.preferences.MOTORISATION_HYBRIDE
@@ -88,7 +90,7 @@ private const val NB_ETAPES = 8
 /**
  * Guide de démarrage, au premier lancement puis depuis le menu : bienvenue, déplacements (voiture, bus et métro,
  * train, avec leurs réglages), cartes compactes ou détaillées, cartes de l'accueil, sorties (cartes de l'onglet Sortir et
- * équipements), spectacles réservés, environnement (cartes de l'onglet Environnement, rappel de collecte et alertes). Chaque choix est enregistré aussitôt (sur le téléphone) : « Passer » à
+ * équipements), spectacles réservés, environnement et santé (cartes de l'onglet Env. / Santé, rappel de collecte et alertes). Chaque choix est enregistré aussitôt (sur le téléphone) : « Passer » à
  * n'importe quelle étape garde ce qui a déjà été choisi.
  */
 @Composable
@@ -151,7 +153,7 @@ private fun EtapeBienvenue() {
 }
 
 /**
- * Vos déplacements : voiture, bus et métro, train (plusieurs choix), et pour chacun ses réglages (motorisation et
+ * Vos déplacements : voiture, bus et métro, vélo, train (plusieurs choix), et pour chacun ses réglages (motorisation et
  * carburant, mon arrêt, mes trains). En quittant l'étape, l'accueil et l'onglet Bouger s'adaptent (appliquerDeplacements).
  */
 @Composable
@@ -184,6 +186,9 @@ private fun EtapeDeplacements(app: ServicesCesson) {
         Icons.Rounded.DirectionsBus, MODE_STAR in modes) { basculer(MODE_STAR) }
     if (MODE_STAR in modes) Column(Modifier.padding(start = 12.dp)) { MonArretGuide(app) }
 
+    ChoixDeplacement("À vélo", "Parkings vélos et stations de gonflage les plus proches, travaux et rues fermées.",
+        Icons.AutoMirrored.Rounded.DirectionsBike, MODE_VELO in modes) { basculer(MODE_VELO) }
+
     ChoixDeplacement("En train", "Trains à la halte de Cesson, retards et suppressions en temps réel.",
         Icons.Rounded.Train, MODE_TRAIN in modes) { basculer(MODE_TRAIN) }
     if (MODE_TRAIN in modes) Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -202,7 +207,7 @@ private suspend fun appliquerDeplacements(app: ServicesCesson) {
     if (modes.isEmpty()) return // rien de choisi : on ne touche à rien
     val utiles = tuilesUtiles(modes, app.preferences.motorisation.first())
     listOf(ONGLET_ACCUEIL to true, ONGLET_BOUGER to false).forEach { (onglet, masquer) ->
-        val actuelle = app.preferences.configOnglet(onglet.id).first()
+        val actuelle = app.preferences.configDe(onglet).first()
         app.preferences.enregistrerOnglet(onglet.id, configSelonDeplacements(onglet.tuiles.map { it.id }, actuelle, utiles, masquer))
     }
 }
@@ -428,7 +433,7 @@ private val JOUR_SPECTACLE_GUIDE = FormatFr("EEEE d MMMM")
 @Composable
 private fun ChoixTuiles(app: ServicesCesson, onglet: OngletTuiles) {
     val portee = rememberCoroutineScope()
-    val config by remember(onglet.id) { app.preferences.configOnglet(onglet.id) }.collectAsState(initial = null)
+    val config by remember(onglet.id) { app.preferences.configDe(onglet) }.collectAsState(initial = null)
     val cfg = config ?: return
     val ordre = ordonnerTuiles(onglet.tuiles.map { it.id }, cfg.ordre)
     ordre.mapNotNull { id -> onglet.tuiles.firstOrNull { it.id == id } }.forEach { tuile ->
@@ -440,11 +445,12 @@ private fun ChoixTuiles(app: ServicesCesson, onglet: OngletTuiles) {
     }
 }
 
-/** Cartes de l'onglet Environnement, puis les notifications qui vont avec (toutes calculées sur le téléphone). */
+/** Cartes de l'onglet Env. / Santé, puis les notifications qui vont avec (toutes calculées sur le téléphone). */
 @Composable
 private fun EtapeEnvironnement(app: ServicesCesson) {
-    TitreEtape("Votre environnement")
-    Text("Les cartes de l'onglet Environnement : gardez celles qui vous intéressent.", style = MaterialTheme.typography.bodyLarge)
+    TitreEtape("Votre environnement et votre santé")
+    Text("Les cartes de l'onglet Env. / Santé : air, pollens, maladies virales, eau et déchets. Gardez celles qui " +
+        "vous intéressent.", style = MaterialTheme.typography.bodyLarge)
     ChoixTuiles(app, ONGLET_ENVIRONNEMENT)
 
     SousTitre("Vos alertes")
@@ -455,6 +461,7 @@ private fun EtapeEnvironnement(app: ServicesCesson) {
     ReglageAlerteQualiteAir(app)
     ReglageAlertePollens(app)
     ReglageAlerteEpisodes(app)
+    com.yogistudio.cesson.rappels.ReglageAlerteMaladiesVirales(app)
 }
 
 @Composable

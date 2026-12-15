@@ -3,6 +3,7 @@ package com.yogistudio.cesson.core
 import com.yogistudio.cesson.core.preferences.ConfigAccueil
 import com.yogistudio.cesson.core.preferences.MODE_STAR
 import com.yogistudio.cesson.core.preferences.MODE_TRAIN
+import com.yogistudio.cesson.core.preferences.MODE_VELO
 import com.yogistudio.cesson.core.preferences.MODE_VOITURE
 import com.yogistudio.cesson.core.preferences.MOTORISATION_ELECTRIQUE
 import com.yogistudio.cesson.core.preferences.MOTORISATION_HYBRIDE
@@ -21,6 +22,7 @@ class DeplacementsTest {
         assertEquals(setOf("circulation", "travaux", "parc_relais", "bornes"), tuilesUtiles(setOf(MODE_VOITURE), MOTORISATION_ELECTRIQUE))
         assertEquals(setOf("circulation", "travaux", "parc_relais", "carburants", "bornes"), tuilesUtiles(setOf(MODE_VOITURE), MOTORISATION_HYBRIDE))
         assertEquals(setOf("arrets", "mon_arret", "trains"), tuilesUtiles(setOf(MODE_STAR, MODE_TRAIN), null))
+        assertEquals(setOf("velo", "travaux"), tuilesUtiles(setOf(MODE_VELO), null))
     }
 
     @Test

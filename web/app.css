@@ -52,7 +52,12 @@ main > .carte { scroll-margin-top: 170px; }
 .onglets a[aria-current="page"] { background: var(--bleu); color: var(--fond); }
 
 main { max-width: 760px; margin: 0 auto; padding: 4px 16px 24px; display: grid; gap: 14px; outline: none; }
-@media (min-width: 1100px) { main { max-width: 1180px; grid-template-columns: 1fr 1fr; align-items: start; } main > .large { grid-column: 1 / -1; } }
+/* Tablette et ordinateur : deux colonnes ; une page à carte unique (menu ⋮) garde une largeur lisible, au centre. */
+@media (min-width: 720px) {
+  main { max-width: 1180px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  main > .large, main > :only-child { grid-column: 1 / -1; }
+  main > .carte:only-child { width: 100%; max-width: 728px; justify-self: center; }
+}
 
 .carte { background: var(--carte); border-radius: 22px; padding: 16px 18px 14px; box-shadow: 0 1px 2px rgba(0,0,0,.08); min-width: 0; }
 .carte h2 { margin: 0 0 10px; font-size: 19px; display: flex; align-items: center; gap: 10px; }
@@ -75,6 +80,9 @@ ul.vacances-suivantes { border-top: 1px solid var(--trait); margin-top: 10px; }
 .film details { margin-top: 4px; }
 .logo-tmdb { display: block; height: 14px; width: auto; margin-top: 12px; }
 .vignette { width: 56px; height: 56px; flex: none; object-fit: cover; border-radius: 6px; background: var(--neutre); }
+.vignette.camion { width: 84px; }
+.sans-photo { display: grid; place-items: center; font-size: 22px; filter: grayscale(1); }
+.liens { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .vignette.logo { width: 44px; height: 44px; object-fit: contain; background: #fff; }
 .texte-long { white-space: pre-line; }
 .association > summary > .ligne { display: inline-flex; vertical-align: top; width: calc(100% - 1.4em); }
@@ -165,3 +173,25 @@ dl.detail dd { margin: 0; }
 /* Signalement : le sélecteur de fichier reste caché derrière le bouton « Prendre une photo ». */
 .cache { display: none; }
 .photo-signalement { width: 96px; height: 96px; flex: none; object-fit: cover; border-radius: 12px; background: var(--neutre); }
+
+/* Délibérations : un objet par ligne en vue courte. Maladies virales : petit tableau des dernières semaines. */
+.une-ligne { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tableau { border-collapse: collapse; margin: 6px 0; font-size: 14px; }
+.tableau td { padding: 2px 12px 2px 0; }
+.tableau td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+h4 { margin: 12px 0 4px; font-size: 15px; }
+
+/* Cartes trop hautes : repliées avec un fondu, « Tout voir » ouvre la carte entière en plein écran (comme dans l'app). */
+.corps.repliee { max-height: 440px; overflow: hidden; position: relative; }
+.corps.repliee::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 56px; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--carte)); }
+.tout-voir { margin-top: 6px; padding: 6px 0; border: 0; background: none; color: var(--primaire); font-weight: 700; cursor: pointer; }
+.tout-voir[hidden] { display: none; }
+dialog.plein-ecran { width: 100%; max-width: 760px; height: 100%; max-height: 100%; margin: 0 auto; padding: 0; border: 0;
+  background: var(--fond); color: var(--texte); }
+dialog.plein-ecran::backdrop { background: var(--fond); }
+dialog.plein-ecran header { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+  background: var(--fond); border-bottom: 1px solid var(--trait); }
+dialog.plein-ecran header h2 { margin: 0; font-size: 19px; }
+dialog.plein-ecran header .bouton-icone { font-size: 24px; }
+.plein-ecran-corps { padding: 12px 18px 32px; }

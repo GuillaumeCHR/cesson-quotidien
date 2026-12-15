@@ -20,7 +20,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.EtatModule
+import androidx.compose.ui.text.style.TextOverflow
+import com.yogistudio.cesson.core.ui.BoutonToutVoir
 import com.yogistudio.cesson.core.ui.CarteDonnee
+import com.yogistudio.cesson.core.ui.LocalPleinEcran
 import com.yogistudio.cesson.core.ui.LocalCompact
 import com.yogistudio.cesson.core.ui.Pastille
 import com.yogistudio.cesson.core.ui.TexteBientot
@@ -55,8 +58,10 @@ fun CarteCirculation(etat: EtatModule<DonneesCirculation>, modifier: Modifier = 
                 Column(verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)) {
                     // Le plan, chaque tronçon dans la couleur de son état ; en compact, plus petit.
                     if (d.troncons.isNotEmpty()) PlanCirculation(d, compact = compact)
-                    if (!compact) Text("Rocade est de Rennes", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
-                    d.rocadeEst.forEach { s -> LigneSens(if (compact) s.copy(ralentissements = emptyList()) else s) }
+                    val plein = LocalPleinEcran.current
+                    if (plein) Text("Rocade est de Rennes", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+                    // Les ralentissements tronçon par tronçon : en écran plein seulement.
+                    d.rocadeEst.forEach { s -> LigneSens(if (plein) s else s.copy(ralentissements = emptyList())) }
                     val axes = axesASignaler(d)
                     if (compact) {
                         Text("Dans Cesson", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
@@ -70,8 +75,25 @@ fun CarteCirculation(etat: EtatModule<DonneesCirculation>, modifier: Modifier = 
                         return@Column
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Text("Dans Cesson", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
-                    if (d.axesCesson.isEmpty()) {
+                    if (plein) Text("Dans Cesson", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+                    // Carte détaillée : les axes chargés un par ligne, les axes fluides réunis en une ligne.
+                    val (fluides, charges) = d.axesCesson.partition { it.etat == EtatTrafic.FLUIDE }
+                    if (!plein && d.axesCesson.isNotEmpty()) {
+                        charges.forEach { a ->
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                Text(a.nom, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                a.vitesse?.let {
+                                    Text("$it km/h", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Spacer(Modifier.width(8.dp))
+                                }
+                                Pastille(a.etat.libelle(), ton(a.etat))
+                            }
+                        }
+                        if (fluides.isNotEmpty()) Text("Fluide dans Cesson : " + fluides.joinToString(", ") { it.nom } + ".",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        BoutonToutVoir("Tous les axes et leur vitesse")
+                    } else if (d.axesCesson.isEmpty()) {
                         Text("Pas d'axe mesuré pour l'instant.", style = MaterialTheme.typography.bodyMedium)
                     } else {
                         d.axesCesson.forEach { a ->

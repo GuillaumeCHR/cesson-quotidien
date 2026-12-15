@@ -52,7 +52,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Coord
+import com.yogistudio.cesson.core.ui.BoutonToutVoir
 import com.yogistudio.cesson.core.ui.CarteDonnee
+import com.yogistudio.cesson.core.ui.LocalPleinEcran
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import com.yogistudio.cesson.core.ui.LocalCompact
 import com.yogistudio.cesson.core.ui.Pastille
 import com.yogistudio.cesson.core.ui.TexteBientot
@@ -63,7 +68,7 @@ private const val NB_LIEUX = 5
 /**
  * Accessibilité des lieux recevant du public (acceslibre) : chercher un lieu, ou parcourir par famille,
  * services publics en tête. Chaque ligne se déplie sur le détail de la fiche, l'itinéraire et la fiche complète.
- * La carte gère elle-même sa longueur (5 lieux, puis « Tous les lieux ») : elle n'est pas repliable.
+ * Sur la carte, 3 lieux (compacte) ou 5 (détaillée) sur une ligne chacun ; « Tous les lieux » ouvre l'écran plein.
  */
 @Composable
 fun CarteAccessibilite(
@@ -74,13 +79,14 @@ fun CarteAccessibilite(
     modifier: Modifier = Modifier,
 ) {
     val maintenant = rememberMaintenant()
-    val compact = LocalCompact.current
     CarteDonnee("Accessibilité des lieux", Icons.Rounded.Accessible, modifier,
-        (etat as? EtatModule.Disponible)?.fraicheur, maintenant, repliable = false) {
+        (etat as? EtatModule.Disponible)?.fraicheur, maintenant) {
         when (etat) {
             EtatModule.Absent -> TexteBientot("Liste pas encore reçue. Tirez vers le bas pour actualiser.")
             is EtatModule.Disponible -> {
-                ContenuAccessibilite(etat.fichier.donnees.etablissements, position, rechercheEnCours, onDemanderPosition, compact)
+                // Lu ici, dans la carte : l'écran plein fournit son propre mode (détaillé).
+                ContenuAccessibilite(etat.fichier.donnees.etablissements, position, rechercheEnCours, onDemanderPosition,
+                    LocalCompact.current)
             }
         }
     }
@@ -102,11 +108,12 @@ private fun ContenuAccessibilite(
     val filtres = remember(tous, recherche, famille) { filtrerEtablissements(tous, recherche, famille) }
     val liste = remember(filtres, position) { parProximite(filtres, position) { it.lieu } }
     // Compact : 3 lieux tant qu'on ne cherche rien, comme les autres cartes ; la recherche reste toujours là.
-    val replie = if (compact && recherche.isBlank()) 3 else NB_LIEUX
-    val nb = if (tout) liste.size else replie
+    val plein = LocalPleinEcran.current
+    val replie = if (compact && recherche.isBlank()) 3 else if (plein) NB_LIEUX else 3
+    val nb = if (tout && plein) liste.size else replie
 
     Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (!compact) Text("Entrée, stationnement, accueil, sanitaires : ce que disent les fiches acceslibre, remplies par les " +
+        if (plein) Text("Entrée, stationnement, accueil, sanitaires : ce que disent les fiches acceslibre, remplies par les " +
             "établissements et par des contributeurs.", style = MaterialTheme.typography.bodyMedium)
         OutlinedTextField(
             value = recherche,
@@ -135,19 +142,20 @@ private fun ContenuAccessibilite(
         }
         liste.take(nb).forEachIndexed { i, (e, dist) ->
             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            LigneEtablissement(e, dist, ouvert == e.lieu.id, compact) { ouvert = if (ouvert == e.lieu.id) null else e.lieu.id }
+            LigneEtablissement(e, dist, ouvert == e.lieu.id, uneLigne = !plein) { ouvert = if (ouvert == e.lieu.id) null else e.lieu.id }
         }
         if (liste.size > replie) {
-            TextButton(onClick = { tout = !tout }) {
+            // Carte : « Tout voir » ouvre l'écran plein ; là, la liste s'allonge sur place.
+            if (plein) TextButton(onClick = { tout = !tout }) {
                 Text(if (tout) "Afficher moins" else "Tous les lieux (${liste.size})")
-            }
+            } else BoutonToutVoir("Tous les lieux (${liste.size})")
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LigneEtablissement(e: Etablissement, distance: Double?, deplie: Boolean, compact: Boolean, onBasculer: () -> Unit) {
+private fun LigneEtablissement(e: Etablissement, distance: Double?, deplie: Boolean, uneLigne: Boolean, onBasculer: () -> Unit) {
     val uri = LocalUriHandler.current
     val itineraire = ouvrirItineraire()
     val pastilles = e.acces.pastilles()
@@ -164,9 +172,9 @@ private fun LigneEtablissement(e: Etablissement, distance: Double?, deplie: Bool
                 },
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            // Compact et replié : une ligne par lieu (nom, distance, accès à l'entrée), comme les défibrillateurs ; le
-            // reste s'affiche en touchant le lieu.
-            val uneLigne = compact && !deplie
+            // Sur la carte (compacte ou détaillée), une ligne par lieu (nom, distance, accès à l'entrée), comme les
+            // défibrillateurs ; le reste s'affiche en touchant le lieu. En écran plein, l'activité, l'adresse et les accès.
+            val uneLigne = uneLigne && !deplie
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(e.lieu.nom, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f),
                     maxLines = if (uneLigne) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
@@ -192,10 +200,12 @@ private fun LigneEtablissement(e: Etablissement, distance: Double?, deplie: Bool
                     Text("La fiche ne décrit pas encore l'accessibilité de ce lieu.", style = MaterialTheme.typography.bodyMedium)
                 }
                 details.forEach { (titre, texte) ->
-                    Column(Modifier.semantics(mergeDescendants = true) {}) {
-                        Text(titre, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                        Text(texte, style = MaterialTheme.typography.bodyMedium)
-                    }
+                    // « Entrée : de plain-pied… » sur la même ligne, plutôt qu'un intitulé seul au-dessus.
+                    Text(buildAnnotatedString {
+                        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(titre) }
+                        append(" : ")
+                        append(texte)
+                    }, style = MaterialTheme.typography.bodyMedium)
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (e.lieu.coord != null) {

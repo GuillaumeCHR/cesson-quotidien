@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.actus
 
+import com.yogistudio.cesson.core.ui.ImageServeur
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -45,7 +46,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.EtatModule
+import com.yogistudio.cesson.core.ui.BoutonToutVoir
 import com.yogistudio.cesson.core.ui.CarteDonnee
+import com.yogistudio.cesson.core.ui.LocalPleinEcran
 import com.yogistudio.cesson.core.ui.LocalCompact
 import com.yogistudio.cesson.core.ui.Pastille
 import com.yogistudio.cesson.core.ui.TexteBientot
@@ -53,7 +56,7 @@ import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.rememberMaintenant
 
 private const val TITRE = "Associations"
-private const val NB_REPLIE = 6
+private const val NB_REPLIE = 3
 private const val NB_REPLIE_COMPACT = 3
 
 /**
@@ -73,7 +76,7 @@ fun CarteAssociations(etat: EtatModule<DonneesAssociations>, modifier: Modifier 
             val d = etat.fichier.donnees
             CarteDonnee(TITRE, Icons.Rounded.Groups, modifier, etat.fraicheur, maintenant) {
                 Annuaire(d, LocalCompact.current, logo)
-                if (!LocalCompact.current) {
+                if (LocalPleinEcran.current) {
                     Text("Pour joindre une association : son site, ou ses coordonnées dans l'annuaire de la Ville.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton(onClick = { runCatching { uri.openUri(d.annuaire) } }) { Text("Annuaire de la Ville") }
@@ -91,7 +94,8 @@ private fun Annuaire(d: DonneesAssociations, compact: Boolean, logo: suspend (St
     var ouverte by rememberSaveable { mutableStateOf<String?>(null) }
     val focus = LocalFocusManager.current
     val liste = remember(d, recherche, public) { filtrerAssociations(d.associations, recherche, public) }
-    val replie = if (recherche.isNotBlank()) liste.size else if (compact) NB_REPLIE_COMPACT else NB_REPLIE
+    val plein = LocalPleinEcran.current
+    val replie = if (recherche.isNotBlank() && plein) liste.size else if (compact) NB_REPLIE_COMPACT else NB_REPLIE
     Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(
             value = recherche,
@@ -117,19 +121,20 @@ private fun Annuaire(d: DonneesAssociations, compact: Boolean, logo: suspend (St
             TexteBientot(if (recherche.isNotBlank()) "Aucune association trouvée pour « ${recherche.trim()} ». " +
                 "L'annuaire de la Ville ne liste que les associations qui s'y sont inscrites." else "Aucune association pour ce public.")
         }
-        liste.take(if (tout) liste.size else replie).forEachIndexed { i, a ->
+        liste.take(if (tout && plein) liste.size else replie).forEachIndexed { i, a ->
             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            LigneAssociation(a, ouverte == a.id, compact, logo) { ouverte = if (ouverte == a.id) null else a.id }
+            LigneAssociation(a, ouverte == a.id, compact, resume = !plein, logo) { ouverte = if (ouverte == a.id) null else a.id }
         }
         if (liste.size > replie) {
-            TextButton(onClick = { tout = !tout }) { Text(if (tout) "Afficher moins" else "Toutes les associations (${liste.size})") }
+            if (plein) TextButton(onClick = { tout = !tout }) { Text(if (tout) "Afficher moins" else "Toutes les associations (${liste.size})") }
+            else BoutonToutVoir("Toutes les associations (${liste.size})")
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LigneAssociation(a: Association, depliee: Boolean, compact: Boolean, logo: suspend (String) -> ByteArray?, onBasculer: () -> Unit) {
+private fun LigneAssociation(a: Association, depliee: Boolean, compact: Boolean, resume: Boolean, logo: suspend (String) -> ByteArray?, onBasculer: () -> Unit) {
     val uri = LocalUriHandler.current
     val taille = if (compact) 36.dp else 44.dp
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -146,10 +151,13 @@ private fun LigneAssociation(a: Association, depliee: Boolean, compact: Boolean,
         ) {
             if (a.logo != null) ImageServeur(a.logo, taille, taille, logo, entiere = true)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(a.nom, style = MaterialTheme.typography.titleSmall)
-                Text(libelleActivites(a), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(a.nom, style = MaterialTheme.typography.titleSmall, maxLines = if (resume) 1 else Int.MAX_VALUE,
+                    overflow = TextOverflow.Ellipsis)
+                // Sur la carte : activités et publics sur une même ligne ; en écran plein, les publics en pastilles.
+                Text(if (resume) (listOf(libelleActivites(a)) + a.publics.map { libellePublic(it) }).joinToString(" · ")
+                    else libelleActivites(a), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = if (resume) 1 else 2, overflow = TextOverflow.Ellipsis)
+                if (!resume) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     a.publics.forEach { Pastille(libellePublic(it), Ton.NEUTRE) }
                 }
             }

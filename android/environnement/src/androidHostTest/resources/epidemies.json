@@ -1,0 +1,271 @@
+{
+  "module": "epidemies",
+  "version_schema": 1,
+  "meta": {
+    "source": "Santé publique France (Odissé) : OSCOUR® et SUM'eau",
+    "licence": "Licence Ouverte 2.0",
+    "url_source": "https://odisse.santepubliquefrance.fr/",
+    "recupere_le": "2026-12-13T17:45:11.075092Z",
+    "valide_jusqu_a": "2026-12-14T17:45:11.075092Z",
+    "etat": "ok"
+  },
+  "donnees": {
+    "indicateurs": [
+      {
+        "id": "grippe",
+        "maladie": "Grippe",
+        "titre": "Passages aux urgences pour grippe",
+        "explication": "Part des passages aux urgences d'Ille-et-Vilaine dus à la grippe ou à un syndrome grippal, tous âges (réseau OSCOUR®). Elle monte nettement pendant les vagues de grippe de l'hiver.",
+        "zone": "Ille-et-Vilaine",
+        "unite": "pour 100 000 passages aux urgences",
+        "pour_cent_mille": true,
+        "url_source": "https://odisse.santepubliquefrance.fr/explore/dataset/grippe-passages-aux-urgences-et-actes-sos-medecins-departement/information/",
+        "semaine": "2026-S49",
+        "debut_semaine": "2026-11-30",
+        "valeur": 574.61,
+        "tendance": "hausse",
+        "variation": 0.275,
+        "niveau": "eleve",
+        "seuils": [
+          75.0,
+          395.81,
+          1667.67
+        ],
+        "meme_semaine_saison_precedente": 811.83,
+        "saison": [
+          {
+            "semaine": "2026-S37",
+            "debut": "2026-09-07",
+            "valeur": 107.62
+          },
+          {
+            "semaine": "2026-S38",
+            "debut": "2026-09-14",
+            "valeur": 175.69
+          },
+          {
+            "semaine": "2026-S39",
+            "debut": "2026-09-21",
+            "valeur": 67.62
+          },
+          {
+            "semaine": "2026-S40",
+            "debut": "2026-09-28",
+            "valeur": 68.21
+          },
+          {
+            "semaine": "2026-S41",
+            "debut": "2026-10-05",
+            "valeur": 90.63
+          },
+          {
+            "semaine": "2026-S42",
+            "debut": "2026-10-12",
+            "valeur": 69.48
+          },
+          {
+            "semaine": "2026-S43",
+            "debut": "2026-10-19",
+            "valeur": 168.73
+          },
+          {
+            "semaine": "2026-S44",
+            "debut": "2026-10-26",
+            "valeur": 197.17
+          },
+          {
+            "semaine": "2026-S45",
+            "debut": "2026-11-02",
+            "valeur": 217.67
+          },
+          {
+            "semaine": "2026-S46",
+            "debut": "2026-11-09",
+            "valeur": 256.85
+          },
+          {
+            "semaine": "2026-S47",
+            "debut": "2026-11-16",
+            "valeur": 586.11
+          },
+          {
+            "semaine": "2026-S48",
+            "debut": "2026-11-23",
+            "valeur": 500.0
+          },
+          {
+            "semaine": "2026-S49",
+            "debut": "2026-11-30",
+            "valeur": 574.61
+          }
+        ],
+        "notifiable": true
+      },
+      {
+        "id": "covid",
+        "maladie": "Covid-19",
+        "titre": "Passages aux urgences pour Covid-19",
+        "explication": "Part des passages aux urgences d'Ille-et-Vilaine dus au Covid-19, tous âges (réseau OSCOUR®).",
+        "zone": "Ille-et-Vilaine",
+        "unite": "pour 100 000 passages aux urgences",
+        "pour_cent_mille": true,
+        "url_source": "https://odisse.santepubliquefrance.fr/explore/dataset/covid-19-passages-aux-urgences-et-actes-sos-medecins-departement/information/",
+        "semaine": "2026-S49",
+        "debut_semaine": "2026-11-30",
+        "valeur": 592.03,
+        "tendance": "stable",
+        "variation": -0.023,
+        "niveau": "eleve",
+        "seuils": [
+          149.41,
+          375.38,
+          647.42
+        ],
+        "meme_semaine_saison_precedente": 126.29,
+        "saison": [
+          {
+            "semaine": "2026-S37",
+            "debut": "2026-09-07",
+            "valeur": 143.5
+          },
+          {
+            "semaine": "2026-S38",
+            "debut": "2026-09-14",
+            "valeur": 193.25
+          },
+          {
+            "semaine": "2026-S39",
+            "debut": "2026-09-21",
+            "valeur": 135.25
+          },
+          {
+            "semaine": "2026-S40",
+            "debut": "2026-09-28",
+            "valeur": 153.48
+          },
+          {
+            "semaine": "2026-S41",
+            "debut": "2026-10-05",
+            "valeur": 308.14
+          },
+          {
+            "semaine": "2026-S42",
+            "debut": "2026-10-12",
+            "valeur": 121.59
+          },
+          {
+            "semaine": "2026-S43",
+            "debut": "2026-10-19",
+            "valeur": 206.22
+          },
+          {
+            "semaine": "2026-S44",
+            "debut": "2026-10-26",
+            "valeur": 322.64
+          },
+          {
+            "semaine": "2026-S45",
+            "debut": "2026-11-02",
+            "valeur": 435.33
+          },
+          {
+            "semaine": "2026-S46",
+            "debut": "2026-11-09",
+            "valeur": 530.82
+          },
+          {
+            "semaine": "2026-S47",
+            "debut": "2026-11-16",
+            "valeur": 568.87
+          },
+          {
+            "semaine": "2026-S48",
+            "debut": "2026-11-23",
+            "valeur": 482.76
+          },
+          {
+            "semaine": "2026-S49",
+            "debut": "2026-11-30",
+            "valeur": 592.03
+          }
+        ],
+        "notifiable": true
+      },
+      {
+        "id": "covid_eaux_usees",
+        "maladie": "Covid-19",
+        "titre": "Virus du Covid-19 dans les eaux usées",
+        "explication": "Quantité de virus du Covid-19 mesurée à la station d'épuration de Rennes, rapportée à l'azote des eaux usées et lissée (SUM'eau). Elle suit la circulation du virus, malades sans symptômes compris, avec environ quatre semaines de décalage.",
+        "zone": "Rennes",
+        "unite": "indicateur SUM'eau (sans unité)",
+        "pour_cent_mille": false,
+        "url_source": "https://odisse.santepubliquefrance.fr/explore/dataset/sum-eau-indicateurs/information/",
+        "semaine": "2026-S46",
+        "debut_semaine": "2026-11-09",
+        "valeur": 7672.93,
+        "tendance": "hausse",
+        "variation": 0.503,
+        "niveau": "tres_eleve",
+        "seuils": [
+          1806.92,
+          4040.97,
+          6541.53
+        ],
+        "meme_semaine_saison_precedente": 898.22,
+        "saison": [
+          {
+            "semaine": "2026-S37",
+            "debut": "2026-09-07",
+            "valeur": 2059.95
+          },
+          {
+            "semaine": "2026-S38",
+            "debut": "2026-09-14",
+            "valeur": 2899.37
+          },
+          {
+            "semaine": "2026-S39",
+            "debut": "2026-09-21",
+            "valeur": 3618.03
+          },
+          {
+            "semaine": "2026-S40",
+            "debut": "2026-09-28",
+            "valeur": 3896.08
+          },
+          {
+            "semaine": "2026-S41",
+            "debut": "2026-10-05",
+            "valeur": 3843.52
+          },
+          {
+            "semaine": "2026-S42",
+            "debut": "2026-10-12",
+            "valeur": 3852.62
+          },
+          {
+            "semaine": "2026-S43",
+            "debut": "2026-10-19",
+            "valeur": 4223.47
+          },
+          {
+            "semaine": "2026-S44",
+            "debut": "2026-10-26",
+            "valeur": 5063.61
+          },
+          {
+            "semaine": "2026-S45",
+            "debut": "2026-11-02",
+            "valeur": 6285.89
+          },
+          {
+            "semaine": "2026-S46",
+            "debut": "2026-11-09",
+            "valeur": 7672.93
+          }
+        ],
+        "notifiable": false
+      }
+    ]
+  }
+}

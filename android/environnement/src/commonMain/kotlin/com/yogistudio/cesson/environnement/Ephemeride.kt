@@ -179,7 +179,7 @@ fun souhait(prenoms: List<String>): String? = when (prenoms.size) {
 }
 
 /** « 8 h 21 », « 15 h 02 » : une durée du jour. */
-fun formaterDuree(d: Duration): String = "${d.toHours()} h ${deuxChiffres(d.toMinutesPart())}"
+fun formaterDuree(d: Duration): String = "${d.toHours()} h ${deuxChiffres((d.toMinutes() % 60).toInt())}"
 
 /** « +2 min », « −1 min », « stable » par rapport à la veille (arrondi à la minute). */
 fun formaterEcart(d: Duration): String {

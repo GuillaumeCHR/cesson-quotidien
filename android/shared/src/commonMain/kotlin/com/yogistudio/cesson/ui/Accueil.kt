@@ -13,6 +13,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import com.yogistudio.cesson.actus.cinema
 import com.yogistudio.cesson.environnement.CarteEphemeride
+import com.yogistudio.cesson.environnement.CarteEpidemies
+import com.yogistudio.cesson.environnement.epidemies
+import com.yogistudio.cesson.pratique.CarteDeliberations
+import com.yogistudio.cesson.pratique.CarteFoodTrucks
+import com.yogistudio.cesson.pratique.foodTrucks
+import com.yogistudio.cesson.pratique.CarteVelo
+import com.yogistudio.cesson.pratique.velo
+import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
+import androidx.compose.material.icons.rounded.LunchDining
+import com.yogistudio.cesson.pratique.deliberations
+import androidx.compose.material.icons.rounded.Coronavirus
 import androidx.compose.material.icons.rounded.Today
 import com.yogistudio.cesson.actus.CarteCinema
 import com.yogistudio.cesson.transport.CarteParcRelais
@@ -57,6 +68,7 @@ import com.yogistudio.cesson.pratique.bornes
 import com.yogistudio.cesson.pratique.CarteDefibrillateurs
 import com.yogistudio.cesson.pratique.CarteBornes
 import com.yogistudio.cesson.position.rememberDemandePosition
+import com.yogistudio.cesson.position.LocaliserSiAutorise
 import com.yogistudio.cesson.position.Position
 import androidx.compose.material.icons.rounded.ElectricCar
 import androidx.compose.material.icons.rounded.Favorite
@@ -194,6 +206,14 @@ private val AIR = Tuile("air", "Qualité de l'air", Icons.Rounded.Air) { app ->
     val etat by remember(app) { app.depot.qualiteAir() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteQualiteAir(etat, reglageAlerte = { ReglageAlerteQualiteAir(app) })
 }
+private val MALADIES_VIRALES = Tuile("maladies_virales", "Maladies virales", Icons.Rounded.Coronavirus) { app ->
+    val etat by remember(app) { app.depot.epidemies() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    CarteEpidemies(etat, reglageAlerte = { com.yogistudio.cesson.rappels.ReglageAlerteMaladiesVirales(app) })
+}
+private val DELIBERATIONS = Tuile("deliberations", "Délibérations du conseil municipal", Icons.Rounded.Groups) { app ->
+    val etat by remember(app) { app.depot.deliberations() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    CarteDeliberations(etat)
+}
 private val POLLENS = Tuile("pollens", "Indice pollen", Icons.Rounded.LocalFlorist) { app ->
     val etat by remember(app) { app.depot.pollens() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CartePollens(etat, reglageAlerte = { ReglageAlertePollens(app) })
@@ -221,12 +241,26 @@ private val BORNES = Tuile("bornes", "Bornes de recharge", Icons.Rounded.Electri
     val demande = rememberDemandePosition()
     CarteBornes(etat, position, demande.enCours, demande.demander)
 }
+private val VELO = Tuile("velo", "À vélo", Icons.AutoMirrored.Rounded.DirectionsBike) { app ->
+    val etat by remember(app) { app.depot.velo() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val position by Position.actuelle.collectAsStateWithLifecycle()
+    val demande = rememberDemandePosition()
+    CarteVelo(etat, position, demande.enCours, demande.demander)
+}
 private val ACTUS_VILLE = Tuile("actus_ville", "Actualités de la ville", Icons.Rounded.Newspaper) { ActusCesson(it, FLUX_VILLE) }
+private val FOOD_TRUCKS = Tuile("food_trucks", "Food trucks", Icons.Rounded.LunchDining) { app ->
+    val etat by remember(app) { app.depot.foodTrucks() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val position by Position.actuelle.collectAsStateWithLifecycle()
+    val demande = rememberDemandePosition()
+    LocaliserSiAutorise()
+    CarteFoodTrucks(etat, position, demande.enCours, demande.demander, image = { app.depot.image(it) })
+}
 // Les actualités de la ville sont à l'accueil : c'est ce qui se passe aujourd'hui à Cesson. Les épisodes de pollution
-// et la vigilance crues y restent par leurs bandeaux ; leurs cartes sont dans l'onglet Environnement.
+// et la vigilance crues y restent par leurs bandeaux ; leurs cartes sont dans l'onglet Env. / Santé.
 val ONGLET_ACCUEIL = OngletTuiles(ACCUEIL, "l'accueil",
-    listOf(METEO, EPHEMERIDE, MON_ARRET, TRAINS, CIRCULATION, AIR, ACTUS_VILLE))
-val ONGLET_BOUGER = OngletTuiles("bouger", "l'onglet Se déplacer", listOf(VIASILVA, PARC_RELAIS, TRAINS, MON_ARRET, CIRCULATION, TRAVAUX, CARBURANTS, BORNES))
+    listOf(METEO, EPHEMERIDE, MON_ARRET, TRAINS, CIRCULATION, VELO, AIR, FOOD_TRUCKS, ACTUS_VILLE),
+    masqueesParDefaut = setOf(VELO.id))  // à l'accueil, seulement pour qui se déplace à vélo
+val ONGLET_BOUGER = OngletTuiles("bouger", "l'onglet Se déplacer", listOf(VIASILVA, PARC_RELAIS, TRAINS, MON_ARRET, VELO, CIRCULATION, TRAVAUX, CARBURANTS, BORNES))
 private val AGENDA = Tuile("agenda", "Agenda", Icons.Rounded.Event) { app ->
     val etat by remember(app) { app.depot.agenda() }.collectAsStateWithLifecycle(EtatModule.Absent)
     val mediatheque by remember(app) { app.depot.mediatheque() }.collectAsStateWithLifecycle(EtatModule.Absent)
@@ -297,10 +331,10 @@ private val ACCESSIBILITE = Tuile("accessibilite", "Accessibilité des lieux", I
     CarteAccessibilite(etat, position, demande.enCours, demande.demander)
 }
 val ONGLET_PRATIQUE = OngletTuiles("pratique", "l'onglet Pratique",
-    listOf(DEMARCHES, ELECTIONS, SIGNALEMENT, PHARMACIE_GARDE, URGENCES, DEFIBRILLATEURS, ACCESSIBILITE))
-// Le cadre de vie : air, pollens, pollution, Vilaine, eau et déchets. Après les cartes qu'il réunit (ordre d'initialisation).
-val ONGLET_ENVIRONNEMENT = OngletTuiles("environnement", "l'onglet Environnement",
-    listOf(AIR, POLLENS, EPISODES, VILAINE, USAGES_EAU, EAU_POTABLE, COLLECTE, DECHETERIE_TUILE))
+    listOf(DEMARCHES, ELECTIONS, DELIBERATIONS, SIGNALEMENT, PHARMACIE_GARDE, URGENCES, DEFIBRILLATEURS, ACCESSIBILITE))
+// Le cadre de vie et la santé : air, pollens, pollution, maladies virales, Vilaine, eau et déchets. Après les cartes qu'il réunit (ordre d'initialisation).
+val ONGLET_ENVIRONNEMENT = OngletTuiles("environnement", "l'onglet Env. / Santé",
+    listOf(AIR, POLLENS, EPISODES, MALADIES_VIRALES, VILAINE, USAGES_EAU, EAU_POTABLE, COLLECTE, DECHETERIE_TUILE))
 private val VACANCES = Tuile("vacances", "Vacances scolaires", Icons.Rounded.BeachAccess) { app ->
     val etat by remember(app) { app.depot.vacancesScolaires() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteVacances(etat)

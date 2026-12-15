@@ -1,5 +1,6 @@
 from datetime import date, datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -48,8 +49,8 @@ def test_inscription_pour_la_presidentielle():
 
 def test_liens_des_teleservices():
     liens = donnees().liens
-    assert liens.situation.startswith("https://situation.elections.interieur.gouv.fr")
-    assert liens.inscription.startswith("https://inscription.elections.interieur.gouv.fr")
+    assert urlsplit(liens.situation)[:2] == ("https", "situation.elections.interieur.gouv.fr")
+    assert urlsplit(liens.inscription)[:2] == ("https", "inscription.elections.interieur.gouv.fr")
     assert "maprocuration" in liens.procuration
 
 

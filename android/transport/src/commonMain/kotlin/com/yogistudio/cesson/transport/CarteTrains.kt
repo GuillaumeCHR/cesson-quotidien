@@ -52,7 +52,6 @@ import com.yogistudio.cesson.core.ui.LocalCompact
 import com.yogistudio.cesson.core.ui.Palette
 import com.yogistudio.cesson.core.ui.StyleChiffres
 import com.yogistudio.cesson.core.ui.TexteBientot
-import com.yogistudio.cesson.core.ui.formaterHeure
 import com.yogistudio.cesson.core.ui.rememberMaintenant
 import kotlinx.coroutines.delay
 
@@ -128,6 +127,15 @@ fun CarteTrains(
                         Retour(retour, gare, maintenant, compact)
                         return@Column
                     }
+                    // Message du serveur (nouvelle grille SNCF, travaux…) : affiché tel quel, sans mise à jour de l'app.
+                    d.annonce?.takeIf { !compact }?.let { texte ->
+                        Row(verticalAlignment = Alignment.Top) {
+                            Icon(Icons.Rounded.Info, contentDescription = null, modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(6.dp))
+                            Text(texte, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
                     if (!d.tempsReelDisponible && !compact) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.Info, contentDescription = null, modifier = Modifier.size(16.dp),
@@ -142,7 +150,7 @@ fun CarteTrains(
                         Column(verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 6.dp)) {
                             Text(dir.libelle, style = MaterialTheme.typography.titleSmall,
                                 modifier = Modifier.semantics { heading() })
-                            if (trains.isEmpty()) TexteBientot("Plus de train aujourd'hui.")
+                            if (trains.isEmpty()) TexteBientot("Aucun train dans les 24 prochaines heures.")
                             trains.forEach { t -> LigneTrain(t, maintenant, numero = !compact, favori = favoris.any { it.estLe(t) }) }
                         }
                     }
@@ -170,25 +178,26 @@ private fun Retour(retour: DonneesTrainsRetour?, gare: String, maintenant: Insta
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     val trains = prochainsEtPasses(departsDeLaGare(retour, gare, maintenant), if (compact) 2 else 4, maintenant) { it.heureTheorique }
-    if (trains.isEmpty()) TexteBientot("Plus de train vers Rennes ou Cesson aujourd'hui.")
+    if (trains.isEmpty()) TexteBientot("Aucun train vers Rennes ou Cesson dans les 24 prochaines heures.")
     trains.forEach { LigneRetour(it, maintenant, detail = !compact) }
 }
 
 @Composable
 private fun LigneRetour(t: DepartRetour, maintenant: Instant, detail: Boolean) {
-    val prevue = formaterHeure(t.heureTheorique, maintenant)
-    val reelle = t.heureReelle?.takeIf { t.statut == StatutTrain.RETARD }?.let { formaterHeure(it, maintenant) }
-    val arrivee = formaterHeure(t.heureArrivee, maintenant)
+    val prevue = formaterHeureTrain(t.heureTheorique, maintenant)
+    val reelle = t.heureReelle?.takeIf { t.statut == StatutTrain.RETARD }?.let { formaterHeureTrain(it, maintenant) }
+    val arrivee = formaterHeureTrain(t.heureArrivee, maintenant)
     val statut = libelleStatut(t)
     val supprime = t.statut == StatutTrain.SUPPRIME
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
             contentDescription = buildString {
-                append("Train $prevue vers ${t.destination}, ")
+                append("Train de $prevue pour ${t.arrivee}, ")
                 append(if (t.statut == StatutTrain.RETARD) "retard de ${t.retardMin} minutes, départ prévu à $reelle" else statut)
                 if (!supprime) append(". Arrivée à ${t.arrivee} à $arrivee")
                 append(". ${t.ligne} numéro ${t.numero}")
+                if (t.destination != t.arrivee) append(", direction ${t.destination}")
             }
         },
     ) {
@@ -211,13 +220,15 @@ private fun LigneRetour(t: DepartRetour, maintenant: Instant, detail: Boolean) {
                         color = MaterialTheme.colorScheme.error)
                 }
                 Spacer(Modifier.width(10.dp))
-                Text(t.destination, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // La gare où l'on descend, pas le terminus : un TGV Saint-Malo → Paris s'arrête à Rennes.
+                Text("→ ${t.arrivee}", style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (!supprime) Text(
+            Text(
                 buildString {
-                    if (detail) append("${t.ligne} · n° ${t.numero} · ")
-                    append("arrivée à ${t.arrivee} à $arrivee")
-                },
+                    if (!supprime) append("arrivée à $arrivee")
+                    if (detail) append("${if (supprime) "" else " · "}${t.ligne} n° ${t.numero}")
+                    if (t.destination != t.arrivee) append(" · direction ${t.destination}")
+                }.removePrefix(" · "),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -229,8 +240,8 @@ const val TITRE_TRAIN = "Mon trajet en train"
 
 @Composable
 private fun LigneTrain(t: DepartTrain, maintenant: Instant, numero: Boolean = true, favori: Boolean = false) {
-    val prevue = formaterHeure(t.heureTheorique, maintenant)
-    val reelle = t.heureReelle?.takeIf { t.statut == StatutTrain.RETARD }?.let { formaterHeure(it, maintenant) }
+    val prevue = formaterHeureTrain(t.heureTheorique, maintenant)
+    val reelle = t.heureReelle?.takeIf { t.statut == StatutTrain.RETARD }?.let { formaterHeureTrain(it, maintenant) }
     val statut = libelleStatut(t)
     val supprime = t.statut == StatutTrain.SUPPRIME
     Row(

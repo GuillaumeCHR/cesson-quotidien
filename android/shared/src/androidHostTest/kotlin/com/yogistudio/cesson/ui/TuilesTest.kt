@@ -12,7 +12,18 @@ class TuilesTest {
     fun ordreChoisiPuisNouvellesCartesSansLesMasquees() {
         val config = ConfigAccueil(ordre = listOf("mon_arret", "arrets"), masquees = setOf("carburants"))
         // « parc_relais », « trains » et « circulation » n'existaient pas quand l'ordre a été enregistré : il arrive à sa place par défaut, après.
-        assertEquals(listOf("mon_arret", "arrets", "parc_relais", "trains", "circulation", "travaux", "bornes"), cartesVisibles(ONGLET_BOUGER, config).map { it.id })
+        assertEquals(listOf("mon_arret", "arrets", "parc_relais", "trains", "velo", "circulation", "travaux", "bornes"), cartesVisibles(ONGLET_BOUGER, config).map { it.id })
+    }
+
+    @Test
+    fun carteMasqueeParDefautTantQuElleNEstPasChoisie() {
+        fun visibles(c: ConfigAccueil) = cartesVisibles(ONGLET_ACCUEIL, avecDefauts(ONGLET_ACCUEIL, c)).map { it.id }
+        val toutes = ONGLET_ACCUEIL.tuiles.map { it.id }
+        assertTrue("velo" !in visibles(ConfigAccueil(emptyList(), emptySet())))
+        // Un accueil réglé avant l'arrivée de la carte ne change pas.
+        assertTrue("velo" !in visibles(ConfigAccueil(toutes - "velo", setOf("air"))))
+        // Choisie dans le guide ou dans Personnaliser : l'ordre complet est enregistré, elle s'affiche.
+        assertTrue("velo" in visibles(ConfigAccueil(toutes, emptySet())))
     }
 
     @Test

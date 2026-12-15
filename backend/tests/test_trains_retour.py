@@ -115,3 +115,9 @@ def test_retour_supprime_garde_jusqu_au_suivant(tmp_path):
     fin = min(depart_b + timedelta(minutes=2), depart_a + timedelta(hours=1))
     d = c.convertir({"horaires": HORAIRES, "flux": vide}, fin + timedelta(seconds=1))
     assert not any(x.numero == a["numero"] and x.arret == gare for x in d.departs)
+
+
+def test_nom_de_gare_sans_hall():
+    from cesson.collecteurs.trains import nom_gare
+    assert nom_gare("Paris Montparnasse Hall 1 - 2") == "Paris Montparnasse"
+    assert nom_gare("Saint-Malo") == "Saint-Malo"

@@ -3,6 +3,7 @@
   collecter <module>… [--sortie public] [--etat etat]   lance un ou plusieurs collecteurs
   schemas [--dossier schemas]                           régénère les JSON Schema
   sante [--etat etat]                                   affiche le tableau de santé
+  annonce-trains "texte" --jusqu-au AAAA-MM-JJ [--etat etat]   message de la carte des trains (--effacer pour l'ôter)
 """
 
 from __future__ import annotations
@@ -73,6 +74,25 @@ def sante(args: argparse.Namespace) -> int:
     return code
 
 
+def annonce_trains(args: argparse.Namespace) -> int:
+    """Message de la carte des trains, prioritaire sur l'annonce automatique d'une nouvelle grille ; publié à la
+    collecte suivante (2 à 5 min)."""
+    from datetime import date
+    from .collecteurs.trains import FICHIER_ANNONCE
+    chemin = Path(args.etat) / FICHIER_ANNONCE
+    if args.effacer:
+        chemin.unlink(missing_ok=True)
+        print("annonce effacée")
+        return 0
+    if not args.texte or not args.jusqu_au:
+        print("texte et --jusqu-au requis (ou --effacer)", file=sys.stderr)
+        return 2
+    date.fromisoformat(args.jusqu_au)
+    ecrire_atomique(chemin, json.dumps({"texte": args.texte, "jusqu_au": args.jusqu_au}, ensure_ascii=False) + "\n")
+    print(f"annonce publiée jusqu'au {args.jusqu_au} inclus")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     p = argparse.ArgumentParser(prog="cesson")
@@ -88,6 +108,12 @@ def main(argv: list[str] | None = None) -> int:
     h = sp.add_parser("sante")
     h.add_argument("--etat", default="etat")
     h.set_defaults(f=sante)
+    a = sp.add_parser("annonce-trains")
+    a.add_argument("texte", nargs="?")
+    a.add_argument("--jusqu-au", dest="jusqu_au")
+    a.add_argument("--effacer", action="store_true")
+    a.add_argument("--etat", default="etat")
+    a.set_defaults(f=annonce_trains)
     args = p.parse_args(argv)
     return args.f(args)
 

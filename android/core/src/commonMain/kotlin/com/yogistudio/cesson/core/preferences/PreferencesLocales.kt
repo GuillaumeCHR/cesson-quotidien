@@ -58,6 +58,9 @@ class PreferencesLocales(private val preferencesCesson: DataStore<Preferences>) 
     private val cleSeuilVigilance = stringPreferencesKey("alerte_vigilance_seuil")
     private val cleAlerteQualiteAir = booleanPreferencesKey("alerte_qualite_air")
     private val cleSeuilQualiteAir = intPreferencesKey("alerte_qualite_air_seuil")
+    private val cleMaladiesVirales = stringSetPreferencesKey("alerte_maladies_virales")
+    private val cleSeuilMaladiesVirales = stringPreferencesKey("alerte_maladies_virales_seuil")
+    private val cleEtatMaladiesVirales = stringSetPreferencesKey("alerte_maladies_virales_etat")
     private val cleTrainsFavoris = stringPreferencesKey("trains_favoris")
     private val cleAlertesTrainsEnvoyees = stringSetPreferencesKey("alertes_trains_envoyees")
     private val cleSpectaclesFavoris = stringSetPreferencesKey("spectacles_favoris")
@@ -271,6 +274,32 @@ class PreferencesLocales(private val preferencesCesson: DataStore<Preferences>) 
         preferencesCesson.edit { it[cleSeuilQualiteAir] = seuil }
     }
 
+    /**
+     * Maladies virales suivies en notification (« grippe », « covid ») : aucune tant que l'utilisateur n'en a pas
+     * choisi. Le seuil est un nom de NiveauEpidemie (module environnement) : « TRES_ELEVE » par défaut.
+     */
+    val alertesMaladiesVirales: Flow<Set<String>> = preferencesCesson.data.map { it[cleMaladiesVirales] ?: emptySet() }
+
+    suspend fun suivreMaladieVirale(id: String, suivie: Boolean) {
+        preferencesCesson.edit {
+            val actuelles = it[cleMaladiesVirales] ?: emptySet()
+            it[cleMaladiesVirales] = if (suivie) actuelles + id else actuelles - id
+        }
+    }
+
+    val seuilMaladiesVirales: Flow<String> = preferencesCesson.data.map { it[cleSeuilMaladiesVirales] ?: SEUIL_MALADIES_VIRALES_DEFAUT }
+
+    suspend fun enregistrerSeuilMaladiesVirales(seuil: String) {
+        preferencesCesson.edit { it[cleSeuilMaladiesVirales] = seuil }
+    }
+
+    /** État des alertes maladies virales (« envoye:grippe:2026-S49 », « au-dessus:grippe ») : une par semaine au plus. */
+    val etatMaladiesVirales: Flow<Set<String>> = preferencesCesson.data.map { it[cleEtatMaladiesVirales] ?: emptySet() }
+
+    suspend fun enregistrerEtatMaladiesVirales(etat: Set<String>) {
+        preferencesCesson.edit { it[cleEtatMaladiesVirales] = etat }
+    }
+
     /** Trains favoris (liste JSON de TrainFavori, module transport) : prévenir d'un retard ou d'une suppression. */
     val trainsFavoris: Flow<String?> = preferencesCesson.data.map { it[cleTrainsFavoris] }
 
@@ -363,6 +392,7 @@ const val SEUIL_POLLENS_DEFAUT = 4
 
 /** Par défaut, on prévient dès un indice ATMO « dégradé ». */
 const val SEUIL_QUALITE_AIR_DEFAUT = 3
+const val SEUIL_MALADIES_VIRALES_DEFAUT = "TRES_ELEVE"
 
 /** Par défaut, on prévient dès la vigilance météo jaune. */
 const val SEUIL_VIGILANCE_DEFAUT = "JAUNE"
@@ -392,20 +422,22 @@ fun deplacer(ordre: List<String>, id: String, sens: Int): List<String> {
 const val MODE_VOITURE = "voiture"
 const val MODE_STAR = "star"
 const val MODE_TRAIN = "train"
+const val MODE_VELO = "velo"
 const val MOTORISATION_THERMIQUE = "thermique"
 const val MOTORISATION_HYBRIDE = "hybride"
 const val MOTORISATION_ELECTRIQUE = "electrique"
 
 /** Cartes de transport, par identifiant de tuile, et ce qui les rend utiles. */
-val TUILES_TRANSPORT = setOf("arrets", "mon_arret", "parc_relais", "trains", "circulation", "travaux", "carburants", "bornes")
+val TUILES_TRANSPORT = setOf("arrets", "mon_arret", "parc_relais", "trains", "circulation", "travaux", "velo", "carburants", "bornes")
 
 /**
  * Cartes de transport utiles selon les déplacements : bus et métro → ViaSilva et mon arrêt ; train → la halte ;
- * voiture → circulation, travaux, parc relais, et carburants (thermique, hybride) ou bornes (électrique, hybride).
+ * vélo → parkings, gonflage et travaux ; voiture → circulation, travaux, parc relais, et carburants (thermique, hybride) ou bornes (électrique, hybride).
  */
 fun tuilesUtiles(modes: Set<String>, motorisation: String?): Set<String> = buildSet {
     if (MODE_STAR in modes) addAll(listOf("arrets", "mon_arret"))
     if (MODE_TRAIN in modes) add("trains")
+    if (MODE_VELO in modes) addAll(listOf("velo", "travaux"))
     if (MODE_VOITURE in modes) {
         addAll(listOf("circulation", "travaux", "parc_relais"))
         if (motorisation != MOTORISATION_ELECTRIQUE) add("carburants")

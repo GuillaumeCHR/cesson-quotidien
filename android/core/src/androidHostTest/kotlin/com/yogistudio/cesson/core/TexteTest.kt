@@ -2,6 +2,7 @@ package com.yogistudio.cesson.core
 
 import com.yogistudio.cesson.core.texte.decimales
 import com.yogistudio.cesson.core.texte.deuxChiffres
+import com.yogistudio.cesson.core.texte.milliers
 import com.yogistudio.cesson.core.texte.encoderFormulaire
 import com.yogistudio.cesson.core.texte.sansAccents
 import org.junit.Assert.assertEquals
@@ -34,6 +35,11 @@ class TexteTest {
     @Test
     fun `deux chiffres comme 02d`() {
         for (n in -20..130) assertEquals("%02d".format(n), deuxChiffres(n))
+    }
+
+    @Test
+    fun `milliers comme Java`() {
+        for (n in listOf(0, 7, 999, 1000, 12345, 1_000_000, 999_999, -1, -999, -1234)) assertEquals(String.format(Locale.FRANCE, "%,d", n), milliers(n))
     }
 
     @Test

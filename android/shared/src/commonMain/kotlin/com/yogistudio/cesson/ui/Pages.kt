@@ -52,6 +52,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.unit.sp
 import com.yogistudio.cesson.core.donnees.EtatModule
+import com.yogistudio.cesson.core.donnees.Fraicheur
 import com.yogistudio.cesson.core.signalement.ContexteSignalement
 import com.yogistudio.cesson.core.signalement.LocalSignaleur
 import com.yogistudio.cesson.core.ui.CarteDonnee
@@ -68,6 +69,35 @@ import kotlinx.serialization.json.JsonElement
 
 // --- Sources et licences ---------------------------------------------------------------------
 
+private class JeuDetaille(val module: String, val producteur: String, val intitule: String, val url: String, val licence: String)
+
+/**
+ * Jeux de données précis des cartes Maladies virales et Délibérations : intitulé, lien et licence exacts (métadonnées
+ * d'Odissé et de data.gouv.fr, vérifiées le 13/12/2026). Chacun remplace, dans la liste, la ligne générale de son module.
+ */
+private val JEUX_DETAILLES = listOf(
+    JeuDetaille("epidemies", "Santé publique France (Odissé, réseau OSCOUR®)", "Grippe : Passages aux urgences et Actes SOS Médecins (Département)",
+        "https://odisse.santepubliquefrance.fr/explore/dataset/grippe-passages-aux-urgences-et-actes-sos-medecins-departement/information/",
+        "Licence Ouverte 2.0"),
+    JeuDetaille("epidemies", "Santé publique France (Odissé, réseau OSCOUR®)", "COVID-19 : Passages aux urgences et Actes SOS Médecins (Département)",
+        "https://odisse.santepubliquefrance.fr/explore/dataset/covid-19-passages-aux-urgences-et-actes-sos-medecins-departement/information/",
+        "Licence Ouverte 2.0"),
+    JeuDetaille("epidemies", "Santé publique France (Odissé, SUM'eau)", "SUM'eau : Surveillance du COVID-19 dans les eaux usées",
+        "https://odisse.santepubliquefrance.fr/explore/dataset/sum-eau-indicateurs/information/", "Licence Ouverte 2.0"),
+    JeuDetaille("deliberations", "Mégalis Bretagne, via data.gouv.fr", "Délibérations des organismes adhérents de Mégalis Bretagne",
+        "https://www.data.gouv.fr/datasets/deliberations-des-organismes-adherents-de-megalis-bretagne", "Licence Ouverte 2.0"),
+    JeuDetaille("velo", "Rennes Métropole", "Parkings vélos sur Rennes Métropole",
+        "https://data.rennesmetropole.fr/explore/dataset/parkings_velos_sur_rennes_metropole/", "ODbL"),
+    JeuDetaille("velo", "Rennes Métropole", "Stations de réparation et gonflage pour vélo sur Rennes Métropole",
+        "https://data.rennesmetropole.fr/explore/dataset/stations-reparation-velo/", "ODbL"),
+    JeuDetaille("velo", "Rennes Métropole", "Aménagements cyclables sur Rennes Métropole",
+        "https://data.rennesmetropole.fr/explore/dataset/amenagement_cyclable/", "ODbL"),
+)
+
+private class LigneSource(
+    val cle: String, val titre: String, val producteur: String?, val licence: String, val fraicheur: Fraicheur, val url: String?,
+)
+
 /** Liste les jeux de données réellement reçus, avec leur source, leur licence et leur fraîcheur. */
 @Composable
 fun EcranSources(app: ServicesCesson) {
@@ -83,7 +113,8 @@ fun EcranSources(app: ServicesCesson) {
     LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
         item {
             Text(
-                "Toutes les données proviennent de sources publiques. Chacune est citée avec sa licence. " +
+                "Les données proviennent de sources publiques, sauf les passages des food trucks, repris avec l'accord de " +
+                    "HelloTrucks. Chacune est citée avec sa licence. " +
                     "Les fichiers dérivés de données sous ODbL sont eux-mêmes diffusés sous ODbL.",
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -93,18 +124,25 @@ fun EcranSources(app: ServicesCesson) {
             item { Text("Aucune donnée reçue pour l'instant.", Modifier.padding(16.dp)) }
         }
         // Une ligne par source : la qualité de l'air, les pollens et les épisodes de pollution viennent tous d'Atmo.
-        items(etats.filterIsInstance<EtatModule.Disponible<JsonElement>>().distinctBy { it.fichier.meta.source },
-            key = { it.fichier.module }) { e ->
-            val meta = e.fichier.meta
+        // Maladies virales et délibérations : une ligne par jeu de données, avec son intitulé exact.
+        val lignes = etats.filterIsInstance<EtatModule.Disponible<JsonElement>>().distinctBy { it.fichier.meta.source }
+            .flatMap { e ->
+                val meta = e.fichier.meta
+                val jeux = JEUX_DETAILLES.filter { it.module == e.fichier.module }
+                if (jeux.isEmpty()) listOf(LigneSource(e.fichier.module, meta.source, null, meta.licence, e.fraicheur, meta.urlSource))
+                else jeux.map { LigneSource("${it.module}|${it.url}", it.intitule, it.producteur, it.licence, e.fraicheur, it.url) }
+            }
+        items(lignes, key = { it.cle }) { l ->
             ListItem(
-                headlineContent = { Text(meta.source) },
+                headlineContent = { Text(l.titre) },
                 supportingContent = {
                     Column {
-                        Text("Licence : ${meta.licence}")
-                        LigneFraicheur(e.fraicheur, maintenant)
+                        l.producteur?.let { Text(it) }
+                        Text("Licence : ${l.licence}")
+                        LigneFraicheur(l.fraicheur, maintenant)
                     }
                 },
-                trailingContent = meta.urlSource?.let { url ->
+                trailingContent = l.url?.let { url ->
                     { IconButtonLien(url) { uri.openUri(url) } }
                 },
             )

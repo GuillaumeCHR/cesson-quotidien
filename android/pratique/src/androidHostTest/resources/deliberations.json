@@ -1,0 +1,326 @@
+{
+  "module": "deliberations",
+  "version_schema": 1,
+  "meta": {
+    "source": "Mégalis Bretagne, via data.gouv.fr",
+    "licence": "Licence Ouverte 2.0",
+    "url_source": "https://www.data.gouv.fr/datasets/deliberations-des-organismes-adherents-de-megalis-bretagne",
+    "recupere_le": "2026-12-13T16:52:44.537222Z",
+    "valide_jusqu_a": "2026-12-14T16:52:44.537222Z",
+    "etat": "ok"
+  },
+  "donnees": {
+    "seances": [
+      {
+        "date": "2026-11-20",
+        "deliberations": [
+          {
+            "numero": "2026103CM",
+            "objet": "Commission communale pour l'accessibilité : modification de la composition",
+            "matiere": "Institutions et vie politique/Fonctionnement des assemblees",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1234332/08046bcc4ddbbcc1574f6c8fbd2c50c06b2dbaf36e990d9805e4f1596a14834c.pdf"
+          },
+          {
+            "numero": "2026104CM",
+            "objet": "Convention de servitudes entre la commune de Cesson-Sévigné et ENEDIS pour les ouvrages souterrains - AX 0013",
+            "matiere": "Domaine et patrimoine/Autres actes de gestion du domaine public",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1234347/cf7ad5b05c774dda22ae4fb0ab494864445486285c07bbd1ae58a51712479387.pdf"
+          },
+          {
+            "numero": "2026105CM",
+            "objet": "Convention de maîtrise d'ouvrage unique entre la commune de Cesson-Sévigné et Rennes Métropole : avenant n°1- opération d'aménagement de la rue de la Rigourdière et du chemin du bois de la justice",
+            "matiere": "Domaine et patrimoine/Autres actes de gestion du domaine public",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1234349/239d45421028f3aad95fe400d75c2477e0fcf34d17d55fd524906f67d525f813.pdf"
+          },
+          {
+            "numero": "2026106CM",
+            "objet": "Convention territoriale globale avec la caisse d'allocations familiales d'Ille-et-Vilaine incluant le schéma pluriannuel de maintien et de développement de l'offre d'accueil du jeune enfant",
+            "matiere": "Domaines de competences par themes/Aide sociale",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1234373/bd3cbc8d1a2fa209fc9a1ad57ab893e0b3e739e8ac6549fe75e6cdca48636d29.pdf"
+          },
+          {
+            "numero": "2026107CM",
+            "objet": "Convention pour le maintien de l'unité d'enseignement «hisse et ho » pour enfants autistes à l'école maternelle Bourgchevreuil : renouvellement",
+            "matiere": "Domaines de competences par themes/Enseignement",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1234374/44769dc64d8c86d3a92d0fd2817c68bc698ab67ce49a330379fca2feb76fc07c.pdf"
+          },
+          {
+            "numero": "2026108CM",
+            "objet": "Proposition d'ouvertures exceptionnelles des commerces et concesssions automobiles les dimanches et jours fériés pour l'année 2027 - avis",
+            "matiere": "Libertes publiques et pourvoirs de police/Autres actes reglementaires",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1234378/65e371c670be905a688e21ea03f48e9a065d3cdf82bac28f1dd6e29117b2d136.pdf"
+          },
+          {
+            "numero": "2026109CM",
+            "objet": "Commission locale d'évaluation des charges transférées : transfert du réseau for",
+            "matiere": "Institutions et vie politique/Intercommunalite",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1234416/9c6cd4fb2b106ba77c7e8e599c077f68daea3cb0763796bb3da5a2892864ac2e.pdf"
+          },
+          {
+            "numero": "2026110CM",
+            "objet": "Modification du tableau des effectifs",
+            "matiere": "Fonction publique/Personnel titulaires et stagiaires de la F.P.T.",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1234379/e3d3551667e3618bfcb6c2bd284d320bf1d676c6bae8ccb57128f8f1e7265cac.pdf"
+          },
+          {
+            "numero": "2026111CM",
+            "objet": "Décision modificative n°2 au budget principal",
+            "matiere": "Finances locales/Decisions budgetaires",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1234382/7577293938764864edc92b1e0292dfc313eba93080b4a5dabb1e46ebc9ccc266.pdf"
+          },
+          {
+            "numero": "2026112CM",
+            "objet": "Modification de la subvention de fonctionnement attribuée au CCAS de la ville de Cesson-Sévigné",
+            "matiere": "Finances locales/Subventions",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1234384/c043bd7c1a1cf9077c948c3afcbe5264a358229d0a68b21f07a7ecabf376e65c.pdf"
+          },
+          {
+            "numero": "2026113CM",
+            "objet": "Clôture du budget annexe production d'énergies renouvelables",
+            "matiere": "Finances locales/Divers",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1234387/d5ce037c22d8996b0a2f41cd937cad70e5b26ad17376e5ef5c5199a1ea0c0924.pdf"
+          }
+        ]
+      },
+      {
+        "date": "2026-10-07",
+        "deliberations": [
+          {
+            "numero": "2026085CM",
+            "objet": "Modification du parcellaire cadastral de la promesse de bail emphytéotique site du chemin de bray",
+            "matiere": "Urbanisme/Documents d urbanisme",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1214513/e5dfbb7d3fea88b17dca964317189d41d86219d1f6f7e1f00459ec5bef072dfb.pdf"
+          },
+          {
+            "numero": "2026086CM",
+            "objet": "Traité de concession pour l'aménagement d'un parc d'habitat à la Monniais : avenant n°3",
+            "matiere": "Urbanisme/Documents d urbanisme",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1214514/a64c213d7080ef6286c648d28c412357b0170e25e5109742bdcab0e872fcdafe.pdf"
+          },
+          {
+            "numero": "2026087CM",
+            "objet": "Convention d'apport au droit de chasse au grand gibier : avenant n°1",
+            "matiere": "Domaine et patrimoine/Autres actes de gestion du domaine public",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1214517/23c7541021e7baaf1e60b359c653fd39890996f34e9dfebd9c3920b31409453f.pdf"
+          },
+          {
+            "numero": "2026088CM",
+            "objet": "Création de l'école primaire des Pierrins dans le quartier de ViaSilva",
+            "matiere": "Domaines de competences par themes/Enseignement",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1214519/40e7e9068b625b0ba5ed2823703d5a326574c1ad1d3e551f15d5cfcf74521c94.pdf"
+          },
+          {
+            "numero": "2026089CM",
+            "objet": "Convention de mise à disposition d'agents communaux à l'école Notre-Dame : renouvellement",
+            "matiere": "Domaines de competences par themes/Enseignement",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1214520/033e24fd7d24536a239f293cb6396da83110ef09ba23c21c9befb8b9e8d8a9b7.pdf"
+          },
+          {
+            "numero": "2026090CM",
+            "objet": "Maison des jeunes : mise à jour du règlement intérieur",
+            "matiere": "Domaines de competences par themes/Enseignement",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1214523/e9793a99feba2b27a0f63b99cb4d914b8ebe87cb8685e61759163ff63418260f.pdf"
+          },
+          {
+            "numero": "2026091CM",
+            "objet": "Accueils de loisirs maternel et élémentaire : mise à jour du règlement intérieur",
+            "matiere": "Domaines de competences par themes/Enseignement",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1214526/280ed274e3c6fadfe0a02093346d08885718a7ca5e01090db3abc41ea727e3b6.pdf"
+          },
+          {
+            "numero": "2026092CM",
+            "objet": "Information : point sur la rentrée scolaire faits notables et effectifs",
+            "matiere": "Domaines de competences par themes/Enseignement",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1214529/6c8b2f07c527b8655e7789911f22409564fc0325dc744754c05748e9db3b0992.pdf"
+          },
+          {
+            "numero": "2026093CM",
+            "objet": "Convention de partenariat entre la ville de Cesson-Sévigné et la société airfit pour l'entretien des aires de fitness de Champagne et de Dézerseul",
+            "matiere": "Finances locales/Subventions",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1214531/4832dff7ae8269ffa3c259582d3942de301a515cdaa5a49a65e63306c903c3ae.pdf"
+          },
+          {
+            "numero": "2026094CM",
+            "objet": "Conventions de partenariat 2026-2030",
+            "matiere": "Finances locales/Subventions",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1214532/125f01fe1f7d2ecf3c99d899d25ea89ef059dbf7bddeda3682c7969bd04e5fb4.pdf"
+          },
+          {
+            "numero": "2026095CM",
+            "objet": "Versement d'une subvention « événement » à la fcpe des écoles Bourgchevreuil",
+            "matiere": "Finances locales/Subventions",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1214534/2553d5794373f3adc7d164d342283d0b346149faa1c116fbb992c0cedb5efdbd.pdf"
+          },
+          {
+            "numero": "2026096CM",
+            "objet": "Versement d'une subvention exceptionnelle au Cesson Rennes Métropole handball",
+            "matiere": "Finances locales/Subventions",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1214535/db0bd0c93888cbecb0d763d0df1f0580706aada60b2b2ba9271274e53230ba8f.pdf"
+          },
+          {
+            "numero": "2026097CM",
+            "objet": "Convention d'occupation temporaire avec l'association bagad parcelle zy n°198",
+            "matiere": "Finances locales/Subventions",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1214536/37bc2991e9fda5fd5d245448c73ed7995338fb475383bd222c7bb5416cb4688f.pdf"
+          },
+          {
+            "numero": "2026098CM",
+            "objet": "Versement d'une subvention exceptionnelle à l'association « senopole : accompagner et éduquer, ensemble » dans le cadre de l'événement rose and moove",
+            "matiere": "Finances locales/Subventions",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1214537/a704a54b38825f6ca263d0aca815a54094a8b103a3c310d47da8ea6809060494.pdf"
+          },
+          {
+            "numero": "2026099CM",
+            "objet": "Règlement intérieur de la médiathèque - révision",
+            "matiere": "Domaines de competences par themes/Culture",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1214539/1ff528eb4bb3b72f864de2194259e4924acfe619f08850a8080d18015580dd9d.pdf"
+          },
+          {
+            "numero": "2026100CM",
+            "objet": "Protocole d'accord transactionnel avec des particuliers",
+            "matiere": "Domaine et patrimoine/Autres actes de gestion du domaine public",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1214540/b7781e43a9d33466e0c1c89d2f0e025dd3f0928e8b9b97a7f839d99fc646418e.pdf"
+          },
+          {
+            "numero": "2026101CM",
+            "objet": "Modification du tableau des effectifs",
+            "matiere": "Fonction publique/Personnel titulaires et stagiaires de la F.P.T.",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1214541/b4ab375b8bee1a474c5081ecde57216abd6e24b5a20e1a20c98c76dffb04c918.pdf"
+          },
+          {
+            "numero": "2026102CM",
+            "objet": "Admissions en non-valeur et créances éteintes",
+            "matiere": "Finances locales/Decisions budgetaires",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1214543/c579775e8dc05dffd4c084adbc318a96aca13801752c1bb2c2b557100a9d5b81.pdf"
+          }
+        ]
+      },
+      {
+        "date": "2026-07-01",
+        "deliberations": [
+          {
+            "numero": "2026065CM",
+            "objet": "Commission locale d'évaluation des charges transférées désignation des représentants",
+            "matiere": "Institutions et vie politique/Fonctionnement des assemblees",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1157400/b712807fe51deff8de210c131d81bc3ed33e4f9d5c61eab757f4ca0570f65614.pdf"
+          },
+          {
+            "numero": "2026066CM",
+            "objet": "Adoption du règlement intérieur du conseil municipal",
+            "matiere": "Institutions et vie politique/Fonctionnement des assemblees",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1157409/ee7df7f0c271f19119ad5dc3414bc9fd8993e34d72c2cd32103a45396843c155.pdf"
+          },
+          {
+            "numero": "2026067CM",
+            "objet": "Désignation du referent deontologique de lelu local",
+            "matiere": "Institutions et vie politique/Fonctionnement des assemblees",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1157421/b35fbf7f50e19e2c8736c8bec0646833b0dc75dacb6f1d010e343d91f3dfa96c.pdf"
+          },
+          {
+            "numero": "2026068CM",
+            "objet": "Convention d'occupation temporaire entre la SPLA ViaSilva et la ville de Cesson-Sévigné parcelle zy n°198",
+            "matiere": "Urbanisme/Actes relatifs au droit d occupation ou d utilisation des sols",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1157428/24a22b12b159dd1ddfa8052aa8c8acbe69a78561c217dde0dac5aea9c728945f.pdf"
+          },
+          {
+            "numero": "2026069CM",
+            "objet": "Cession de la parcelle YD 382 au profit d'un particulier",
+            "matiere": "Urbanisme/Actes relatifs au droit d occupation ou d utilisation des sols",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1157434/2b58c1650a5c057e3bd03738cf879b7fa65cb67e3e0f1b83297105bea4d2548b.pdf"
+          },
+          {
+            "numero": "2026070CM",
+            "objet": "Cession portion du chemin rural n°165",
+            "matiere": "Urbanisme/Actes relatifs au droit d occupation ou d utilisation des sols",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1157437/7adf575825d435ad9f9f60cbfc5f6ee2796223956382a2a7dfb68ddf2b7b6780.pdf"
+          },
+          {
+            "numero": "2026071CM",
+            "objet": "Acquisition d'un local pour la création d'une mam",
+            "matiere": "Urbanisme/Actes relatifs au droit d occupation ou d utilisation des sols",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1157443/b1ec4346106503a8c2760c01fbcd0630b3c0ec26f7d6350e3a17885fd9dbe2c7.pdf"
+          },
+          {
+            "numero": "2026072CM",
+            "objet": "Frais de fonctionnement pour les élèves extérieurs scolarisés à Cesson-Sévigné pour l'année scolaire 2025-2026",
+            "matiere": "Finances locales/Interventions economiques",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1157453/b6e86ad635470221bd5080506479570bd87977dc8b0c7e5d57c27343fedd50da.pdf"
+          },
+          {
+            "numero": "2026073CM",
+            "objet": "Convention d'objectifs 2026-2027 à 2029-2030 avec la sasu les irreductibles Cesson Rennes Métropole handball",
+            "matiere": "Finances locales/Subventions",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1157470/f62d3ff5ee333a73f8f61cc35f5f939d4c0a58d85371110f478a8b3433feb81d.pdf"
+          },
+          {
+            "numero": "2026074CM",
+            "objet": "Contrats de partenariat entre la ville de Cesson-Sévigné et 3 athletes de haut niveau dans le cadre des jeux olympiques et paralympiques de los angeles 2028",
+            "matiere": "Finances locales/Subventions",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1157503/131ce14e310d20f65630337223b7a32d3155942f86c69bb3f9da569151161938.pdf"
+          },
+          {
+            "numero": "2026075CM",
+            "objet": "Convention de partenariat avec lucal en vue de l'animation de la place de l'église par un bal populaire le samedi 27 juin 2026",
+            "matiere": "Finances locales/Subventions",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1157508/301e95be01303eea6c4b73d164b489478e832dd6185b58e12fd9b361408c50d6.pdf"
+          },
+          {
+            "numero": "2026076CM",
+            "objet": "Convention générale d'utilisation des missions facultatives du CDG35",
+            "matiere": "Fonction publique/Personnel titulaires et stagiaires de la F.P.T.",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1157585/3dd4f0a6acc26c76732042bd588936eb94df5c5117284f8a521f8821409caad7.pdf"
+          },
+          {
+            "numero": "2026077CM",
+            "objet": "Convention d'adhésion à la procédure de médiation préalable obligatoire avec le CDG35",
+            "matiere": "Fonction publique/Personnel titulaires et stagiaires de la F.P.T.",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1157511/fe9b272493e961ee05160465784476789318c5551f0c1d613480bc212f8f8ec2.pdf"
+          },
+          {
+            "numero": "2026078CM",
+            "objet": "Modification du tableau des effectifs",
+            "matiere": "Fonction publique/Personnel titulaires et stagiaires de la F.P.T.",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1157520/fac549327849ab01d2e511e5fbd21ef60bf07756d04429fe81a8a0b5bf5e35ee.pdf"
+          },
+          {
+            "numero": "2026079CM",
+            "objet": "Schéma départemental d'accueil et d'habitat des gens du voyage : avis",
+            "matiere": "Domaine et patrimoine/Autres actes de gestion du domaine public",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1157523/2776676105dbd28d535d33ace5da1f1cd70b689f435040e404af6468a360dfc9.pdf"
+          },
+          {
+            "numero": "2026080CM",
+            "objet": "Remboursement d'un sinistre non couvert par l'assurance",
+            "matiere": "Finances locales/Divers",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1157526/e4c1e8ac94d65a3fca56dfecc88edd32c57b733d1c1e5a19b4f725d5e7a3dfbe.pdf"
+          },
+          {
+            "numero": "2026081CM",
+            "objet": "Aides aux séjours : modification du montant des subventions scolaires",
+            "matiere": "Finances locales/Subventions",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1157531/54e05659f86e8e3cfde28dab0edc0d5711ed2ea718fe2e6ad4c182dccab43b52.pdf"
+          },
+          {
+            "numero": "2026082CM",
+            "objet": "Gardiennage de l'église communale montant de l'indemnité annuelle pour 2026",
+            "matiere": "Finances locales/Divers",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1157533/7c700e56da478ba7e3e355b8b03531da372c2c969e1c9b985913a6e750dfcde7.pdf"
+          },
+          {
+            "numero": "2026083CM",
+            "objet": "Budget principal : décision modificative n°1",
+            "matiere": "Finances locales/Decisions budgetaires",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1157535/7d4274d297a83797040ca73d9760980b6ca3bd45d5ddd1a0434426dd72ed246c.pdf"
+          },
+          {
+            "numero": "2026084CM",
+            "objet": "Budget principal autorisations de programmes / crédits de paiement - ajustement",
+            "matiere": "Finances locales/Decisions budgetaires",
+            "url_pdf": "https://data.megalis.bretagne.bzh/OpenData/213500515/Deliberation/2026/1157539/8c72cdbeb12c81317850895b9a9737af26c2a92cbc7d2a563211d27b8d74b1a9.pdf"
+          }
+        ]
+      }
+    ],
+    "url_jeu": "https://www.data.gouv.fr/datasets/deliberations-des-organismes-adherents-de-megalis-bretagne"
+  }
+}

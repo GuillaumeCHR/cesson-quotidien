@@ -1,6 +1,7 @@
 package com.yogistudio.cesson.actus
 
 import com.yogistudio.cesson.core.temps.*
+import com.yogistudio.cesson.core.ui.ImageServeur
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.clickable
@@ -30,7 +31,9 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.EtatModule
+import com.yogistudio.cesson.core.ui.BoutonToutVoir
 import com.yogistudio.cesson.core.ui.CarteDonnee
+import com.yogistudio.cesson.core.ui.LocalPleinEcran
 import com.yogistudio.cesson.core.ui.Pastille
 import com.yogistudio.cesson.core.ui.TexteBientot
 import com.yogistudio.cesson.core.ui.Ton
@@ -41,7 +44,8 @@ import com.yogistudio.cesson.core.ui.rememberMaintenant
 const val URL_BILLETTERIE = "https://billetterie.ville-cesson-sevigne.fr/"
 const val URL_SAISON = "https://www.ville-cesson-sevigne.fr/saison-culturelle/"
 private const val SPECTACLES_COMPACT = 3
-private const val SPECTACLES_DETAILLE = 6
+private const val SPECTACLES_DETAILLE = 3
+private const val SPECTACLES_PLEIN = 20
 private val TAILLE_VIGNETTE = 56.dp
 private val TAILLE_VIGNETTE_COMPACTE = 40.dp
 private val JOUR_SPECTACLE = FormatFr("EEE d MMM")
@@ -70,8 +74,9 @@ fun CarteSaison(
     CarteDonnee("Saison culturelle", Icons.Rounded.TheaterComedy, modifier, (etat as? EtatModule.Disponible)?.fraicheur, maintenant) {
         // Compact : les 3 prochains spectacles et le bouton.
         val compact = LocalCompact.current
+        val plein = LocalPleinEcran.current
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!compact) Text("Les spectacles du Carré Sévigné et du Pont des Arts, places en vente en ligne.",
+            if (plein) Text("Les spectacles du Carré Sévigné et du Pont des Arts, places en vente en ligne.",
                 style = MaterialTheme.typography.bodyMedium)
             Button(onClick = { ouvrir(URL_BILLETTERIE) }) {
                 Text("Réserver des places")
@@ -80,7 +85,7 @@ fun CarteSaison(
             }
             if (prochains.isEmpty()) TexteBientot("Pas de spectacle annoncé pour l'instant.")
             if (prochains.isNotEmpty()) {
-                (if (compact) prochains.take(SPECTACLES_COMPACT) else prochains.take(SPECTACLES_DETAILLE)).forEach { (jour, e) ->
+                prochains.take(when { compact -> SPECTACLES_COMPACT; plein -> SPECTACLES_PLEIN; else -> SPECTACLES_DETAILLE }).forEach { (jour, e) ->
                     Row(
                         Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Voir le spectacle") { ouvrir(e.lien) }
                             .padding(vertical = 4.dp),
@@ -100,10 +105,11 @@ fun CarteSaison(
                                 e.categorie?.let { Pastille(it, Ton.INFO) }
                             }
                             Text(titreSpectacle(e.titre), style = MaterialTheme.typography.titleSmall,
-                                maxLines = if (compact) 2 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+                                maxLines = if (plein) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
                             if (!compact) listOfNotNull(e.horaires, e.lieu).takeIf { it.isNotEmpty() }?.let {
                                 Text(it.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = if (plein) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis)
                             }
                             // Le crédit accompagne toujours la photo, en compact aussi.
                             if (e.vignette != null) e.creditPhoto?.let {
@@ -120,7 +126,8 @@ fun CarteSaison(
                     }
                 }
             }
-            if (!compact) TextButton(onClick = { ouvrir(URL_SAISON) }) { Text("Toute la saison culturelle") }
+            if (!compact && !plein && prochains.size > SPECTACLES_DETAILLE) BoutonToutVoir("Toute la saison (${prochains.size} spectacles)")
+            if (plein) TextButton(onClick = { ouvrir(URL_SAISON) }) { Text("La saison sur le site de la ville") }
         }
     }
 }

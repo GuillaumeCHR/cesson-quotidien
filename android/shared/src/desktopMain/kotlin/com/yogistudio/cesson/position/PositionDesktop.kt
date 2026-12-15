@@ -9,3 +9,7 @@ import com.yogistudio.cesson.core.modele.Coord
 actual fun rememberDemandePosition(): DemandePosition = remember {
     DemandePosition(enCours = false) { Position.actuelle.value = Coord(48.1213, -1.6027) }
 }
+
+/** Desktop : la position d'essai se donne au bouton « Les plus proches de moi ». */
+@Composable
+actual fun LocaliserSiAutorise() = Unit

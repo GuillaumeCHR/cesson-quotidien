@@ -13,6 +13,9 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.yogistudio.cesson.core.signalement.ContexteSignalement
 import com.yogistudio.cesson.core.signalement.Signaleur
@@ -21,9 +24,23 @@ import com.yogistudio.cesson.ui.RacineCesson
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        /** Onglet à ouvrir, depuis une notification (alerte maladies virales). */
+        const val EXTRA_ONGLET = "onglet"
+    }
+
+    /** Onglet demandé par la dernière notification touchée, consommé par AppCesson. */
+    private var ongletDemande by mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(EXTRA_ONGLET)?.let { ongletDemande = it }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) ongletDemande = intent.getStringExtra(EXTRA_ONGLET)
         val app = application as CessonApp
         lifecycleScope.launch {
             app.depot.chargerCache()
@@ -48,7 +65,7 @@ class MainActivity : ComponentActivity() {
             // Données fraîches : le widget d'écran d'accueil en profite aussitôt.
             runCatching { WidgetCesson().updateAll(app) }
         }
-        setContent { RacineCesson(app.services, Signaleur(::ouvrirMail)) }
+        setContent { RacineCesson(app.services, Signaleur(::ouvrirMail), ongletDemande) { ongletDemande = null } }
     }
 
     /** Ouvre l'application mail avec un message pré-rempli. Rien ne part sans action de l'utilisateur. */

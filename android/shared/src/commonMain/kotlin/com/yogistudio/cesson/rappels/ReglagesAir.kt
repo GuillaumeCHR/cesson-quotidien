@@ -23,6 +23,12 @@ import com.yogistudio.cesson.environnement.SEUILS_VIGILANCE
 import com.yogistudio.cesson.environnement.nom
 import com.yogistudio.cesson.environnement.SEUILS_POLLENS
 import com.yogistudio.cesson.environnement.libellePollen
+import com.yogistudio.cesson.core.preferences.SEUIL_MALADIES_VIRALES_DEFAUT
+import com.yogistudio.cesson.environnement.MALADIES_NOTIFIABLES
+import com.yogistudio.cesson.environnement.NiveauEpidemie
+import com.yogistudio.cesson.environnement.SEUILS_EPIDEMIES
+import com.yogistudio.cesson.environnement.libelleNiveau
+import com.yogistudio.cesson.environnement.libelleNiveauFeminin
 import kotlinx.coroutines.launch
 
 /** « Me prévenir d'un air dégradé », puis l'indice ATMO à partir duquel prévenir (dégradé par défaut). */
@@ -142,6 +148,48 @@ fun ReglageAlerteVigilance(app: ServicesCesson) {
                         selected = c.name == seuil,
                         onClick = { portee.launch { app.preferences.enregistrerSeuilVigilance(c.name); app.rappels.verifierAir() } },
                         label = { Text(c.nom().replaceFirstChar { it.uppercase() }, maxLines = 1, softWrap = false) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Alertes maladies virales : un interrupteur par maladie (grippe, Covid-19), éteints par défaut ; la permission de
+ * notifier n'est demandée qu'en en allumant un. Puis le niveau à partir duquel prévenir (« très élevé » par défaut).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ReglageAlerteMaladiesVirales(app: ServicesCesson) {
+    val portee = rememberCoroutineScope()
+    val suivies by app.preferences.alertesMaladiesVirales.collectAsStateWithLifecycle(emptySet())
+    val seuil by app.preferences.seuilMaladiesVirales.collectAsStateWithLifecycle(SEUIL_MALADIES_VIRALES_DEFAUT)
+    val niveau = runCatching { NiveauEpidemie.valueOf(seuil) }.getOrDefault(NiveauEpidemie.TRES_ELEVE)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        MALADIES_NOTIFIABLES.forEach { (id, nom) ->
+            InterrupteurNotification(
+                "Me prévenir pour : $nom",
+                "Quand sa circulation devient ${libelleNiveauFeminin(niveau)} en Ille-et-Vilaine, une fois par semaine au plus. " +
+                    "Calculé sur le téléphone.",
+                id in suivies,
+            ) { valeur ->
+                portee.launch {
+                    app.preferences.suivreMaladieVirale(id, valeur)
+                    app.rappels.planifierAir()
+                    if (valeur) app.rappels.verifierAir()
+                }
+            }
+        }
+        if (suivies.isNotEmpty()) {
+            Text("Me prévenir à partir du niveau", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SEUILS_EPIDEMIES.forEach { n ->
+                    FilterChip(
+                        selected = n == niveau,
+                        onClick = { portee.launch { app.preferences.enregistrerSeuilMaladiesVirales(n.name); app.rappels.verifierAir() } },
+                        label = { Text(libelleNiveau(n).replaceFirstChar { it.uppercase() }, maxLines = 1, softWrap = false) },
                     )
                 }
             }
