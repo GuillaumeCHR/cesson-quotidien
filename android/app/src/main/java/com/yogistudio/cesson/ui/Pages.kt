@@ -109,7 +109,8 @@ fun EcranSources(app: CessonApp) {
     LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
         item {
             Text(
-                "Toutes les données proviennent de sources publiques. Chacune est citée avec sa licence. " +
+                "Les données proviennent de sources publiques, sauf les passages des food trucks, repris avec l'accord de " +
+                    "HelloTrucks. Chacune est citée avec sa licence. " +
                     "Les fichiers dérivés de données sous ODbL sont eux-mêmes diffusés sous ODbL.",
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),

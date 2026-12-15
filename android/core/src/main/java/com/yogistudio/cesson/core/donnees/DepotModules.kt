@@ -170,8 +170,9 @@ class DepotModules(
      * affichées depuis 90 jours sont effacées.
      */
     suspend fun image(chemin: String): ByteArray? = withContext(Dispatchers.IO) {
-        // Affiches et vignettes (affiches/103.jpg), logos des associations (logos-associations/w4F7keZx5-20261105T….png).
-        if (!Regex("[a-z0-9_]+/[0-9]+\\.jpg|logos-associations/[A-Za-z0-9_-]+\\.png").matches(chemin)) return@withContext null
+        // Affiches et vignettes (affiches/103.jpg), logos des associations (logos-associations/w4F7keZx5-20261105T….png),
+        // photos des food trucks (food-trucks/mon-camion-1a2b3c4d.jpg).
+        if (!Regex("[a-z0-9_]+/[0-9]+\\.jpg|logos-associations/[A-Za-z0-9_-]+\\.png|food-trucks/[a-z0-9-]+\\.jpg").matches(chemin)) return@withContext null
         val dossierImages = File(dossier, "images").apply { mkdirs() }
         val fichier = File(dossierImages, chemin.replace('/', '_'))
         if (fichier.isFile) {

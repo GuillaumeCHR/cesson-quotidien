@@ -5,12 +5,15 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
+import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
+import android.os.Bundle
 import android.os.CancellationSignal
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,8 +29,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 /**
- * Position de l'utilisateur, demandée seulement quand il touche « Les plus proches de moi ». Gardée en mémoire le
- * temps de l'ouverture de l'app, jamais enregistrée ni envoyée : elle ne sert qu'à trier des listes sur le téléphone.
+ * Position de l'utilisateur, demandée quand il touche « Les plus proches de moi », ou relevée pour la carte des food
+ * trucks s'il a déjà donné l'autorisation ([LocaliserSiAutorise]). Gardée en mémoire le temps de l'ouverture de
+ * l'app, jamais enregistrée ni envoyée : elle ne sert qu'à trier des listes sur le téléphone.
  */
 object Position {
     val actuelle = MutableStateFlow<Coord?>(null)
@@ -59,7 +63,16 @@ object Position {
                 suite.invokeOnCancellation { annulation.cancel() }
                 lm.getCurrentLocation(f, annulation, { it.run() }) { suite.resume(it) }
             } else {
-                lm.requestSingleUpdate(f, { suite.resume(it) }, android.os.Looper.getMainLooper())
+                // Un objet complet, pas une lambda : avant Android 11, les autres méthodes de LocationListener n'ont pas
+                // d'implémentation par défaut et l'app plante quand le système les appelle.
+                val ecoute = object : LocationListener {
+                    override fun onLocationChanged(location: Location) { if (suite.isActive) suite.resume(location) }
+                    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+                    override fun onProviderEnabled(provider: String) = Unit
+                    override fun onProviderDisabled(provider: String) = Unit
+                }
+                suite.invokeOnCancellation { lm.removeUpdates(ecoute) }
+                lm.requestSingleUpdate(f, ecoute, android.os.Looper.getMainLooper())
             }
         }
     }
@@ -85,4 +98,11 @@ fun rememberDemandePosition(): DemandePosition {
         if (Position.autorisee(context)) localiser()
         else permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
+}
+
+/** Relève la position sans rien demander, si l'autorisation est déjà donnée et la position pas encore connue. */
+@Composable
+fun LocaliserSiAutorise() {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { if (Position.actuelle.value == null) Position.localiser(context) }
 }

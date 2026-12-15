@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.actus
 
+import com.yogistudio.cesson.core.ui.ImageServeur
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.clickable

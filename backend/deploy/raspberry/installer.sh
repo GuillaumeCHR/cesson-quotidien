@@ -15,7 +15,7 @@ set -euo pipefail
 # Arguments suivants : modules à recollecter quoi qu'il arrive (leur saisie ou leur collecteur a changé).
 AUTO=0; [[ ${1:-} == --auto ]] && { AUTO=1; shift; }
 TOUCHES=" $* "
-MODULES="vilaine meteo vigicrues carburants lignes_star trains trains_retour equipements collecte actus circulation usages_eau defibrillateurs bornes agenda cinema handball vacances_scolaires familles qualite_air pollens episodes_pollution vigilance_meteo pharmacies accessibilite decheterie travaux eau_potable elections associations mediatheque mediations epidemies deliberations"
+MODULES="vilaine meteo vigicrues carburants lignes_star trains trains_retour equipements collecte actus circulation usages_eau defibrillateurs bornes agenda cinema handball vacances_scolaires familles qualite_air pollens episodes_pollution vigilance_meteo pharmacies accessibilite decheterie travaux eau_potable elections associations mediatheque mediations epidemies deliberations food_trucks"
 
 SOURCE=$(cd "$(dirname "$0")/../.." && pwd)   # le dossier backend copié sur le Pi
 RACINE=/srv/cesson
@@ -64,6 +64,7 @@ install -d -o root -g cesson -m 750 "$RACINE/secrets"
 [[ -s $RACINE/secrets/atmo.env ]] || echo "Attention : $RACINE/secrets/atmo.env manque, qualité de l'air et pollens resteront vides."
 [[ -s $RACINE/secrets/meteofrance.env ]] || echo "Attention : $RACINE/secrets/meteofrance.env manque, la vigilance météo restera vide."
 [[ -s $RACINE/secrets/acceslibre.env ]] || echo "Attention : $RACINE/secrets/acceslibre.env manque, l'accessibilité des lieux restera vide."
+[[ -s $RACINE/secrets/hellotrucks.env ]] || echo "Attention : $RACINE/secrets/hellotrucks.env manque, la carte des food trucks restera vide."
 [[ -s $RACINE/secrets/tmdb.env ]] || echo "Attention : $RACINE/secrets/tmdb.env manque, les films du cinéma resteront sans fiche."
 [[ -s $RACINE/secrets/rennes.env ]] || echo "Remarque : $RACINE/secrets/rennes.env manque, circulation et déchèterie appelleront Rennes Métropole sans clé (quota de l'adresse IP)."
 

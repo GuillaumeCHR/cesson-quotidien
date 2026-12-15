@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.actus
 
+import com.yogistudio.cesson.core.ui.ImageServeur
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll

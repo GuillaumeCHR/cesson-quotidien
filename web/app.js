@@ -1661,6 +1661,113 @@ function distance(a, b) {
   return Math.hypot((b.lon - a.lon) * 111320 * Math.cos(a.lat * Math.PI / 180), (b.lat - a.lat) * 110540);
 }
 
+const formaterDistance = (m) => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} km`;
+
+// --- Food trucks (HelloTrucks) : comme FoodTrucks.kt et CarteFoodTrucks.kt (android/pratique) ----------------------
+
+/** « 11:30 » → « 11h30 », « 14:00 » → « 14h ». */
+const heureCourte = (h) => `${+h.slice(0, 2)}h${h.slice(3) === "00" ? "" : h.slice(3)}`;
+/**
+ * Journées avec des food trucks, sur une semaine : le serveur donne une semaine type, sans dates. Aujourd'hui, sans les
+ * services terminés ; absent s'ils le sont tous. Fin avant début : le service se termine après minuit.
+ */
+function journeesFoodTrucks(d, auj, maintenant) {
+  const camions = new Map(d.camions.map((c) => [c.id, c]));
+  const feries = new Map((d.jours_feries || []).map((f) => [f.jour, f.nom]));
+  return [0, 1, 2, 3, 4, 5, 6].map((n) => {
+    const jour = decaler(auj, n), numero = (joursemaine(jour) + 6) % 7 + 1;
+    const services = d.passages.filter((p) => p.jour === numero && camions.has(p.camion) && (n > 0 || p.fin <= p.debut || p.fin > maintenant))
+      .map((p) => ({ ...p, camion: camions.get(p.camion), enService: n === 0 && p.debut <= maintenant }));
+    return { jour, services, ferie: feries.get(jour) };
+  }).filter((j) => j.services.length);
+}
+/** Du plus proche au plus loin si la position est connue, sinon par heure de début. Le marché tient sur une ligne. */
+function lignesFoodTrucks(services, position) {
+  const marche = services.filter((s) => s.marche).sort((a, b) => a.camion.nom.localeCompare(b.camion.nom, "fr"));
+  const lignes = [...services.filter((s) => !s.marche).map((s) => [s]), ...(marche.length ? [marche] : [])].map((g) => {
+    const distances = position ? g.filter((s) => s.lieu.coord).map((s) => distance(position, s.lieu.coord)) : [];
+    return { services: g, marche: g[0].marche, lieu: g[0].lieu, enService: g.some((s) => s.enService),
+      debut: g.map((s) => s.debut).sort()[0], fin: g.map((s) => s.fin).sort().at(-1), m: distances.length ? Math.min(...distances) : null };
+  });
+  return lignes.sort((a, b) => (position ? (a.m ?? 1e9) - (b.m ?? 1e9) : 0) || a.debut.localeCompare(b.debut) || a.fin.localeCompare(b.fin)
+    || a.services[0].camion.nom.localeCompare(b.services[0].camion.nom, "fr"));
+}
+/** Comme texteRienAujourdhui (FoodTrucks.kt) : la carte s'ouvre sur un autre jour, on le dit. */
+function texteRienAujourdhui(d, prochaine, auj) {
+  if (prochaine.jour === auj) return null;
+  const passes = d.passages.some((p) => p.jour === (joursemaine(auj) + 6) % 7 + 1) && !(d.jours_feries || []).some((f) => f.jour === auj);
+  const debut = `${passes ? "Plus" : "Pas"} de food truck aujourd'hui.`;
+  if (prochaine.ferie) return debut;
+  return `${debut} Prochain passage : ${prochaine.jour === decaler(auj, 1) ? "demain, " : ""}${FMT_JOUR.format(jourCalendaire(prochaine.jour))}.`;
+}
+const NB_FOOD_TRUCKS = 2;
+
+async function carteFoodTrucks() {
+  const titre = "Food trucks";
+  const f = await module("food_trucks");
+  if (!f) return absent(titre, "Passages pas encore reçus.");
+  const auj = isoJour();
+  const maintenant = fmt({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+  const journees = journeesFoodTrucks(f.donnees, auj, maintenant);
+  if (!journees.length) return carte(titre, el("p", { classe: "vide" }, "Aucun passage annoncé cette semaine."), f);
+  let position = null, tout = false, choisi = journees[0].jour, recherche = "";
+  const resultats = el("div");
+  const horaires = (x) => pastille(x.enService ? `jusqu'à ${heureCourte(x.fin)}` : `${heureCourte(x.debut)} – ${heureCourte(x.fin)}`, x.enService ? "ouvert" : "neutre");
+  const photo = (c) => c.vignette && /^food-trucks\/[a-z0-9-]+\.jpg$/.test(c.vignette)
+    ? el("img", { classe: "vignette camion", src: DONNEES + c.vignette, alt: "", loading: "lazy", width: 84, height: 56 })
+    : el("span", { classe: "vignette camion sans-photo", "aria-hidden": "true" }, "🍔");
+  const plan = (lieu) => lieu.coord && lien(`https://www.openstreetmap.org/?mlat=${lieu.coord.lat}&mlon=${lieu.coord.lon}#map=18/${lieu.coord.lat}/${lieu.coord.lon}`, "Voir sur la carte");
+  const ligneCamion = (c, x, details) => el("div", { classe: "ligne film" }, photo(c), el("div", { classe: "etire" }, details));
+  const ligne = (l) => {
+    const c = l.services[0].camion;
+    const tete = el("div", { classe: "ligne" }, el("strong", { classe: "etire" }, l.marche ? `Marché : ${l.services.length} food trucks` : c.nom),
+      l.m != null && el("span", { classe: "chiffre" }, formaterDistance(l.m)));
+    if (l.marche) return el("li", {}, tete, horaires(l), " ", el("span", { classe: "doux petit" }, l.lieu.nom),
+      tout && el("ul", { classe: "liste" }, l.services.map((s) => el("li", {}, ligneCamion(s.camion, s, [lien(s.camion.lien, s.camion.nom),
+        el("div", {}, horaires(s), " ", el("span", { classe: "doux petit" }, s.camion.cuisines.join(", ")))])))));
+    return el("li", {}, ligneCamion(c, l, [tete,
+      el("div", { classe: tout ? null : "une-ligne" }, horaires(l), " ", el("span", { classe: "petit" }, c.cuisines.join(", "))),
+      el("div", { classe: `doux petit${tout ? "" : " une-ligne"}` }, l.lieu.nom),
+      tout && l.lieu.adresse && l.lieu.adresse !== l.lieu.nom && el("div", { classe: "doux petit" }, l.lieu.adresse),
+      el("div", { classe: "petit liens" }, plan(l.lieu), lien(c.lien, "Fiche HelloTrucks"))]));
+  };
+  /** Toute la journée en plein écran ; la carte reprend sa forme courte au retour. */
+  const ouvrir = (ev) => {
+    const corps = ev.currentTarget.closest(".corps");
+    tout = true; afficher();
+    pleinEcran(titre, corps, [...corps.parentElement.querySelectorAll(":scope > .fraicheur")]);
+    document.querySelector("dialog.plein-ecran").addEventListener("close", () => { tout = false; afficher(); });
+  };
+  const localiser = () => {
+    recherche = "Recherche de votre position…"; afficher();
+    navigator.geolocation.getCurrentPosition((p) => { position = { lat: p.coords.latitude, lon: p.coords.longitude }; afficher(); },
+      () => { recherche = "Position indisponible"; afficher(); }, { maximumAge: 600000, timeout: 15000 });
+  };
+  function afficher() {
+    const j = journees.find((x) => x.jour === choisi);
+    const fini = j === journees[0] && texteRienAujourdhui(f.donnees, j, auj);
+    const annonce = fini && el("p", {}, fini);
+    if (j.ferie) {
+      resultats.replaceChildren(...[annonce].filter(Boolean), el("p", {}, `${majuscule(FMT_JOUR.format(jourCalendaire(j.jour)))} : jour férié (${j.ferie}). Les camions ne suivent peut-être pas leurs horaires habituels, vérifiez sur leur fiche HelloTrucks.`),
+        lien("https://hellotrucks.app/35-cesson-sevigne?utm_source=cesson-app", "Voir sur HelloTrucks", "bouton"));
+      return;
+    }
+    const lignes = lignesFoodTrucks(j.services, position);
+    const tri = lignes.length < 2 ? null : position ? el("p", { classe: "doux petit" }, "Du plus proche au plus loin de vous")
+      : navigator.geolocation && el("button", { type: "button", classe: "bouton", onclick: localiser }, recherche || "Les plus proches de moi");
+    resultats.replaceChildren(...[annonce, tri, el("ul", { classe: "liste" }, (tout ? lignes : lignes.slice(0, NB_FOOD_TRUCKS)).map(ligne)),
+      !tout && (lignes.length > NB_FOOD_TRUCKS || lignes.some((l) => l.marche)) &&
+        el("button", { type: "button", classe: "tout-voir", onclick: ouvrir }, `Tout voir (${j.services.length}) →`)].filter(Boolean));
+  }
+  const libelle = (j) => j === auj ? "Aujourd'hui" : majuscule(fmt({ weekday: "short", day: "numeric" }).format(jourCalendaire(j)));
+  const jours = puces(journees.map((j) => [j.jour, libelle(j.jour)]), choisi, (j) => { choisi = j; afficher(); return resultats; });
+  // Comme l'app : tri automatique quand le navigateur a déjà l'autorisation ; sinon, rien n'est demandé sans un appui.
+  navigator.permissions?.query({ name: "geolocation" }).then((p) => { if (p.state === "granted") localiser(); }).catch(() => {});
+  return carte(titre, el("div", {}, jours,
+    el("p", { classe: "doux petit" }, "Horaires habituels, à vérifier auprès du camion. Votre food truck préféré n'est pas là ? ",
+      lien("https://hellotrucks.app/ajouter-un-food-truck?utm_source=cesson-app", "Invitez-le à s'inscrire sur HelloTrucks."))), f);
+}
+
 // --- À propos -------------------------------------------------------------------------------------
 
 // Maladies virales et délibérations : une ligne par jeu de données, avec son intitulé exact (comme l'app), à la place
@@ -1688,7 +1795,7 @@ async function carteSources() {
     (JEUX_DETAILLES[f.module] || [[f.meta.source, null, f.meta.url_source]]).map(([titre, producteur, url]) =>
       ({ titre, producteur, url, licence: f.meta.licence, recupere_le: f.meta.recupere_le })));
   return carte("Sources et licences", el("div", {},
-    el("p", {}, "Toutes les données proviennent de sources publiques. Chacune est citée avec sa licence."),
+    el("p", {}, "Les données proviennent de sources publiques, sauf les passages des food trucks, repris avec l'accord de HelloTrucks. Chacune est citée avec sa licence."),
     el("ul", { classe: "liste" }, sources.map((s) => el("li", {}, s.url ? lien(s.url, s.titre) : s.titre,
       el("div", { classe: "doux petit" }, [s.producteur, `Licence : ${s.licence}`, `mis à jour ${depuis(s.recupere_le)}`].filter(Boolean).join(" · "))))),
     el("p", { classe: "doux petit" }, "Prochains passages du métro et des bus, parc relais : STAR (Rennes Métropole, Keolis Rennes), temps réel, ODbL. " +
@@ -1727,7 +1834,7 @@ const ONGLETS = {
   // (android/app/…/ui/Accueil.kt).
   aujourdhui: { titre: "Aujourd'hui", cartes: [[carteMeteo, "Météo"], [carteEphemeride, "Éphéméride"],
     [carteMonTrajet, "Mon trajet réseau Star"], [() => carteTrains(false), "Mon trajet en train"],
-    [() => carteCirculation(false), "Circulation"], [carteAir, "Qualité de l'air"], [() => carteActus(), "Actualités de la ville"]] },
+    [() => carteCirculation(false), "Circulation"], [carteAir, "Qualité de l'air"], [carteFoodTrucks, "Food trucks"], [() => carteActus(), "Actualités de la ville"]] },
   bouger: { titre: "Se déplacer", cartes: [[carteDeparts, "Métro et bus ViaSilva"], [carteParcRelais, "Parc relais ViaSilva"],
     [carteTrains, "Mon trajet en train"], [carteMonTrajet, "Mon trajet réseau Star"], [carteCirculation, "Circulation"],
     [carteTravaux, "Travaux et rues fermées"], [carteCarburants, "Prix des carburants"], [carteBornes, "Bornes de recharge"]] },

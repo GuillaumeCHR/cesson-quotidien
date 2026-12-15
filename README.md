@@ -24,8 +24,8 @@ en compact ou en détaillé, ouvrir la **carte de Cesson** (équipements, défib
 recharge…) et **personnaliser** l'onglet (ordonner, masquer ; un appui long sur une carte la masque aussi).
 
 - **Aujourd'hui** : météo à Cesson avec la vigilance Météo-France, éphéméride (fête du jour, soleil, lune), mon trajet
-  réseau Star, mon trajet en train, circulation, qualité de l'air, actualités de la ville. Des bandeaux s'ajoutent en
-  tête en cas de vigilance météo, de vigilance crues sur la Vilaine ou d'épisode de pollution.
+  réseau Star, mon trajet en train, circulation, qualité de l'air, food trucks (du plus proche au plus loin, avec
+  HelloTrucks), actualités de la ville. Des bandeaux s'ajoutent en tête en cas de vigilance météo, de vigilance crues sur la Vilaine ou d'épisode de pollution.
 - **Se déplacer** : métro et bus au pôle ViaSilva, places libres au parc relais ViaSilva, mon trajet en train (halte
   de Cesson, aller et retour), mon trajet réseau Star (aller et retour, cloche pour être prévenu avant le passage),
   circulation (plan de Rennes et de sa couronne, rocade est, axes de Cesson), travaux et rues fermées, prix des
@@ -148,7 +148,7 @@ Planification et service : `backend/deploy/crontab`, `backend/deploy/nginx.conf`
 4. Ensuite, le Pi se met à jour seul depuis GitHub, toutes les heures, une fois les tests du commit réussis.
 
 Identifiants des API à compte, saisis à la main dans `/srv/cesson/secrets/` (root:cesson, 640), jamais dans le dépôt :
-`atmo.env` (Atmo Data), `meteofrance.env` (vigilance), `acceslibre.env`, `star.env`, `rennes.env` (« cle_api=… », compte data.rennesmetropole.fr :
+`atmo.env` (Atmo Data), `meteofrance.env` (vigilance), `acceslibre.env`, `hellotrucks.env` (« cle_api=… », food trucks), `star.env`, `rennes.env` (« cle_api=… », compte data.rennesmetropole.fr :
 circulation et déchèterie, sinon quota anonyme de l'adresse IP) et `tmdb.env` (« jeton=… », jeton
 d'accès en lecture TMDB, pour les fiches des films). Sans l'un d'eux, seul le module concerné reste vide ou incomplet.
 Les affiches des films et les vignettes des spectacles sont téléchargées par le Pi : les téléphones ne contactent

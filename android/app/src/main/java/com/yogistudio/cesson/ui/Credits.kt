@@ -111,6 +111,9 @@ private val CREDITS = listOf(
             "sous Licence Ouverte. Une fiche incomplète se complète chez eux, en deux minutes."),
     Bloc("Prix à la pompe", "Ministère de l'Économie (data.economie.gouv.fr)",
         "Chaque prix garde sa date : un prix d'il y a dix jours n'est jamais « le moins cher »."),
+    Bloc("Food trucks", "HelloTrucks (hellotrucks.app)",
+        "Jours, horaires et emplacements habituels des camions à Cesson, repris avec l'accord de HelloTrucks. " +
+            "Un merci spécial à Loïc, d'Acigné, qui a ouvert une API pour l'occasion."),
     Bloc("Fiches des films", "The Movie Database (TMDB) et Wikidata",
         "Affiches, synopsis, réalisation et distribution des films du Sévigné viennent de TMDB ; les liens Wikipédia " +
             "et Allociné, de Wikidata (CC0). This product uses the TMDB API but is not endorsed or certified by TMDB.",

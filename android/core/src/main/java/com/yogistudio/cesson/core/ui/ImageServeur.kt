@@ -1,4 +1,4 @@
-package com.yogistudio.cesson.actus
+package com.yogistudio.cesson.core.ui
 
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -19,8 +19,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Image publiée par le serveur de l'app avec les données (affiche d'un film, vignette d'un spectacle) : jamais
- * demandée à TMDB ni à OpenAgenda. Un aplat le temps qu'elle arrive, ou si elle ne vient pas.
+ * Image publiée par le serveur de l'app avec les données (affiche d'un film, vignette d'un spectacle, photo d'un food truck) : jamais
+ * demandée à TMDB, à OpenAgenda ni à HelloTrucks. Un aplat le temps qu'elle arrive, ou si elle ne vient pas.
  */
 @Composable
 fun ImageServeur(chemin: String, largeur: Dp, hauteur: Dp, charger: suspend (String) -> ByteArray?, entiere: Boolean = false) {

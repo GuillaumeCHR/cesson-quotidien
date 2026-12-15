@@ -1,0 +1,331 @@
+{
+  "$defs": {
+    "Camion": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "nom": {
+          "title": "Nom",
+          "type": "string"
+        },
+        "cuisines": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Cuisines",
+          "type": "array"
+        },
+        "lien": {
+          "title": "Lien",
+          "type": "string"
+        },
+        "mis_a_jour": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mis A Jour"
+        },
+        "vignette": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vignette"
+        }
+      },
+      "required": [
+        "id",
+        "nom",
+        "cuisines",
+        "lien"
+      ],
+      "title": "Camion",
+      "type": "object"
+    },
+    "Coord": {
+      "additionalProperties": false,
+      "properties": {
+        "lat": {
+          "maximum": 90,
+          "minimum": -90,
+          "title": "Lat",
+          "type": "number"
+        },
+        "lon": {
+          "maximum": 180,
+          "minimum": -180,
+          "title": "Lon",
+          "type": "number"
+        }
+      },
+      "required": [
+        "lat",
+        "lon"
+      ],
+      "title": "Coord",
+      "type": "object"
+    },
+    "DonneesFoodTrucks": {
+      "additionalProperties": false,
+      "properties": {
+        "camions": {
+          "items": {
+            "$ref": "#/$defs/Camion"
+          },
+          "title": "Camions",
+          "type": "array"
+        },
+        "passages": {
+          "items": {
+            "$ref": "#/$defs/Passage"
+          },
+          "title": "Passages",
+          "type": "array"
+        },
+        "jours_feries": {
+          "items": {
+            "$ref": "#/$defs/JourFerie"
+          },
+          "title": "Jours Feries",
+          "type": "array"
+        }
+      },
+      "required": [
+        "camions",
+        "passages",
+        "jours_feries"
+      ],
+      "title": "DonneesFoodTrucks",
+      "type": "object"
+    },
+    "Etat": {
+      "enum": [
+        "ok",
+        "perime",
+        "erreur"
+      ],
+      "title": "Etat",
+      "type": "string"
+    },
+    "JourFerie": {
+      "additionalProperties": false,
+      "properties": {
+        "jour": {
+          "format": "date",
+          "title": "Jour",
+          "type": "string"
+        },
+        "nom": {
+          "title": "Nom",
+          "type": "string"
+        }
+      },
+      "required": [
+        "jour",
+        "nom"
+      ],
+      "title": "JourFerie",
+      "type": "object"
+    },
+    "Lieu": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "nom": {
+          "title": "Nom",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "coord": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Coord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "adresse": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Adresse"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        }
+      },
+      "required": [
+        "id",
+        "nom",
+        "type"
+      ],
+      "title": "Lieu",
+      "type": "object"
+    },
+    "Meta": {
+      "additionalProperties": false,
+      "description": "Accompagne chaque fichier publié : source, licence et fraîcheur.",
+      "properties": {
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "url_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url Source"
+        },
+        "recupere_le": {
+          "format": "date-time",
+          "title": "Recupere Le",
+          "type": "string"
+        },
+        "valide_jusqu_a": {
+          "format": "date-time",
+          "title": "Valide Jusqu A",
+          "type": "string"
+        },
+        "etat": {
+          "$ref": "#/$defs/Etat",
+          "default": "ok"
+        }
+      },
+      "required": [
+        "source",
+        "licence",
+        "recupere_le",
+        "valide_jusqu_a"
+      ],
+      "title": "Meta",
+      "type": "object"
+    },
+    "Passage": {
+      "additionalProperties": false,
+      "description": "Passage habituel, chaque semaine. [fin] avant [debut] : le service se termine après minuit.",
+      "properties": {
+        "camion": {
+          "title": "Camion",
+          "type": "string"
+        },
+        "jour": {
+          "maximum": 7,
+          "minimum": 1,
+          "title": "Jour",
+          "type": "integer"
+        },
+        "debut": {
+          "title": "Debut",
+          "type": "string"
+        },
+        "fin": {
+          "title": "Fin",
+          "type": "string"
+        },
+        "lieu": {
+          "$ref": "#/$defs/Lieu"
+        },
+        "marche": {
+          "default": false,
+          "title": "Marche",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "camion",
+        "jour",
+        "debut",
+        "fin",
+        "lieu"
+      ],
+      "title": "Passage",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "module": {
+      "title": "Module",
+      "type": "string"
+    },
+    "version_schema": {
+      "default": 1,
+      "title": "Version Schema",
+      "type": "integer"
+    },
+    "meta": {
+      "$ref": "#/$defs/Meta"
+    },
+    "donnees": {
+      "$ref": "#/$defs/DonneesFoodTrucks"
+    }
+  },
+  "required": [
+    "module",
+    "meta",
+    "donnees"
+  ],
+  "title": "FichierModule[DonneesFoodTrucks]",
+  "type": "object"
+}

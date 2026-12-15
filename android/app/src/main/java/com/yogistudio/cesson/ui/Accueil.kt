@@ -13,6 +13,9 @@ import com.yogistudio.cesson.environnement.CarteEphemeride
 import com.yogistudio.cesson.environnement.CarteEpidemies
 import com.yogistudio.cesson.environnement.epidemies
 import com.yogistudio.cesson.pratique.CarteDeliberations
+import com.yogistudio.cesson.pratique.CarteFoodTrucks
+import com.yogistudio.cesson.pratique.foodTrucks
+import androidx.compose.material.icons.rounded.LunchDining
 import com.yogistudio.cesson.pratique.deliberations
 import androidx.compose.material.icons.rounded.Coronavirus
 import androidx.compose.material.icons.rounded.Today
@@ -59,6 +62,7 @@ import com.yogistudio.cesson.pratique.bornes
 import com.yogistudio.cesson.pratique.CarteDefibrillateurs
 import com.yogistudio.cesson.pratique.CarteBornes
 import com.yogistudio.cesson.position.rememberDemandePosition
+import com.yogistudio.cesson.position.LocaliserSiAutorise
 import com.yogistudio.cesson.position.Position
 import androidx.compose.material.icons.rounded.ElectricCar
 import androidx.compose.material.icons.rounded.Favorite
@@ -240,10 +244,17 @@ private val BORNES = Tuile("bornes", "Bornes de recharge", Icons.Rounded.Electri
     CarteBornes(etat, position, demande.enCours, demande.demander)
 }
 private val ACTUS_VILLE = Tuile("actus_ville", "Actualités de la ville", Icons.Rounded.Newspaper) { ActusCesson(it, FLUX_VILLE) }
+private val FOOD_TRUCKS = Tuile("food_trucks", "Food trucks", Icons.Rounded.LunchDining) { app ->
+    val etat by remember(app) { app.depot.foodTrucks() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val position by Position.actuelle.collectAsStateWithLifecycle()
+    val demande = rememberDemandePosition()
+    LocaliserSiAutorise()
+    CarteFoodTrucks(etat, position, demande.enCours, demande.demander, image = { app.depot.image(it) })
+}
 // Les actualités de la ville sont à l'accueil : c'est ce qui se passe aujourd'hui à Cesson. Les épisodes de pollution
 // et la vigilance crues y restent par leurs bandeaux ; leurs cartes sont dans l'onglet Env. / Santé.
 val ONGLET_ACCUEIL = OngletTuiles(ACCUEIL, "l'accueil",
-    listOf(METEO, EPHEMERIDE, MON_ARRET, TRAINS, CIRCULATION, AIR, ACTUS_VILLE))
+    listOf(METEO, EPHEMERIDE, MON_ARRET, TRAINS, CIRCULATION, AIR, FOOD_TRUCKS, ACTUS_VILLE))
 val ONGLET_BOUGER = OngletTuiles("bouger", "l'onglet Se déplacer", listOf(VIASILVA, PARC_RELAIS, TRAINS, MON_ARRET, CIRCULATION, TRAVAUX, CARBURANTS, BORNES))
 private val AGENDA = Tuile("agenda", "Agenda", Icons.Rounded.Event) { app ->
     val etat by remember(app) { app.depot.agenda() }.collectAsStateWithLifecycle(EtatModule.Absent)

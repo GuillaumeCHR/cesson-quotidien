@@ -79,6 +79,11 @@ PATH=/usr/bin:/bin
 # Quotidien, 5h05 : délibérations du conseil municipal (Mégalis Bretagne, data.gouv.fr, publiées chaque nuit)
 5 5 * * *     cd $CESSON && .venv/bin/python -m cesson collecter deliberations --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
 
+# Deux fois par jour (5h20, 10h40, avant le service de midi) : passages des food trucks (API partenaires de HelloTrucks, clé
+# dans /srv/cesson/secrets/hellotrucks.env). HelloTrucks demande de ne pas dépasser 1 à 2 appels par jour.
+20 5 * * *    cd $CESSON && .venv/bin/python -m cesson collecter food_trucks --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
+40 10 * * *   cd $CESSON && .venv/bin/python -m cesson collecter food_trucks --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
+
 # Quotidien, 9h10 : grippe et Covid-19 (Santé publique France, Odissé ; séries hebdomadaires mises à jour le mercredi)
 10 9 * * *    cd $CESSON && .venv/bin/python -m cesson collecter epidemies --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
 
