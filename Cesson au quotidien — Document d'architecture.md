@@ -8,7 +8,7 @@ Nov 14, 2026 · @Guillaume Chéreau
 
 Périmètre fonctionnel, en 6 domaines :
 
-- **Se déplacer** : bus et métro STAR, trains à la halte de Cesson-Sévigné, vélos en libre-service, parcs-relais, carburants, bornes de recharge.
+- **Se déplacer** : bus et métro STAR, trains à la halte de Cesson-Sévigné, travaux et rues fermées, à vélo (parkings, gonflage, pistes cyclables), parcs-relais, carburants, bornes de recharge.
 - **Équipements** : piscine, médiathèque, Pont des Arts, golf municipal, Base Sports Nature, déchetterie.
 - **Sortir** : spectacles du Carré Sévigné, cinéma Le Sévigné, agenda de la ville, matchs à domicile du Cesson Rennes Métropole Handball (Glaz Arena).
 - **Environnement et risques** : météo, niveau de la Vilaine, vigilance crues, vigilance météo, qualité de l'air.
@@ -42,7 +42,7 @@ Toutes les données passent par des fichiers JSON statiques avant d'atteindre l'
 | Module | Source | Format, accès | Fraîcheur | Clé |
 | --- | --- | --- | --- | --- |
 | Bus et métro | [STAR GTFS + GTFS-RT](https://www.data.gouv.fr/datasets/versions-des-horaires-theoriques-des-lignes-de-bus-et-de-metro-du-reseau-star-au-format-gtfs) | GTFS publié chaque soir vers 23h30 ; GTFS-RT alertes, trip updates, positions | Temps réel | Non |
-| Prochains passages, vélos, parcs-relais | [API data.explore.star.fr](https://www.data.gouv.fr/organizations/star/datasets), GBFS | REST JSON, ODbL ; clé d'API gratuite du compte (quota propre de 2 millions d'appels par jour) | Temps réel | Oui (gratuite, embarquée) |
+| Prochains passages, parcs-relais | [API data.explore.star.fr](https://www.data.gouv.fr/organizations/star/datasets), GBFS | REST JSON, ODbL ; clé d'API gratuite du compte (quota propre de 2 millions d'appels par jour) | Temps réel | Oui (gratuite, embarquée) |
 | Trains (halte de Cesson) | [Horaires SNCF](https://www.data.gouv.fr/datasets/horaires-sncf) : GTFS national + GTFS-RT | Théorique : GTFS TER BreizhGo ou GTFS SNCF national. Temps réel : GTFS-RT SNCF national uniquement (TU toutes les 2 min pour les 60 prochaines minutes, SA pour les perturbations) | 2 min | Non |
 | Niveau de la Vilaine | [Hub'Eau Hydrométrie](https://www.data.gouv.fr/dataservices/hubeau-hydrometrie/reuses), station de Pont Briand (J709063002), hauteur H en mm | REST JSON, Licence Ouverte | Quotidien (carte informative) | Non |
 | Vigilance crues | [Flux Vigicrues des tronçons](https://www.data.gouv.fr/datasets/troncons-de-cours-deau-vigicrues-simplifies-avec-niveau-de-vigilance-crues) | GeoJSON national `services/InfoVigiCru.geojson` (≈ 2,2 Mo), champ `NivInfViCr` (1 vert à 4 rouge) ; Cesson est sur le tronçon BT9 « Vilaine amont » | 2 fois par jour au moins ; collecte toutes les 15 min | Non |
@@ -50,6 +50,7 @@ Toutes les données passent par des fichiers JSON statiques avant d'atteindre l'
 | Météo (prévisions) | [Open-Meteo](https://open-meteo.com/), modèles Météo-France AROME et ARPEGE | REST JSON, CC BY 4.0 ; pas de probabilité de pluie avec ces modèles, d'où des cumuls en mm | Horaire | Non |
 | Vigilance météo | [API Bulletin Vigilance](https://portail-api.meteofrance.fr/) de Météo-France | REST JSON, OAuth2 (identifiant d'application échangé contre un jeton d'une heure) ; carte (couleur par phénomène et chronologie, J et J+1) et textes du bulletin départemental, filtrés sur l'Ille-et-Vilaine | 15 min | Oui |
 | Carburants | [Flux instantané v2](https://data.economie.gouv.fr/explore/dataset/prix-des-carburants-en-france-flux-instantane-v2/table/?flg=fr-fr) | REST (API Opendatasoft), prix, horaires et services par station, filtré sur le code postal 35510 ; pas de nom de station, saisi dans `saisie/carburants.yaml` d'après OpenStreetMap (ODbL) | 10 min | Non |
+| Vélo : parkings, gonflage, pistes cyclables | Trois jeux de données de [Rennes Métropole](https://data.rennesmetropole.fr/explore/dataset/parkings_velos_sur_rennes_metropole/) | REST (API Opendatasoft), ODbL | Hebdomadaire | Non |
 | Bornes de recharge | Fichier national IRVE (data.gouv) | CSV | Hebdomadaire | Non |
 | Défibrillateurs | Base nationale Géo'DAE (data.gouv) | CSV | Hebdomadaire | Non |
 | Accessibilité | API acceslibre | REST | Hebdomadaire | Oui (clé d'essai de 3 mois reçue le 17/11/2026, clé pérenne à demander mi-février 2027) |
@@ -158,7 +159,7 @@ L'app est écrite en Kotlin avec Jetpack Compose, et organisée en un module Gra
 | Push | Firebase Cloud Messaging, par sujets | Seul moyen fiable de réveiller un téléphone en veille |
 | Architecture | MVVM, un module Gradle par domaine | Ajouter ou retirer un module sans toucher au reste |
 
-**Modules Gradle** : `core` (modèle, cache, manifest), `transport` (STAR, trains, vélos, parcs-relais), `eau` (Vilaine, vigilance crues), `equipements`, `agenda`, `environnement` (météo, air, vigilance météo), `pratique` (déchets, défibrillateurs, accessibilité, carburants, bornes), `actus`, `widget`.
+**Modules Gradle** : `core` (modèle, cache, manifest), `transport` (STAR, trains, parcs-relais), `eau` (Vilaine, vigilance crues), `equipements`, `agenda`, `environnement` (météo, air, vigilance météo), `pratique` (déchets, défibrillateurs, accessibilité, carburants, bornes, vélo), `actus`, `widget`.
 
 **Temps réel.** Les prochains passages STAR sont demandés directement à l'API data.explore.star.fr, en JSON. Pour les trains, le backend décode le GTFS-RT national (protobuf, toute la France) et publie un `trains.json` allégé, limité à la halte de Cesson. Le téléphone n'a ainsi jamais à télécharger le flux national.
 
@@ -216,12 +217,14 @@ Le jaune, l'orange et le rouge sont réservés aux niveaux de vigilance, pour qu
 
 ## Écrans
 
+**Grands écrans** (15/12/2026, `MiseEnPage.kt`). La mise en page suit la taille de la fenêtre, jamais le type d'appareil. Cartes sur 2 colonnes dès 600 dp, 3 dès 1 080 dp (largeur divisée par l'agrandissement du texte). Onglets sur le côté dès 720 dp, ou dès 600 dp sur un écran de moins de 480 dp de haut (téléphone couché) ; un pliable ouvert garde la barre en bas. Réglages, guide et plein écran gardent une largeur lisible. Version web : 2 colonnes dès 720 px.
+
 L'app compte 6 onglets et un widget d'accueil. L'onglet Aujourd'hui répond seul à l'essentiel.
 
 | Écran | Contenu | Données |
 | --- | --- | --- |
 | Aujourd'hui | Bandeau d'alertes (crues, vigilance météo, pollution) ; tuiles que l'utilisateur ordonne et masque (écran Personnaliser) ; météo ; mon arrêt ; trains à la halte ; circulation ; qualité de l'air ; actualités de la ville | Tous modules, version résumée |
-| Bouger | Pôle Cesson-ViaSilva ; halte ferroviaire ; lignes passant par Cesson ; vélos ; parcs-relais ; carburants ; bornes de recharge | STAR, SNCF, carburants, IRVE |
+| Bouger | Pôle Cesson-ViaSilva ; halte ferroviaire ; lignes passant par Cesson ; travaux ; à vélo ; parcs-relais ; carburants ; bornes de recharge | STAR, SNCF, Rennes Métropole, carburants, IRVE |
 | Sortir | Carré Sévigné ; cinéma Le Sévigné ; Pont des Arts et médiathèque ; golf ; Base Sports Nature ; piscine | Agenda, équipements, Vilaine (sur le golf et la base nautique) |
 | Environnement | Qualité de l'air ; indice pollen ; épisodes de pollution ; Vilaine et vigilance crues ; usage de l'eau ; collecte par secteur ; déchetterie | Atmo, Hub'Eau, Vigicrues, VigiEau, YAML collecte, Rennes Métropole |
 | Pratique | Démarches (identité, signalement, urbanisme, police municipale) ; pharmacies ; urgences ; défibrillateurs ; accessibilité des lieux | Ville, Géo'DAE, acceslibre |
@@ -284,6 +287,13 @@ Le projet avance en 9 étapes, des données les plus sûres vers celles qui dema
 - **Contenu.** Une semaine type (jour, heures, lieu, coordonnées), sans dates ni absences : la carte dit « horaires habituels », et un avertissement remplace la liste les jours fériés (calculés par le serveur).
 - **Photos.** Réduites et publiées par le Pi (`public/food-trucks/`) : les téléphones ne contactent pas HelloTrucks avant d'ouvrir une fiche.
 - **Position.** Tri au plus proche, calculé sur le téléphone ou dans le navigateur. Elle est relevée sans appui seulement si l'autorisation est déjà donnée (politique de confidentialité, § 4).
+
+**À vélo** (15/12/2026, `velo.py`, carte de l'onglet Se déplacer, app et web). Parkings vélos, stations de gonflage et aménagements cyclables de Rennes Métropole, sous ODbL.
+
+- **Accès.** Jeux `parkings_velos_sur_rennes_metropole`, `stations-reparation-velo` et `amenagement_cyclable` de data.rennesmetropole.fr. Une collecte par semaine (lundi à 3 h 30), trois appels.
+- **Contenu.** Les parkings de la commune (122 au 15/12/2026 : arceaux, abris, box, parking sécurisé). Les stations de gonflage en service jusqu'à 3 km du centre, car les plus proches de l'ouest de la commune sont à Rennes ; le jeu ne les nomme pas, leur lieu est noté dans le collecteur. Les pistes en trois sortes : séparées, partagées avec les piétons (voies vertes et trottoirs mixtes), sur la chaussée.
+- **Affichage.** Du plus proche au plus loin si la position est connue (calcul sur le téléphone ou dans le navigateur), sinon les parkings abrités ou sécurisés d'abord. Sur Android, trois filtres de la carte de Cesson, masqués à l'ouverture, et un choix « À vélo » dans le guide ; la carte reste absente de l'accueil tant qu'on ne l'a pas choisie.
+- **Écarté.** Les vélos STAR en libre-service (aucune station à Cesson, la plus proche est Beaulieu Chimie, à 2,3 km), les boucles de balade et le calcul d'itinéraire.
 
 **Version web** (17/11/2026) : https://guillaumechr.github.io/cesson-quotidien/ (dossier `web/`, GitHub Pages, déployée à chaque envoi). Pour l'iPhone et les ordinateurs : mêmes JSON (le Pi les sert avec `Access-Control-Allow-Origin: *`), prochains passages demandés à STAR depuis le navigateur. HTML, CSS et JavaScript sans framework ni compilation, installable (PWA) et lisible hors connexion. Sans rappels, alertes ni widget : ils supposeraient un serveur de notifications.
 
