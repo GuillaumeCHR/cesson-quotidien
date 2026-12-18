@@ -95,6 +95,10 @@ PATH=/usr/bin:/bin
 
 # Hebdomadaire, lundi 3h30 : parkings vélos, gonflage et aménagements cyclables (Rennes Métropole)
 30 3 * * 1    cd $CESSON && .venv/bin/python -m cesson collecter velo --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
+
+# Lundi et jeudi, 3h35 : tracés des balades à pied et à vélo (OpenStreetMap, une requête Overpass)
+35 3 * * 1,4  cd $CESSON && .venv/bin/python -m cesson collecter balades --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
+
 # Hebdomadaire, lundi 3h20 : accessibilité des lieux recevant du public (acceslibre, clé dans /srv/cesson/secrets/acceslibre.env)
 20 3 * * 1    cd $CESSON && .venv/bin/python -m cesson collecter accessibilite --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
 # Une fois par jour (7h20) : animations de la médiathèque du Pont des Arts (Billetweb, quelques pages)

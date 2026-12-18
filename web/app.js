@@ -1842,6 +1842,82 @@ async function carteVelo() {
   return carte(titre, contenu, f);
 }
 
+// --- Balades : comme Balades.kt et CarteBalades.kt (android/pratique) ---------------------------------------------
+
+const dureeBalade = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, "0")}` : ""}`;
+const kmBalade = (km) => `${km.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} km`;
+
+/** Le tracé d'une balade, sur la limite de Cesson et la Vilaine. */
+function planBalade(b) {
+  const { cos_lat0: k, x0, y0, etendue } = CARTE.projection, E = 1000;
+  const ligne = (pts) => pts.map(([x, y]) => `${(x * E).toFixed(1)},${(y * E).toFixed(1)}`).join(" ");
+  const traces = b.traces.map((t) => t.map(([lat, lon]) => [(lon * k - x0) / etendue, (y0 - lat) / etendue]));
+  const depart = [(b.depart.coord.lon * k - x0) / etendue, (y0 - b.depart.coord.lat) / etendue];
+  const tous = [...traces.flat(), depart], xs = tous.map((p) => p[0] * E), ys = tous.map((p) => p[1] * E);
+  const gauche = Math.min(...xs), haut = Math.min(...ys), l = Math.max(...xs) - gauche, h = Math.max(...ys) - haut, marge = 0.06 * Math.max(l, h);
+  return el("figure", { classe: "plan" }, svg("svg", { class: "plan-balade", role: "img", "aria-label": `Tracé de la balade ${b.nom}`,
+    viewBox: [gauche - marge, haut - marge, l + 2 * marge, h + 2 * marge].map((n) => n.toFixed(1)).join(" ") },
+    svg("polygon", { class: "plan-commune", points: ligne(CARTE.contour) }),
+    CARTE.vilaine.map((m) => svg("polyline", { class: "plan-vilaine", points: ligne(m) })),
+    traces.map((t) => svg("polyline", { class: "trace-balade", points: ligne(t) })),
+    svg("circle", { class: "depart-balade", cx: depart[0] * E, cy: depart[1] * E, r: Math.max(l, h) / 60 })));
+}
+
+/** Comme Balade.gpx (Balades.kt). */
+function gpxBalade(b) {
+  const xml = (t) => t.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+  const { lat, lon } = b.depart.coord;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Cesson'App" xmlns="http://www.topografix.com/GPX/1/1">\n` +
+    `<metadata><name>${xml(b.nom)}</name><copyright author="OpenStreetMap contributors"><license>https://opendatacommons.org/licenses/odbl/1-0/</license></copyright></metadata>\n` +
+    `<wpt lat="${lat}" lon="${lon}"><name>${xml(`Départ : ${b.depart.nom}`)}</name></wpt>\n<trk><name>${xml(b.nom)}</name>\n` +
+    b.traces.map((t) => `<trkseg>${t.map(([la, lo]) => `<trkpt lat="${la}" lon="${lo}"/>`).join("")}</trkseg>\n`).join("") + "</trk>\n</gpx>\n";
+}
+function telechargerGpx(b) {
+  const url = URL.createObjectURL(new Blob([gpxBalade(b)], { type: "application/gpx+xml" }));
+  el("a", { href: url, download: `${b.id}.gpx` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+async function carteBalades() {
+  const titre = "Balades";
+  const f = await module("balades");
+  if (!f?.donnees.balades.length) return absent(titre, "Balades pas encore reçues.");
+  let tout = false, mode = "pied";
+  const contenu = el("div");
+  const ligne = (b) => el("li", {},
+    el("div", { classe: "ligne" }, el("span", { classe: "etire" }, b.nom), el("span", { classe: "chiffre" }, kmBalade(b.longueur_km))),
+    el("div", { classe: "doux petit" }, `Environ ${dureeBalade(b.duree_min)} · ${b.depart.nom}`));
+  const fiche = (b) => el("li", {},
+    el("div", { classe: "ligne" }, el("strong", { classe: "etire" }, b.nom), b.commune && pastille(b.commune)),
+    el("div", { classe: "chiffre" }, `${kmBalade(b.longueur_km)} · environ ${dureeBalade(b.duree_min)}`),
+    b.description && el("div", {}, b.description),
+    el("div", { classe: "doux petit" }, `Départ : ${b.depart.nom}`),
+    b.balisage && el("div", { classe: "doux petit" }, `Balisage : ${b.balisage.toLowerCase()}`),
+    b.traces.length ? planBalade(b) : el("div", { classe: "doux petit" }, "Tracé non publié : suivez les panneaux depuis le départ."),
+    el("div", { classe: "pastilles" },
+      lien(`https://www.openstreetmap.org/?mlat=${b.depart.coord.lat}&mlon=${b.depart.coord.lon}#map=17/${b.depart.coord.lat}/${b.depart.coord.lon}`, "Voir le départ", "bouton"),
+      b.traces.length > 0 && el("button", { type: "button", classe: "bouton", onclick: () => telechargerGpx(b) }, "Exporter en GPX"),
+      b.lien && lien(b.lien, "Page officielle", "bouton")));
+  const ouvrir = (ev) => {
+    const corps = ev.currentTarget.closest(".corps");
+    tout = true; afficher();
+    pleinEcran(titre, corps, [...corps.parentElement.querySelectorAll(":scope > .fraicheur")]);
+    document.querySelector("dialog.plein-ecran").addEventListener("close", () => { tout = false; afficher(); });
+  };
+  function afficher() {
+    const choisies = f.donnees.balades.filter((b) => b.mode === mode);
+    contenu.replaceChildren(...[
+      el("div", { classe: "puces", role: "group" }, [["pied", "À pied"], ["velo", "À vélo"]].map(([m, nom]) =>
+        el("button", { type: "button", "aria-pressed": String(m === mode), onclick: () => { mode = m; afficher(); } }, nom))),
+      el("ul", { classe: "liste" }, tout ? choisies.map(fiche) : choisies.filter((b) => !b.commune).slice(0, 3).map(ligne)),
+      !tout && el("button", { type: "button", classe: "tout-voir", onclick: ouvrir }, `Toutes les balades (${f.donnees.balades.length}) →`),
+      tout && el("p", { classe: "doux petit" }, "Durées sans pause, à titre indicatif. Le tracé peut différer du terrain : suivez le balisage sur place, et évitez les bords de Vilaine en période de crue. Tracés : © les contributeurs d'OpenStreetMap."),
+    ].filter(Boolean));
+  }
+  afficher();
+  return carte(titre, contenu, f);
+}
+
 // --- À propos -------------------------------------------------------------------------------------
 
 // Maladies virales et délibérations : une ligne par jeu de données, avec son intitulé exact (comme l'app), à la place
@@ -1851,6 +1927,10 @@ const JEUX_DETAILLES = {
     ["Parkings vélos sur Rennes Métropole", "Rennes Métropole", "https://data.rennesmetropole.fr/explore/dataset/parkings_velos_sur_rennes_metropole/"],
     ["Stations de réparation et gonflage pour vélo sur Rennes Métropole", "Rennes Métropole", "https://data.rennesmetropole.fr/explore/dataset/stations-reparation-velo/"],
     ["Aménagements cyclables sur Rennes Métropole", "Rennes Métropole", "https://data.rennesmetropole.fr/explore/dataset/amenagement_cyclable/"],
+  ],
+  balades: [
+    ["Tracés des balades à pied et à vélo", "Contributeurs d'OpenStreetMap", "https://www.openstreetmap.org/copyright"],
+    ["Randonnée pédestre et course à pied : départs et distances", "Ville de Cesson-Sévigné", "https://www.ville-cesson-sevigne.fr/transitions/randonnee-pedestre-et-course-a-pieds/"],
   ],
   epidemies: [
     ["Grippe : Passages aux urgences et Actes SOS Médecins (Département)", "Santé publique France (Odissé, réseau OSCOUR®)",
@@ -1919,6 +1999,7 @@ const ONGLETS = {
     [carteTravaux, "Travaux et rues fermées"], [carteVelo, "À vélo"], [carteCarburants, "Prix des carburants"], [carteBornes, "Bornes de recharge"]] },
   sortir: { titre: "Sortir", cartes: [[carteSaison, "Saison culturelle"], [carteAgenda, "Agenda"],
     [carteMediatheque, "Animations de la médiathèque"], [carteHandball, "Handball à la Glaz Arena"], [carteCinema, "Cinéma Le Sévigné"],
+    [carteBalades, "Balades"],
     [() => carteEquipements(), "Équipements"], [carteAssociations, "Associations"]] },
   familles: { titre: "Écoles", cartes: [[carteMenus, "Menus de la cantine"], [carteVacances, "Vacances scolaires"],
     [carteInfosFamilles, "Infos familles"], [cartePortailFamilles, "Portail familles"], [carteMediations, "Sorties au Pont des Arts"]] },

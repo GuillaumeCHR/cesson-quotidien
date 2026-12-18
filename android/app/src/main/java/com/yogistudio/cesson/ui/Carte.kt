@@ -15,7 +15,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.PathEffect
+import com.yogistudio.cesson.pratique.Balade
 import com.yogistudio.cesson.pratique.Piste
+import com.yogistudio.cesson.pratique.balades
+import com.yogistudio.cesson.pratique.resume
 import com.yogistudio.cesson.pratique.TypePiste
 import com.yogistudio.cesson.pratique.detail
 import com.yogistudio.cesson.pratique.velo
@@ -54,6 +57,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -68,6 +72,7 @@ import com.yogistudio.cesson.BuildConfig
 import com.yogistudio.cesson.CessonApp
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Coord
+import com.yogistudio.cesson.core.ui.DialoguePleinEcran
 import com.yogistudio.cesson.core.ui.rememberMaintenant
 import com.yogistudio.cesson.equipements.equipements
 import com.yogistudio.cesson.equipements.etiquetteOuverture
@@ -133,9 +138,11 @@ data class Epingle(val categorie: Categorie, val nom: String, val detail: String
  * Carte de Cesson-Sévigné : tuiles OpenStreetMap relayées par le serveur de l'app (OpenStreetMap ne voit pas
  * les utilisateurs), lieux de l'app en épingles filtrables, position à la demande. La position reste sur le
  * téléphone ; hors de Cesson, la carte reste sur la commune, sans point « vous êtes ici ».
+ *
+ * [baladeId] : ouverte depuis une balade, la carte cadre son tracé et masque les épingles ; fermer sa fiche les rend.
  */
 @Composable
-fun EcranCarte(app: CessonApp) {
+fun EcranCarte(app: CessonApp, baladeId: String? = null) {
     val context = LocalContext.current
     val uri = LocalUriHandler.current
     val maintenant = rememberMaintenant()
@@ -149,7 +156,12 @@ fun EcranCarte(app: CessonApp) {
     LaunchedEffect(Unit) { parcs = try { app.star.parcsRelais() } catch (_: ErreurStar) { emptyList() } }
     val position by Position.actuelle.collectAsStateWithLifecycle()
     val demande = rememberDemandePosition()
-    var actives by rememberSaveable { mutableStateOf((Categorie.entries - MASQUEES_AU_DEPART).map { it.name }.toSet()) }
+    val balades by remember(app) { app.depot.balades() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    var baladeOuverte by rememberSaveable { mutableStateOf(baladeId != null) }
+    val balade = (balades as? EtatModule.Disponible)?.fichier?.donnees?.balades
+        ?.firstOrNull { baladeOuverte && it.id == baladeId && it.traces.isNotEmpty() }
+    val auDepart = remember { (Categorie.entries - MASQUEES_AU_DEPART).map { it.name }.toSet() }
+    var actives by rememberSaveable { mutableStateOf(if (baladeId == null) auDepart else emptySet()) }
     var choisie by remember { mutableStateOf<Epingle?>(null) }
     var horsCesson by remember { mutableStateOf(false) }
     var suivre by remember { mutableStateOf(false) }
@@ -200,6 +212,8 @@ fun EcranCarte(app: CessonApp) {
     val pistes = (velo as? EtatModule.Disponible)?.fichier?.donnees?.pistes.orEmpty()
     val traces = remember(pistes) { pistes.map { traceDePiste(carte, it) } }
     val pistesVisibles = Categorie.PISTES.name in actives && traces.isNotEmpty()
+    val traceBalade = remember(balade) { balade?.let { traceDeBalade(carte, it) }.orEmpty() }
+    LaunchedEffect(balade) { balade?.let { cadrer(carte, it) } }
     val cycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(cycle) {
         val obs = LifecycleEventObserver { _, e ->
@@ -220,10 +234,21 @@ fun EcranCarte(app: CessonApp) {
         suivre = false
     }
 
-    Box(Modifier.fillMaxSize()) {
+    // osmdroid dessine au-delà de sa vue : sans cette coupe, la carte couvrirait la barre de titre.
+    Box(Modifier.fillMaxSize().clipToBounds()) {
         AndroidView(factory = { carte }, modifier = Modifier.fillMaxSize(), update = { m ->
             m.overlays.removeAll { it is Marker || it is Polyline }
             if (pistesVisibles) m.overlays.addAll(traces) // sous les épingles
+            m.overlays.addAll(traceBalade)
+            balade?.depart?.coord?.let { d ->
+                m.overlays.add(Marker(m).apply {
+                    this.position = GeoPoint(d.lat, d.lon)
+                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                    icon = pastille(context, Color(0xFF2E7D5B), 9)
+                    title = "Départ : ${balade.depart.nom}"
+                    setOnMarkerClickListener { _, _ -> true }
+                })
+            }
             epingles.forEach { e ->
                 m.overlays.add(Marker(m).apply {
                     this.position = GeoPoint(e.coord.lat, e.coord.lon)
@@ -270,6 +295,7 @@ fun EcranCarte(app: CessonApp) {
             if (horsCesson) {
                 Bandeau("Vous êtes en dehors de Cesson-Sévigné : la carte reste sur la commune.") { horsCesson = false }
             }
+            if (balade != null && choisie == null) FicheTrace(balade) { baladeOuverte = false; actives = auDepart }
             choisie?.let { e ->
                 Surface(shape = MaterialTheme.shapes.large, tonalElevation = 3.dp, shadowElevation = 4.dp, modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
                     Row(Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
@@ -332,6 +358,61 @@ private fun traceDePiste(carte: MapView, piste: Piste): Polyline = Polyline(cart
     }
     infoWindow = null
     setOnClickListener { _, _, _ -> false }
+}
+
+/** La carte de Cesson sur une balade, par-dessus la liste des balades. */
+@Composable
+fun CarteDeBalade(app: CessonApp, id: String, onFermer: () -> Unit) {
+    DialoguePleinEcran("Carte de Cesson", onFermer) { EcranCarte(app, id) }
+}
+
+private val COULEUR_BALADE = Color(0xFFC2185B)
+
+/** Le tracé d'une balade : un trait épais sur un liseré blanc, lisible sur tous les fonds. */
+private fun traceDeBalade(carte: MapView, balade: Balade): List<Polyline> {
+    val d = carte.resources.displayMetrics.density
+    return listOf(Color.White to 7f, COULEUR_BALADE to 4f).flatMap { (couleur, largeur) ->
+        balade.traces.map { morceau ->
+            Polyline(carte, true, false).apply {
+                setPoints(morceau.map { (lat, lon) -> GeoPoint(lat, lon) })
+                outlinePaint.apply {
+                    color = couleur.toArgb()
+                    strokeWidth = largeur * d
+                    strokeCap = Paint.Cap.ROUND
+                    strokeJoin = Paint.Join.ROUND
+                }
+                infoWindow = null
+                setOnClickListener { _, _, _ -> false }
+            }
+        }
+    }
+}
+
+/** Cadre la carte sur le tracé entier, dès que sa taille est connue. */
+private fun cadrer(carte: MapView, balade: Balade) {
+    val trace = BoundingBox.fromGeoPoints(balade.traces.flatten().map { (lat, lon) -> GeoPoint(lat, lon) })
+    // De la place en haut pour les filtres, et davantage en bas pour la fiche et le bouton de localisation.
+    val h = trace.latitudeSpan
+    val cadre = BoundingBox(trace.latNorth + 0.15 * h, trace.lonEast, trace.latSouth - 0.45 * h, trace.lonWest)
+    val marge = (20 * carte.resources.displayMetrics.density).toInt()
+    if (carte.isLayoutOccurred) carte.zoomToBoundingBox(cadre, false, marge)
+    else carte.addOnFirstLayoutListener { _, _, _, _, _ -> carte.zoomToBoundingBox(cadre, false, marge) }
+}
+
+@Composable
+private fun FicheTrace(balade: Balade, onFermer: () -> Unit) {
+    Surface(shape = MaterialTheme.shapes.large, tonalElevation = 3.dp, shadowElevation = 4.dp, modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
+        Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 12.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f).padding(top = 4.dp)) {
+                Text("Balade ${balade.mode.libelle.lowercase()}", style = MaterialTheme.typography.labelMedium, color = COULEUR_BALADE)
+                Text(balade.nom, style = MaterialTheme.typography.titleMedium)
+                Text(balade.resume(), style = MaterialTheme.typography.bodyMedium)
+                Text("Tracé indicatif : suivez le balisage sur place.", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            IconButton(onClick = onFermer) { Icon(Icons.Rounded.Close, contentDescription = "Fermer la balade") }
+        }
+    }
 }
 
 @Composable

@@ -33,7 +33,7 @@ recharge, parkings vélos, gonflage, pistes cyclables…) et **personnaliser** l
 - **Sortir** : saison culturelle du Carré Sévigné et du Pont des Arts (vignettes, « Complet », billetterie, étoile),
   agenda de la ville, animations de la médiathèque (réservation sur Billetweb), handball à la Glaz Arena (matchs à
   domicile, billetterie), cinéma Le Sévigné (séances par jour, VO ou VF, réservation, fiche de chaque film : affiche,
-  réalisation, durée, résumé), mes équipements (ouverts ou fermés aujourd'hui), annuaire des associations.
+  réalisation, durée, résumé), balades à pied et à vélo (tracé, durée, export GPX), mes équipements (ouverts ou fermés aujourd'hui), annuaire des associations.
 - **Écoles** : menus de la cantine (et du centre de loisirs pendant les vacances), vacances scolaires, infos familles,
   portail familles, sorties au Pont des Arts (spectacles, expositions et ateliers proposés aux classes, de la
   maternelle au lycée).

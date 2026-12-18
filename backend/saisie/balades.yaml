@@ -1,0 +1,103 @@
+# Balades à pied et à vélo à Cesson-Sévigné et tout près, choisies à la main.
+#
+# Tracés : relations d'OpenStreetMap (ODbL), relues par le Pi deux fois par semaine (« osm »). Les petits parcours de la
+# Ville n'y sont pas : leur tracé est dans balades_traces.json, reporté le 18/12/2026 sur les chemins d'OpenStreetMap
+# d'après les plans de la Ville (images de ses pages, repères tous les 100 m ; panneau de la place Sévigné pour le
+# circuit de 7,5 km). À refaire si la Ville change un parcours. Y est aussi la Vélo Promenade n° 11, redessinée le
+# 18/12/2026 d'après la fiche du Pays de Rennes ; 250 m de chemin disparu près du Haut-Sévigné sont contournés.
+#
+# Champs : id, nom, mode (pied, velo), commune (absente : Cesson-Sévigné), longueur_km (annoncée par la Ville, le dépliant
+# ou le balisage ; le tracé d'OpenStreetMap ne doit pas s'en écarter de plus de 15 %, sinon il est refusé), depart
+# (nom, lat, lon), duree_min (annoncée ; absente : calculée), osm (numéro de la relation), description, lien (page officielle), balisage.
+#
+# Écartée : la boucle vélo n° 11 « Vallée de la Vilaine amont » (tracé de Rennes Métropole de 2016), tant que
+# personne ne l'a contrôlée sur place.
+
+verifie_le: 2026-12-18
+balades:
+  - id: parcs-et-jardins
+    nom: Parcs et jardins
+    mode: pied
+    longueur_km: 12
+    duree_min: 150
+    depart: {nom: Place Sévigné, lat: 48.11438, lon: -1.61018}
+    osm: 2165023
+    description: Étangs, bords de Vilaine et parc de la Monniais, en traversant la ville par ses espaces verts.
+    balisage: Jaune
+    lien: https://www.ville-cesson-sevigne.fr/circuit-randonnee-pedestre-parcs-et-jardins-distance-12-km/
+  - id: parcs-et-jardins-7
+    nom: Parcs et jardins, petit circuit
+    mode: pied
+    longueur_km: 7.5
+    duree_min: 90
+    depart: {nom: Place Sévigné, lat: 48.11438, lon: -1.61018}
+    description: La boucle nord du circuit, par les étangs du Réage et de Dézerseul et les bords de Vilaine.
+    balisage: Jaune
+    lien: https://www.ville-cesson-sevigne.fr/circuit-randonnee-pedestre-parcs-et-jardins-distance-12-km/
+  - id: dezerseul-3000
+    nom: Étangs de Dézerseul et Vilaine
+    mode: pied
+    longueur_km: 3
+    depart: {nom: Parking de la salle Paul Janson, lat: 48.11895, lon: -1.59737}
+    description: Boucle facile autour des étangs de Dézerseul et le long de la Vilaine.
+    lien: https://www.ville-cesson-sevigne.fr/depart-parcours-de-dezerseul-3000-m/
+  - id: dezerseul-1100
+    nom: Dézerseul, petit parcours
+    mode: pied
+    longueur_km: 1.1
+    depart: {nom: Parking de la salle Paul Janson, lat: 48.11895, lon: -1.59737}
+    lien: https://www.ville-cesson-sevigne.fr/depart-parcours-de-dezerseul-1100-m/
+  - id: dezerseul-1000
+    nom: Étang de Dézerseul
+    mode: pied
+    longueur_km: 1
+    depart: {nom: Parking du stade de football de Dézerseul, lat: 48.12585, lon: -1.58747}
+    description: Autour de l'étang, près du golf.
+    lien: https://www.ville-cesson-sevigne.fr/depart-parcours-de-dezerseul-1000-m/
+  - id: reage
+    nom: Étang du Réage
+    mode: pied
+    longueur_km: 1
+    depart: {nom: Rue de Bellevue, lat: 48.12369, lon: -1.60687}
+    description: Le tour de l'étang.
+    lien: https://www.ville-cesson-sevigne.fr/depart-parcours-etang-du-reage-1000-m/
+  - id: monniais
+    nom: Étangs de la Monniais
+    mode: pied
+    longueur_km: 1
+    depart: {nom: "Étangs, entre la rue de la Monniais et la rue des Ormeaux", lat: 48.10542, lon: -1.60708}
+    lien: https://www.ville-cesson-sevigne.fr/depart-parcours-de-la-monniais-1000-m/
+  - id: broceliande-noyal
+    nom: Brocéliande
+    mode: pied
+    commune: Noyal-sur-Vilaine
+    longueur_km: 5
+    depart: {nom: Parking de la salle Vitalia, lat: 48.11061, lon: -1.53048}
+    osm: 17399353
+    description: Bois, champs et lotissements.
+    balisage: Jaune
+    lien: https://www.tourisme-paysdechateaugiron.bzh/itineraires/sentier-de-promenade-n6-noyal-sur-vilaine-broceliande/
+  - id: petit-pelerin
+    nom: Le Petit Pèlerin
+    mode: pied
+    commune: Acigné
+    longueur_km: 9.5
+    depart: {nom: Rue du Stade, lat: 48.13519, lon: -1.53827}
+    osm: 11031255
+    balisage: Jaune
+  - id: cote-jardin
+    nom: Côté jardin
+    mode: velo
+    longueur_km: 32
+    depart: {nom: "Rue de Paris, à Cesson, sur la boucle", lat: 48.11433, lon: -1.60128}
+    osm: 8360421
+    description: Cesson, Rennes, Thorigné-Fouillard, Acigné et Noyal-sur-Vilaine, par des voies vertes, des pistes et des routes calmes.
+    lien: https://cdt35.media.tourinsoft.eu/upload/velo-promenade-pays-de-rennes-12--2-.pdf
+  - id: vilaine-amont
+    nom: Vallée de la Vilaine amont
+    mode: velo
+    longueur_km: 24
+    duree_min: 120
+    depart: {nom: "Rue de Paris, à Cesson, sur la boucle", lat: 48.11444, lon: -1.60131}
+    description: Cesson, Noyal-sur-Vilaine et Chantepie, par les bords de Vilaine puis la campagne. Une bonne partie sur des routes partagées avec les voitures.
+    lien: https://cdt35.media.tourinsoft.eu/upload/2.-Velos-promenades-3.pdf

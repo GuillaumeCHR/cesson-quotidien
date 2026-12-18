@@ -2,7 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <!-- Photos de signalement prises avant Android 10 : gardées dans le cache de l'app, transmises à l'appareil
-             photo et au partage par ce fournisseur (depuis Android 10, elles vont dans les photos du téléphone). -->
+             photo et au partage par ce fournisseur (depuis Android 10, elles vont dans les photos du téléphone).
+             Il donne aussi les tracés GPX des balades aux apps de randonnée. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.photos"

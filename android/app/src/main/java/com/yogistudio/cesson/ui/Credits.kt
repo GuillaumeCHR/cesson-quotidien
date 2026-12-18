@@ -81,6 +81,9 @@ private val CREDITS = listOf(
             "annoncés pour le mois, sous licence ODbL."),
     Bloc("À vélo", "Rennes Métropole",
         "Parkings vélos, stations de gonflage et pistes cyclables, sous licence ODbL. Le coup de pédale reste à votre charge."),
+    Bloc("Balades", "OpenStreetMap, Ville de Cesson-Sévigné, Pays de Rennes et Pays de Châteaugiron",
+        "Les tracés sont ceux des contributrices et contributeurs d'OpenStreetMap, sous ODbL ; les parcours, ceux des " +
+            "collectivités. Les ampoules sont offertes."),
     Bloc("La Vilaine", "Hub'Eau et Vigicrues (SCHAPI)",
         "Ils surveillent la rivière à Pont Briand. Nous ne faisons que relayer, et renvoyer vers eux."),
     Bloc("Météo", "Open-Meteo, modèles de Météo-France",

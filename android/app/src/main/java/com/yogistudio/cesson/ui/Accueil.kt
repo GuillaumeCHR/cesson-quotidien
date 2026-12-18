@@ -15,7 +15,10 @@ import com.yogistudio.cesson.environnement.epidemies
 import com.yogistudio.cesson.pratique.CarteDeliberations
 import com.yogistudio.cesson.pratique.CarteFoodTrucks
 import com.yogistudio.cesson.pratique.foodTrucks
+import com.yogistudio.cesson.pratique.CarteBalades
 import com.yogistudio.cesson.pratique.CarteVelo
+import com.yogistudio.cesson.pratique.balades
+import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import com.yogistudio.cesson.pratique.velo
 import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
 import androidx.compose.material.icons.rounded.LunchDining
@@ -307,7 +310,11 @@ private val ASSOCIATIONS = Tuile("associations", "Associations", Icons.Rounded.G
     val etat by remember(app) { app.depot.associations() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteAssociations(etat, logo = { app.depot.image(it) })
 }
-val ONGLET_SORTIR = OngletTuiles("sortir", "l'onglet Sortir", listOf(SAISON, AGENDA, MEDIATHEQUE, HANDBALL, CINEMA, EQUIPEMENTS_LOISIRS, ASSOCIATIONS))
+private val BALADES = Tuile("balades", "Balades", Icons.AutoMirrored.Rounded.DirectionsWalk) { app ->
+    val etat by remember(app) { app.depot.balades() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    CarteBalades(etat)
+}
+val ONGLET_SORTIR = OngletTuiles("sortir", "l'onglet Sortir", listOf(SAISON, AGENDA, MEDIATHEQUE, HANDBALL, CINEMA, BALADES, EQUIPEMENTS_LOISIRS, ASSOCIATIONS))
 private val USAGES_EAU = Tuile("usages_eau", "Usage de l'eau", Icons.Rounded.WaterDrop) { app ->
     val etat by remember(app) { app.depot.usagesEau() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteUsagesEau(etat)

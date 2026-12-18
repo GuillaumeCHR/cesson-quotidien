@@ -10,7 +10,7 @@ Périmètre fonctionnel, en 6 domaines :
 
 - **Se déplacer** : bus et métro STAR, trains à la halte de Cesson-Sévigné, travaux et rues fermées, à vélo (parkings, gonflage, pistes cyclables), parcs-relais, carburants, bornes de recharge.
 - **Équipements** : piscine, médiathèque, Pont des Arts, golf municipal, Base Sports Nature, déchetterie.
-- **Sortir** : spectacles du Carré Sévigné, cinéma Le Sévigné, agenda de la ville, matchs à domicile du Cesson Rennes Métropole Handball (Glaz Arena).
+- **Sortir** : spectacles du Carré Sévigné, cinéma Le Sévigné, agenda de la ville, matchs à domicile du Cesson Rennes Métropole Handball (Glaz Arena), balades à pied et à vélo.
 - **Environnement et risques** : météo, niveau de la Vilaine, vigilance crues, vigilance météo, qualité de l'air.
 - **Pratique** : collecte des déchets, défibrillateurs, accessibilité des lieux publics.
 - **Actualités** : fil de la ville. Les liens vers la chaîne WhatsApp municipale et le groupe Facebook Cesson Entraide (non officiel) sont dans l'écran À propos.
@@ -293,7 +293,15 @@ Le projet avance en 9 étapes, des données les plus sûres vers celles qui dema
 - **Accès.** Jeux `parkings_velos_sur_rennes_metropole`, `stations-reparation-velo` et `amenagement_cyclable` de data.rennesmetropole.fr. Une collecte par semaine (lundi à 3 h 30), trois appels.
 - **Contenu.** Les parkings de la commune (122 au 15/12/2026 : arceaux, abris, box, parking sécurisé). Les stations de gonflage en service jusqu'à 3 km du centre, car les plus proches de l'ouest de la commune sont à Rennes ; le jeu ne les nomme pas, leur lieu est noté dans le collecteur. Les pistes en trois sortes : séparées, partagées avec les piétons (voies vertes et trottoirs mixtes), sur la chaussée.
 - **Affichage.** Du plus proche au plus loin si la position est connue (calcul sur le téléphone ou dans le navigateur), sinon les parkings abrités ou sécurisés d'abord. Sur Android, trois filtres de la carte de Cesson, masqués à l'ouverture, et un choix « À vélo » dans le guide ; la carte reste absente de l'accueil tant qu'on ne l'a pas choisie.
-- **Écarté.** Les vélos STAR en libre-service (aucune station à Cesson, la plus proche est Beaulieu Chimie, à 2,3 km), les boucles de balade et le calcul d'itinéraire.
+- **Écarté.** Les vélos STAR en libre-service (aucune station à Cesson, la plus proche est Beaulieu Chimie, à 2,3 km) et le calcul d'itinéraire. Les boucles à vélo sont dans la carte Balades.
+
+**Balades** (18/12/2026, `balades.py`, carte de l'onglet Sortir, app et web). Onze circuits à pied ou à vélo, avec tracé, durée, départ et export GPX.
+
+- **Saisie.** `saisie/balades.yaml` : nom, distance annoncée, départ, balisage et page officielle de chaque circuit.
+- **Tracés.** Quatre circuits viennent de relations d'OpenStreetMap (ODbL), relues le lundi et le jeudi à 3 h 35 en une requête Overpass. Les six parcours de la Ville absents d'OpenStreetMap sont dans `saisie/balades_traces.json`, reportés le 18/12/2026 sur les chemins d'OpenStreetMap d'après les plans de la Ville ; à refaire si elle change un parcours. La Vélo Promenade n° 11 « Vallée de la Vilaine amont » y est aussi, redessinée d'après la fiche du Pays de Rennes (tracé de 2016, 250 m contournés).
+- **Contrôle.** Un tracé qui s'écarte de plus de 15 % de la distance annoncée est refusé : la dernière version valide reste en ligne.
+- **Affichage.** « Voir le tracé » ouvre la carte de Cesson par-dessus la liste ; la fermer ramène au même endroit. La durée est celle de la Ville, sinon calculée sans pause (4 km/h à pied, 12 km/h à vélo).
+- **Écarté.** Les parcours publics de Garmin Connect, Komoot et autres (compte demandé, pas de licence de réutilisation) ; la Vélo Promenade n° 10 « Entre Vilaine et châteaux », qui sort du fond de carte.
 
 **Version web** (17/11/2026) : https://guillaumechr.github.io/cesson-quotidien/ (dossier `web/`, GitHub Pages, déployée à chaque envoi). Pour l'iPhone et les ordinateurs : mêmes JSON (le Pi les sert avec `Access-Control-Allow-Origin: *`), prochains passages demandés à STAR depuis le navigateur. HTML, CSS et JavaScript sans framework ni compilation, installable (PWA) et lisible hors connexion. Sans rappels, alertes ni widget : ils supposeraient un serveur de notifications.
 

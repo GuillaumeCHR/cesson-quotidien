@@ -156,6 +156,10 @@ dl.detail dd { margin: 0; }
 /* Plan de Rennes et de sa couronne : toute la largeur, en proportion du cadre ; débordements coupés. */
 .plan-circulation.metropole { height: auto; aspect-ratio: 1000 / 676; overflow: hidden; }
 .plan-circulation.metropole.compact { height: 110px; aspect-ratio: auto; }
+.plan-balade { display: block; width: 100%; height: 220px; overflow: hidden; }
+.plan-balade * { vector-effect: non-scaling-stroke; }
+.trace-balade { fill: none; stroke: #c2185b; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.depart-balade { fill: var(--primaire); stroke: var(--carte); stroke-width: 2; }
 .plan-voisine { fill: none; stroke: var(--trait); stroke-width: .75; stroke-linejoin: round; }
 .plan-rennes { fill: var(--neutre); fill-opacity: .6; stroke: var(--doux); stroke-opacity: .5; stroke-width: .75; stroke-linejoin: round; }
 .plan-cesson { fill: var(--primaire); fill-opacity: .14; stroke: var(--primaire); stroke-width: 1.5; stroke-linejoin: round; }

@@ -76,6 +76,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import kotlinx.coroutines.flow.first
 import com.yogistudio.cesson.CessonApp
+import com.yogistudio.cesson.pratique.LocalCarteBalade
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material.icons.rounded.Map
 import com.yogistudio.cesson.ui.intro.CessonAppLogotype
 import kotlinx.serialization.Serializable
@@ -227,6 +229,7 @@ fun AppCesson(app: CessonApp, ongletDemande: String? = null, onOngletOuvert: () 
             }
         },
     ) { marges ->
+        CompositionLocalProvider(LocalCarteBalade provides { id, onFermer -> CarteDeBalade(app, id, onFermer) }) {
         NavHost(nav, startDestination = RouteAujourdhui, modifier = Modifier.padding(marges)) {
             composable<RouteAujourdhui> { EcranAujourdhui(app) { nav.navigate(RoutePersonnaliser(ONGLET_ACCUEIL.id)) } }
             composable<RouteBouger> { EcranBouger(app) { nav.navigate(RoutePersonnaliser(ONGLET_BOUGER.id)) } }
@@ -244,6 +247,7 @@ fun AppCesson(app: CessonApp, ongletDemande: String? = null, onOngletOuvert: () 
             composable<RouteSources> { LargeurLimitee { EcranSources(app) } }
             composable<RouteAPropos> { LargeurLimitee { EcranAPropos(onVosIdees = { nav.navigate(RouteVosIdees) }) } }
             composable<RouteVosIdees> { LargeurLimitee { EcranVosIdees() } }
+        }
         }
     }
     }
