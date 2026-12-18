@@ -3,7 +3,7 @@
 Cesson'App (« Cesson au quotidien ») : app Android libre et non officielle (Yogi Studio) qui regroupe l'information
 pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucune publicité, aucune donnée collectée.
 
-- **Android** : APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (1.0.8, 15 décembre 2026).
+- **Android** : APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (1.1.0, 18 décembre 2026).
 - **iPhone et ordinateur** : [version web](https://guillaumechr.github.io/cesson-quotidien/), installable, avec les
   mêmes onglets, sans les notifications ni le widget.
 - Architecture : voir « Cesson au quotidien — Document d'architecture.md ».
@@ -73,6 +73,16 @@ Au premier lancement (et depuis le menu) : vos déplacements (voiture, bus et m�
 l'onglet Se déplacer ; cartes compactes ou détaillées ; cartes de l'accueil ; vos sorties (cartes de Sortir, vos
 équipements, vos spectacles réservés) ; votre environnement (cartes, rappel de collecte et alertes). Tout se change
 ensuite dans Réglages ou avec le bouton de réglage de chaque onglet.
+
+## Nouveautés de la 1.1.0
+
+- **Balades** : onze circuits à pied et à vélo dans Sortir, avec la distance, la durée, le départ, le tracé sur la carte
+  de Cesson et l'export GPX.
+- **À vélo** : parkings, stations de gonflage et pistes cyclables dans Se déplacer ; le guide de démarrage propose aussi
+  le vélo parmi vos déplacements.
+- **Food trucks** : les camions absents ne s'affichent plus, la date du prochain passage est indiquée.
+- **Travaux** : carte plus courte, qui commence par les secteurs à éviter.
+- **Grands écrans** : cartes en colonnes sur tablette, téléphone pliable et écran couché.
 
 ## Nouveautés de la 1.0.8
 
