@@ -1,5 +1,33 @@
 {
   "$defs": {
+    "Absence": {
+      "additionalProperties": false,
+      "properties": {
+        "debut": {
+          "format": "date",
+          "title": "Debut",
+          "type": "string"
+        },
+        "fin": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fin"
+        }
+      },
+      "required": [
+        "debut"
+      ],
+      "title": "Absence",
+      "type": "object"
+    },
     "Camion": {
       "additionalProperties": false,
       "properties": {
@@ -263,7 +291,7 @@
     },
     "Passage": {
       "additionalProperties": false,
-      "description": "Passage habituel, chaque semaine. [fin] avant [debut] : le service se termine après minuit.",
+      "description": "Passage habituel, chaque semaine sauf [periodicite]. [prochain] tient déjà compte des absences. [fin] avant [debut] : le service se termine après minuit.",
       "properties": {
         "camion": {
           "title": "Camion",
@@ -290,6 +318,39 @@
           "default": false,
           "title": "Marche",
           "type": "boolean"
+        },
+        "periodicite": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Periodicite"
+        },
+        "prochain": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prochain"
+        },
+        "absences": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Absence"
+          },
+          "title": "Absences",
+          "type": "array"
         }
       },
       "required": [

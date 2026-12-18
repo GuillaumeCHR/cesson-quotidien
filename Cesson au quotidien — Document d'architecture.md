@@ -284,7 +284,7 @@ Le projet avance en 9 étapes, des données les plus sûres vers celles qui dema
 **Food trucks** (15/12/2026, `food_trucks.py`, carte de l'onglet Aujourd'hui, app et web). Passages des camions à Cesson, par l'API partenaires de HelloTrucks, avec son accord (reçu le 14/12/2026).
 
 - **Accès.** `GET https://api-partners.hellotrucks.app/v1/slots/35/cesson-sevigne`, en-tête `X-API-Key`, clé dans `/srv/cesson/secrets/hellotrucks.env`, jamais dans l'app ni dans git. Deux collectes par jour (5 h 20 et 10 h 40), la limite demandée par HelloTrucks. Ce n'est pas une donnée ouverte : HelloTrucks est cité, les liens gardent `utm_source=cesson-app`, un camion est retiré sur demande.
-- **Contenu.** Une semaine type (jour, heures, lieu, coordonnées), sans dates ni absences : la carte dit « horaires habituels », et un avertissement remplace la liste les jours fériés (calculés par le serveur).
+- **Contenu.** Une semaine type (jour, heures, lieu, coordonnées), avec depuis le 16/12/2026 la date du prochain service, les absences saisies par les camions et leur rythme (« en semaine paire »). Un camion absent n'est pas affiché ; un passage sans service dans les sept jours est retiré par le serveur, ce qui vaut aussi pour les anciennes versions de l'app. Les absences sont souvent oubliées : la carte dit toujours « horaires habituels », et un avertissement remplace la liste les jours fériés (calculés par le serveur).
 - **Photos.** Réduites et publiées par le Pi (`public/food-trucks/`) : les téléphones ne contactent pas HelloTrucks avant d'ouvrir une fiche.
 - **Position.** Tri au plus proche, calculé sur le téléphone ou dans le navigateur. Elle est relevée sans appui seulement si l'autorisation est déjà donnée (politique de confidentialité, § 4).
 

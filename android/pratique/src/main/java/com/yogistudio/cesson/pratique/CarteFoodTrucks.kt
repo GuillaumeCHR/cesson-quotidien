@@ -201,6 +201,7 @@ private fun LigneFoodTruck(
                         maxLines = lignes, overflow = TextOverflow.Ellipsis)
                     Text(l.lieu.nom, style = MaterialTheme.typography.bodySmall, color = gris, maxLines = lignes, overflow = TextOverflow.Ellipsis)
                 }
+                if (plein && !l.marche) l.services.first().periodicite?.let { Text("Passage $it", style = MaterialTheme.typography.bodySmall, color = gris) }
                 if (plein) l.lieu.adresse?.takeIf { it != l.lieu.nom }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = gris) }
             }
         }
@@ -214,7 +215,7 @@ private fun LigneFoodTruck(
                 PhotoCamion(s.camion.vignette, image)
                 Column(Modifier.weight(1f)) {
                     Text(s.camion.nom, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                    Text(horairesLigne(s.debut, s.fin, maintenant), style = MaterialTheme.typography.bodySmall)
+                    Text(listOfNotNull(horairesLigne(s.debut, s.fin, maintenant), s.periodicite).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
                     if (s.camion.cuisines.isNotEmpty()) Text(s.camion.cuisines.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = gris)
                 }
             }

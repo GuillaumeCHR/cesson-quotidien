@@ -1682,16 +1682,23 @@ const formaterDistance = (m) => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(
 
 /** « 11:30 » → « 11h30 », « 14:00 » → « 14h ». */
 const heureCourte = (h) => `${+h.slice(0, 2)}h${h.slice(3) === "00" ? "" : h.slice(3)}`;
+/** Comme PassageCamion.aLieu (FoodTrucks.kt) : la prochaine date fait foi ; au-delà, le rythme habituel hors absences. */
+function passageALieu(p, jour) {
+  if (p.jour !== (joursemaine(jour) + 6) % 7 + 1) return false;
+  if (p.prochain && jour <= p.prochain) return jour === p.prochain;
+  if (p.prochain && p.periodicite) return false; // date suivante inconnue
+  return !(p.absences || []).some((a) => jour >= a.debut && (!a.fin || jour <= a.fin));
+}
 /**
- * Journées avec des food trucks, sur une semaine : le serveur donne une semaine type, sans dates. Aujourd'hui, sans les
+ * Journées avec des food trucks, sur une semaine, à partir de la semaine type du serveur. Aujourd'hui, sans les
  * services terminés ; absent s'ils le sont tous. Fin avant début : le service se termine après minuit.
  */
 function journeesFoodTrucks(d, auj, maintenant) {
   const camions = new Map(d.camions.map((c) => [c.id, c]));
   const feries = new Map((d.jours_feries || []).map((f) => [f.jour, f.nom]));
   return [0, 1, 2, 3, 4, 5, 6].map((n) => {
-    const jour = decaler(auj, n), numero = (joursemaine(jour) + 6) % 7 + 1;
-    const services = d.passages.filter((p) => p.jour === numero && camions.has(p.camion) && (n > 0 || p.fin <= p.debut || p.fin > maintenant))
+    const jour = decaler(auj, n);
+    const services = d.passages.filter((p) => passageALieu(p, jour) && camions.has(p.camion) && (n > 0 || p.fin <= p.debut || p.fin > maintenant))
       .map((p) => ({ ...p, camion: camions.get(p.camion), enService: n === 0 && p.debut <= maintenant }));
     return { jour, services, ferie: feries.get(jour) };
   }).filter((j) => j.services.length);
@@ -1710,7 +1717,7 @@ function lignesFoodTrucks(services, position) {
 /** Comme texteRienAujourdhui (FoodTrucks.kt) : la carte s'ouvre sur un autre jour, on le dit. */
 function texteRienAujourdhui(d, prochaine, auj) {
   if (prochaine.jour === auj) return null;
-  const passes = d.passages.some((p) => p.jour === (joursemaine(auj) + 6) % 7 + 1) && !(d.jours_feries || []).some((f) => f.jour === auj);
+  const passes = d.passages.some((p) => passageALieu(p, auj)) && !(d.jours_feries || []).some((f) => f.jour === auj);
   const debut = `${passes ? "Plus" : "Pas"} de food truck aujourd'hui.`;
   if (prochaine.ferie) return debut;
   return `${debut} Prochain passage : ${prochaine.jour === decaler(auj, 1) ? "demain, " : ""}${FMT_JOUR.format(jourCalendaire(prochaine.jour))}.`;
@@ -1739,10 +1746,11 @@ async function carteFoodTrucks() {
       l.m != null && el("span", { classe: "chiffre" }, formaterDistance(l.m)));
     if (l.marche) return el("li", {}, tete, horaires(l), " ", el("span", { classe: "doux petit" }, l.lieu.nom),
       tout && el("ul", { classe: "liste" }, l.services.map((s) => el("li", {}, ligneCamion(s.camion, s, [lien(s.camion.lien, s.camion.nom),
-        el("div", {}, horaires(s), " ", el("span", { classe: "doux petit" }, s.camion.cuisines.join(", ")))])))));
+        el("div", {}, horaires(s), " ", el("span", { classe: "doux petit" }, [s.periodicite, s.camion.cuisines.join(", ")].filter(Boolean).join(" · ")))])))));
     return el("li", {}, ligneCamion(c, l, [tete,
       el("div", { classe: tout ? null : "une-ligne" }, horaires(l), " ", el("span", { classe: "petit" }, c.cuisines.join(", "))),
       el("div", { classe: `doux petit${tout ? "" : " une-ligne"}` }, l.lieu.nom),
+      tout && l.services[0].periodicite && el("div", { classe: "doux petit" }, `Passage ${l.services[0].periodicite}`),
       tout && l.lieu.adresse && l.lieu.adresse !== l.lieu.nom && el("div", { classe: "doux petit" }, l.lieu.adresse),
       el("div", { classe: "petit liens" }, plan(l.lieu), lien(c.lien, "Fiche HelloTrucks"))]));
   };

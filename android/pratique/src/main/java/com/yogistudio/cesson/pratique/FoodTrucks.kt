@@ -14,7 +14,8 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// Miroir de backend/cesson/collecteurs/food_trucks.py : une semaine type (jours et heures habituels), sans dates.
+// Miroir de backend/cesson/collecteurs/food_trucks.py : une semaine type (jours et heures habituels),
+// avec la date du prochain service et les absences quand HelloTrucks les connaît.
 
 const val MODULE_FOOD_TRUCKS = "food_trucks"
 
@@ -31,7 +32,14 @@ data class Camion(
     val vignette: String? = null,
 )
 
-/** Passage habituel, chaque semaine ; [jour] : 1 lundi, 7 dimanche. [fin] avant [debut] : service fini après minuit. */
+/** [fin] : dernier jour compris ; null si le retour n'est pas annoncé. */
+@Serializable
+data class AbsenceCamion(val debut: JourCalendaire, val fin: JourCalendaire? = null)
+
+/**
+ * Passage habituel, chaque semaine sauf [periodicite] (« en semaine paire ») ; [jour] : 1 lundi, 7 dimanche. [fin] avant
+ * [debut] : service fini après minuit. [prochain] : date du service en cours ou du prochain, absences déjà déduites.
+ */
 @Serializable
 data class PassageCamion(
     val camion: String,
@@ -40,7 +48,18 @@ data class PassageCamion(
     val fin: String,
     val lieu: Lieu,
     val marche: Boolean = false,
-)
+    val periodicite: String? = null,
+    val prochain: JourCalendaire? = null,
+    val absences: List<AbsenceCamion> = emptyList(),
+) {
+    /** Le camion vient-il ce jour-là ? La prochaine date fait foi ; au-delà, le rythme habituel hors absences. */
+    fun aLieu(date: LocalDate): Boolean = when {
+        date.dayOfWeek.value != jour -> false
+        prochain != null && date <= prochain -> date == prochain
+        prochain != null && periodicite != null -> false  // date suivante inconnue
+        else -> absences.none { date >= it.debut && (it.fin == null || date <= it.fin) }
+    }
+}
 
 @Serializable
 data class JourFerie(val jour: JourCalendaire, val nom: String)
@@ -48,7 +67,10 @@ data class JourFerie(val jour: JourCalendaire, val nom: String)
 fun DepotModules.foodTrucks(): Flow<EtatModule<DonneesFoodTrucks>> = suivre(MODULE_FOOD_TRUCKS, DonneesFoodTrucks.serializer())
 
 /** Un camion à un endroit, un jour donné. */
-data class Service(val camion: Camion, val lieu: Lieu, val debut: LocalDateTime, val fin: LocalDateTime, val marche: Boolean)
+data class Service(
+    val camion: Camion, val lieu: Lieu, val debut: LocalDateTime, val fin: LocalDateTime, val marche: Boolean,
+    val periodicite: String? = null,
+)
 
 /** [ferie] : nom du jour férié ; les horaires habituels n'y valent pas, la carte le dit au lieu de les montrer. */
 data class JourneeFoodTrucks(val jour: LocalDate, val services: List<Service>, val ferie: String? = null)
@@ -67,11 +89,11 @@ fun journeesFoodTrucks(d: DonneesFoodTrucks, maintenant: LocalDateTime): List<Jo
     val feries = d.joursFeries.associate { it.jour to it.nom }
     return (0L..6L).mapNotNull { n ->
         val jour = maintenant.toLocalDate().plusDays(n)
-        val services = d.passages.filter { it.jour == jour.dayOfWeek.value }.mapNotNull { p ->
+        val services = d.passages.filter { it.aLieu(jour) }.mapNotNull { p ->
             val camion = camions[p.camion] ?: return@mapNotNull null
             val debut = jour.atTime(LocalTime.parse(p.debut))
             val fin = jour.atTime(LocalTime.parse(p.fin)).let { if (it.isAfter(debut)) it else it.plusDays(1) }
-            Service(camion, p.lieu, debut, fin, p.marche)
+            Service(camion, p.lieu, debut, fin, p.marche, p.periodicite)
         }.filter { it.fin.isAfter(maintenant) }
         if (services.isEmpty()) null else JourneeFoodTrucks(jour, services, feries[jour])
     }
@@ -103,7 +125,7 @@ fun libelleJournee(jour: LocalDate, aujourdhui: LocalDate): String = when (jour)
  */
 fun texteRienAujourdhui(d: DonneesFoodTrucks, prochaine: JourneeFoodTrucks, aujourdhui: LocalDate): String? {
     if (prochaine.jour == aujourdhui) return null
-    val passes = d.passages.any { it.jour == aujourdhui.dayOfWeek.value } && d.joursFeries.none { it.jour == aujourdhui }
+    val passes = d.passages.any { it.aLieu(aujourdhui) } && d.joursFeries.none { it.jour == aujourdhui }
     val debut = "${if (passes) "Plus" else "Pas"} de food truck aujourd'hui."
     // Jour férié : l'avertissement qui suit nomme déjà le jour, sans promettre de passage.
     if (prochaine.ferie != null) return debut

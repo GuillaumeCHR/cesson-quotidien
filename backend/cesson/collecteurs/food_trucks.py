@@ -6,8 +6,10 @@ HelloTrucks a donné son accord le 14/12/2026 et ouvert une API pour partenaires
 les téléphones lisent le JSON publié ici. Conditions : citer HelloTrucks, renvoyer vers la fiche de chaque camion (en
 gardant le « utm_source » du lien), retirer un camion sur demande.
 
-L'API décrit une semaine type (jour, heures, lieu), sans dates : ni congés, ni annulations. On publie donc aussi les
-jours fériés à venir, pour que l'app n'annonce pas les horaires habituels ces jours-là.
+L'API décrit une semaine type (jour, heures, lieu). Depuis le 15/12/2026, elle donne aussi la date du prochain service
+(« nextDate »), les absences saisies par les camions et le rythme de ceux qui ne viennent pas chaque semaine
+(« periodicity »). Les camions oublient souvent leurs absences : on publie donc aussi les jours fériés à venir, pour que
+l'app n'annonce pas les horaires habituels ces jours-là.
 
 La photo de chaque camion (adresse donnée par l'API) est réduite et publiée dans public/food-trucks/ : les téléphones ne
 contactent jamais HelloTrucks avant d'ouvrir une fiche. L'image générique d'une cuisine n'est pas reprise.
@@ -47,6 +49,7 @@ HEURE = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 CENTRE = Coord(lat=48.1213, lon=-1.603)
 RAYON_KM = 10  # au-delà, les coordonnées sont fausses : le passage reste, sans distance
 PASSAGES_MIN = 20  # 85 en décembre 2026 : en dessous, la réponse est tronquée ou son format a changé
+SEMAINE_AFFICHEE = timedelta(days=6)  # l'app montre aujourd'hui et les six jours suivants
 HORIZON_FERIES = timedelta(days=90)
 DOSSIER_VIGNETTES = "food-trucks"
 TAILLE_VIGNETTE = (264, 176)  # affichée en 88 × 58 dp
@@ -62,8 +65,13 @@ class Camion(Modele):
     vignette: str | None = None  # chemin relatif aux données, « food-trucks/mon-camion-1a2b3c4d.jpg »
 
 
+class Absence(Modele):
+    debut: date
+    fin: date | None = None  # dernier jour compris ; None : pas de retour annoncé
+
+
 class Passage(Modele):
-    """Passage habituel, chaque semaine. [fin] avant [debut] : le service se termine après minuit."""
+    """Passage habituel, chaque semaine sauf [periodicite]. [prochain] tient déjà compte des absences. [fin] avant [debut] : le service se termine après minuit."""
 
     camion: str  # Camion.id
     jour: int = Field(ge=1, le=7)  # 1 : lundi, 7 : dimanche
@@ -71,6 +79,9 @@ class Passage(Modele):
     fin: str
     lieu: Lieu
     marche: bool = False  # place du Marché : l'app regroupe ces camions
+    periodicite: str | None = None  # « en semaine paire » ; None : chaque semaine
+    prochain: date | None = None  # date du service en cours ou du prochain, si HelloTrucks la donne
+    absences: list[Absence] = []  # celles du camion qui concernent ce passage
 
 
 class JourFerie(Modele):
@@ -97,6 +108,29 @@ def coord_plausible(lieu: dict[str, Any]) -> Coord | None:
     return Coord(lat=round(lat, 6), lon=round(lon, 6)) if km <= RAYON_KM else None
 
 
+def _date(valeur: Any) -> date | None:
+    try:
+        return date.fromisoformat(valeur[:10])
+    except (TypeError, ValueError):
+        return None
+
+
+def _absences(companies: list[Any]) -> dict[str, list[tuple[Absence, set[str]]]]:
+    """Absences par camion, avec les passages concernés (ensemble vide : tous)."""
+    res: dict[str, list[tuple[Absence, set[str]]]] = {}
+    for c in companies:
+        if not isinstance(c, dict) or not isinstance(c.get("absences"), list):
+            continue
+        for a in c["absences"]:
+            debut = _date(a.get("startDate")) if isinstance(a, dict) else None
+            if debut is None or (a.get("endDate") and _date(a["endDate"]) is None):
+                log.warning("food_trucks : absence illisible ignorée (%s)", c.get("slug"))
+                continue
+            res.setdefault(_texte(c.get("slug")), []).append(
+                (Absence(debut=debut, fin=_date(a.get("endDate"))), {str(i) for i in a.get("slotIds") or []}))
+    return res
+
+
 def _camion(c: Any) -> Camion | None:
     if not isinstance(c, dict):
         return None
@@ -111,7 +145,7 @@ def _camion(c: Any) -> Camion | None:
     return Camion(id=ident, nom=nom, cuisines=[x for x in cuisines if x], lien=lien, mis_a_jour=maj)
 
 
-def _passage(s: Any, camions: dict[str, Camion]) -> Passage | None:
+def _passage(s: Any, camions: dict[str, Camion], absences: dict[str, list[tuple[Absence, set[str]]]]) -> Passage | None:
     if not isinstance(s, dict) or not isinstance(s.get("place"), dict):
         return None
     jour = JOURS.get(_texte(s.get("dayLabel")).lower())
@@ -120,7 +154,14 @@ def _passage(s: Any, camions: dict[str, Camion]) -> Passage | None:
     if (not s.get("id") or s.get("companySlug") not in camions or jour is None or not nom
             or not all(isinstance(h, str) and HEURE.fullmatch(h) for h in (debut, fin))):
         return None
+    prochain = _date(s.get("nextDate"))
+    if prochain and prochain.isoweekday() != jour:
+        log.warning("food_trucks : prochaine date %s ignorée, ce n'est pas un %s", prochain, s["dayLabel"])
+        prochain = None
+    rythme = s.get("periodicity")
     return Passage(camion=s["companySlug"], jour=jour, debut=debut, fin=fin, marche=nom.lower() == "place du marché",
+                   periodicite=(_texte(rythme.get("label")) or None) if isinstance(rythme, dict) else None, prochain=prochain,
+                   absences=[a for a, ids in absences.get(s["companySlug"], []) if not ids or str(s["id"]) in ids],
                    lieu=Lieu(id=f"hellotrucks:{s['id']}", nom=nom, type="food_truck", coord=coord_plausible(lieu),
                              adresse=adresse_courte(lieu.get("address")), source="HelloTrucks"))
 
@@ -139,7 +180,8 @@ def vignette(octets: bytes) -> bytes:
 def lire(brut: dict[str, Any]) -> tuple[list[Camion], list[Passage]]:
     """Camions et passages exploitables ; un passage incomplet est écarté sans faire échouer la collecte."""
     camions = {c.id: c for c in map(_camion, brut["companies"]) if c}
-    passages = [p for p in (_passage(s, camions) for s in brut["slots"]) if p]
+    absences = _absences(brut["companies"])
+    passages = [p for p in (_passage(s, camions, absences) for s in brut["slots"]) if p]
     ecartes = len(brut["slots"]) - len(passages)
     if ecartes:
         log.warning("food_trucks : %d passage(s) inexploitable(s) écarté(s)", ecartes)
@@ -215,10 +257,13 @@ class CollecteurFoodTrucks(Collecteur[DonneesFoodTrucks]):
 
     def convertir(self, brut: Any, maintenant: datetime) -> DonneesFoodTrucks:
         camions, passages = lire(brut)
+        aujourdhui = maintenant.astimezone(PARIS).date()
+        # Aucun service dans la semaine affichée : retiré, aussi pour les versions de l'app qui ignorent ces dates.
+        passages = [p for p in passages if p.prochain is None or p.prochain <= aujourdhui + SEMAINE_AFFICHEE]
         photos = brut.get("vignettes") or {}
         camions = [c.model_copy(update={"vignette": photos.get(c.id)}) for c in camions]
         return DonneesFoodTrucks(camions=camions, passages=passages,
-                                 jours_feries=feries_a_venir(maintenant.astimezone(PARIS).date()))
+                                 jours_feries=feries_a_venir(aujourdhui))
 
     def valide_jusqu_a(self, donnees: DonneesFoodTrucks, maintenant: datetime) -> datetime:
         return maintenant + timedelta(days=7)  # semaine type : elle reste utile si l'API tombe quelques jours
