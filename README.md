@@ -69,8 +69,8 @@ Toutes calculées sur le téléphone, sans compte ni serveur de notification, et
 
 Le **widget** tient sur une ligne : météo du jour et vent, vigilances (un pictogramme par phénomène, à sa couleur) et autres
 alertes dont la notification est activée, lever et coucher du soleil. Deux alertes au plus, les plus importantes d'abord ;
-au-delà, il invite à ouvrir l'app. Transparence et couleur du texte se choisissent dans Réglages → Widget. Agrandi en
-hauteur, il garde cette ligne en tête et ajoute des tuiles : chaque alerte avec son niveau, puis bus, train et collecte.
+au-delà, il invite à ouvrir l'app. Transparence et couleur du texte se choisissent dans Réglages → Widget. En grand
+format (4 × 2), il garde cette ligne en tête et ajoute des tuiles : chaque alerte avec son niveau, puis bus, train et collecte.
 
 Sur une tablette, un pliable ouvert ou un téléphone couché, les cartes passent sur deux ou trois colonnes ; sur un
 grand écran ou un écran bas, les onglets se placent sur le côté (`MiseEnPage.kt`). Le site passe à deux colonnes dès 720 px.

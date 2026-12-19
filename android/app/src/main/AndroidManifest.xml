@@ -57,5 +57,17 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_cesson" />
         </receiver>
+        <!-- Le même widget, proposé directement en 4 × 2 dans le menu d'Android. -->
+        <receiver
+            android:name=".widget.RecepteurGrandWidget"
+            android:exported="true"
+            android:label="Aujourd'hui à Cesson, grand format">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_cesson_grand" />
+        </receiver>
     </application>
 </manifest>

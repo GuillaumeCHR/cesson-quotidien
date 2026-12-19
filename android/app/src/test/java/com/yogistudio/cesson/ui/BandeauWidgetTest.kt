@@ -8,6 +8,7 @@ import com.yogistudio.cesson.environnement.DonneesMeteo
 import com.yogistudio.cesson.environnement.DonneesVigilanceMeteo
 import com.yogistudio.cesson.environnement.JourVigilance
 import com.yogistudio.cesson.environnement.PhenomeneVigilance
+import com.yogistudio.cesson.environnement.mentionSource
 import com.yogistudio.cesson.pratique.DonneesCollecte
 import com.yogistudio.cesson.pratique.bacsARappeler
 import com.yogistudio.cesson.transport.AlerteTrain
@@ -48,6 +49,12 @@ class BandeauWidgetTest {
         val b = bandeau(maintenant, null, alertesVigilance(vigilance, maintenant, CouleurVigilance.JAUNE))
         assertEquals(listOf(Picto.VENT, Picto.PLUIE), b.alertes.map { it.picto })
         assertEquals("Vent violent" to "Orange demain", b.alertes[0].titre to b.alertes[0].detail)
+    }
+
+    @Test
+    fun laSourceDeLaVigilanceSuitLeBandeau() {
+        assertEquals("Source : Météo-France, bulletin du 19/12 à 10h00", bandeau(maintenant, null, emptyList(), vigilance.mentionSource()).source)
+        assertNull(bandeau(maintenant, null, emptyList()).source)
     }
 
     @Test

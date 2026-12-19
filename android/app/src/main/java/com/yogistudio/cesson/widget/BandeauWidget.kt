@@ -53,7 +53,13 @@ data class MeteoWidget(
     val temperature: Int, val min: Int, val max: Int, val libelle: String, val code: Int, val jour: Boolean, val vent: Int? = null,
 )
 
-data class BandeauWidget(val meteo: MeteoWidget?, val alertes: List<TuileWidget>, val lever: String?, val coucher: String?)
+/**
+ * [source] : mention exigée par la licence de Météo-France (source et heure du bulletin) quand une de ses vigilances est
+ * affichée. Écrite en petit au bas des deux formats.
+ */
+data class BandeauWidget(
+    val meteo: MeteoWidget?, val alertes: List<TuileWidget>, val lever: String?, val coucher: String?, val source: String? = null,
+)
 
 /*
  * Priorité (demande du 19/12/2026) : ce qui relève de l'onglet Aujourd'hui d'abord (vigilances, trains favoris,
@@ -193,7 +199,7 @@ fun alerteFavori(r: RappelSpectacle): TuileWidget {
 private fun heure(i: Instant) = i.atZone(FuseauCesson).let { "${it.hour}h%02d".format(it.minute) }
 
 /** Les alertes par importance ; le soleil est calculé sur le téléphone, comme la carte Éphéméride. */
-fun bandeau(maintenant: Instant, meteo: DonneesMeteo?, alertes: List<TuileWidget>): BandeauWidget {
+fun bandeau(maintenant: Instant, meteo: DonneesMeteo?, alertes: List<TuileWidget>, source: String? = null): BandeauWidget {
     val soleil = ephemeride(maintenant.atZone(FuseauCesson).toLocalDate()).soleil
-    return BandeauWidget(meteo?.let { meteoWidget(it, maintenant) }, alertes.sortedBy { it.rang }, soleil.lever?.let(::heure), soleil.coucher?.let(::heure))
+    return BandeauWidget(meteo?.let { meteoWidget(it, maintenant) }, alertes.sortedBy { it.rang }, soleil.lever?.let(::heure), soleil.coucher?.let(::heure), source)
 }

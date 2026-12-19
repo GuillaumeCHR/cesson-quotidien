@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_description">Météo du jour, vigilances et alertes choisies, lever et coucher du soleil. Agrandi : bus, trains, collecte.</string>
+    <string name="widget_description">Météo du jour, vigilances et alertes choisies, lever et coucher du soleil, sur une ligne.</string>
+    <string name="widget_grand_description">Météo du jour, soleil, vigilances et alertes détaillées, prochains bus et trains, collecte.</string>
     <string name="app_name">Cesson\'App</string>
 </resources>

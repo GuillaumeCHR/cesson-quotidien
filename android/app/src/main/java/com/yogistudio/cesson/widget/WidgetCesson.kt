@@ -62,6 +62,9 @@ private val LARGEUR_CONFORT = 290.dp
 /** Une case de haut fait jusqu'à 140 dp sur un écran allongé : la ligne garde une hauteur soignée, centrée. */
 private val HAUTEUR_LIGNE_MAX = 84.dp
 
+/** La mention de Météo-France sous la ligne. */
+private val HAUTEUR_SOURCE = 14.dp
+
 /**
  * Widget de l'écran d'accueil. Sur une ligne (4 × 1) : météo du jour, alertes, lever et coucher du soleil. Plus haut :
  * la même ligne en tête, puis des tuiles (alertes, puis bus, train, collecte). Android le rafraîchit toutes les 30 min
@@ -148,14 +151,27 @@ private fun Ligne(b: BandeauWidget, fond: ColorProvider) {
     val taille = LocalSize.current
     val large = taille.width >= LARGEUR_CONFORT
     Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Tete(b, large, GlanceModifier.fillMaxWidth().height(minOf(taille.height, HAUTEUR_LIGNE_MAX)).background(fond).cornerRadius(24.dp)
-            .padding(horizontal = if (large) 16.dp else 10.dp).clickable(actionStartActivity<MainActivity>()))
+        val hauteur = minOf(taille.height, HAUTEUR_LIGNE_MAX)
+        Column(
+            GlanceModifier.fillMaxWidth().height(hauteur).background(fond).cornerRadius(24.dp)
+                .padding(horizontal = if (large) 16.dp else 10.dp).clickable(actionStartActivity<MainActivity>()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val place = if (b.source == null) hauteur else hauteur - HAUTEUR_SOURCE
+            Tete(b, large, place, GlanceModifier.fillMaxWidth().defaultWeight())
+            // Tout en bas et très petite : la licence de Météo-France l'exige, même sur une ligne.
+            b.source?.let {
+                Box(GlanceModifier.height(HAUTEUR_SOURCE), contentAlignment = Alignment.TopCenter) {
+                    Text(it, style = style(8, GlanceTheme.colors.onSurfaceVariant), maxLines = 1)
+                }
+            }
+        }
     }
 }
 
 /** Météo à gauche, alertes au milieu (ou le temps qu'il fait, quand tout va bien), soleil à droite. */
 @Composable
-private fun Tete(b: BandeauWidget, large: Boolean, modifier: GlanceModifier) {
+private fun Tete(b: BandeauWidget, large: Boolean, hauteur: Dp, modifier: GlanceModifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         val m = b.meteo
         if (m == null) {
@@ -164,7 +180,7 @@ private fun Tete(b: BandeauWidget, large: Boolean, modifier: GlanceModifier) {
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Image(ImageProvider(iconeMeteo(m.code, m.jour)), contentDescription = m.libelle,
-                    modifier = GlanceModifier.size(if (m.vent == null) 38.dp else 32.dp))
+                    modifier = GlanceModifier.size(if (m.vent == null) 38.dp else if (hauteur < 54.dp) 26.dp else 32.dp))
                 m.vent?.let {
                     Row(GlanceModifier.semantics { contentDescription = "Vent : $it kilomètres par heure" },
                         verticalAlignment = Alignment.CenterVertically) {
@@ -185,7 +201,7 @@ private fun Tete(b: BandeauWidget, large: Boolean, modifier: GlanceModifier) {
             Spacer(GlanceModifier.width(if (large) 14.dp else 8.dp))
             Row(GlanceModifier.defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
                 if (b.alertes.isEmpty()) Text(m.libelle, style = style(14, GlanceTheme.colors.onSurface), maxLines = 2)
-                else Alertes(b.alertes, large)
+                else Alertes(b.alertes, large, hauteur)
             }
         }
         Spacer(GlanceModifier.width(8.dp))
@@ -206,14 +222,16 @@ private fun Grand(c: ContenuWidget, fond: ColorProvider) {
     val taille = LocalSize.current
     val large = taille.width >= LARGEUR_CONFORT
     val colonnes = if (large) 2 else 1
-    val rangees = ((taille.height.value - 94f) / 42f).toInt().coerceIn(1, if (large) 3 else 6)
+    val source = c.bandeau.source
+    // Avec la mention de la source, les tuiles se serrent un peu : deux rangées tiennent encore sur deux cases.
+    val rangees = (if (source == null) (taille.height.value - 94f) / 42f else (taille.height.value - 108f) / 38f).toInt().coerceIn(1, if (large) 3 else 6)
     val t = choisirTuiles(c.bandeau.alertes, c.informations, rangees * colonnes)
     val cases: List<TuileWidget?> = if (t.alertesCachees > 0) t.visibles + null else t.visibles // null : l'invitation
     Column(
         GlanceModifier.fillMaxSize().background(fond).cornerRadius(24.dp).padding(horizontal = if (large) 16.dp else 10.dp, vertical = 8.dp)
             .clickable(actionStartActivity<MainActivity>()),
     ) {
-        Tete(c.bandeau.copy(alertes = emptyList()), large, GlanceModifier.fillMaxWidth().height(68.dp))
+        Tete(c.bandeau.copy(alertes = emptyList()), large, 68.dp, GlanceModifier.fillMaxWidth().height(68.dp))
         if (cases.isNotEmpty()) {
             Box(GlanceModifier.fillMaxWidth().height(1.dp).background(GlanceTheme.colors.surfaceVariant)) {}
             Spacer(GlanceModifier.height(4.dp))
@@ -232,6 +250,7 @@ private fun Grand(c: ContenuWidget, fond: ColorProvider) {
                 }
             }
         }
+        source?.let { Text(it, style = style(10, GlanceTheme.colors.onSurfaceVariant), maxLines = 1) }
     }
 }
 
@@ -251,7 +270,7 @@ private fun Tuile(a: TuileWidget) {
  * ouvrir l'app pour le reste (tout le widget l'ouvre). Faute de hauteur ou de largeur, une seule est montrée.
  */
 @Composable
-private fun Alertes(alertes: List<TuileWidget>, large: Boolean) {
+private fun Alertes(alertes: List<TuileWidget>, large: Boolean, hauteur: Dp) {
     val premiere = alertes.first()
     if (!large) {
         Badge(premiere, 30.dp)
@@ -261,7 +280,7 @@ private fun Alertes(alertes: List<TuileWidget>, large: Boolean) {
         }
         return
     }
-    if (alertes.size == 1 || LocalSize.current.height < 62.dp) {
+    if (alertes.size == 1 || hauteur < 62.dp) {
         Badge(premiere, 32.dp)
         Spacer(GlanceModifier.width(8.dp))
         Column {
@@ -310,6 +329,12 @@ private fun Soleil(icone: Int, description: String, heure: String) {
 private fun style(taille: Int, couleur: ColorProvider, graisse: FontWeight = FontWeight.Normal) =
     TextStyle(fontSize = taille.sp, color = couleur, fontWeight = graisse)
 
+/** Entrée « 4 × 1 » du menu des widgets d'Android. */
 class RecepteurWidget : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = WidgetCesson()
+}
+
+/** Entrée « 4 × 2 » : le même widget, seule la taille de départ change (la présentation suit la hauteur). */
+class RecepteurGrandWidget : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = WidgetCesson()
 }
