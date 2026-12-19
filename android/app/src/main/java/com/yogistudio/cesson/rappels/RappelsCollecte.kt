@@ -113,6 +113,8 @@ class TravailRappel(context: Context, params: WorkerParameters) : CoroutineWorke
         if (d != null && app.preferences.rappelCollecteActif.first()) {
             RappelsCollecte.envoyerSiBesoin(applicationContext, d, Instant.now())
         }
+        // Le widget montre l'alerte en même temps. Avant planifier(), qui remplace (donc annule) le travail en cours.
+        com.yogistudio.cesson.widget.actualiserWidgets(applicationContext)
         RappelsCollecte.planifier(applicationContext)
         return Result.success()
     }

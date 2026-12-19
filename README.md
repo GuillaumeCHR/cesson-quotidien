@@ -67,7 +67,10 @@ Toutes calculées sur le téléphone, sans compte ni serveur de notification, et
 - **Qualité de l'air**, **pollens** et **épisodes de pollution**, avec un seuil réglable ; **maladies virales**.
 - **Passage du bus** : la cloche d'un départ de « Mon trajet réseau Star » prévient quelques minutes avant.
 
-Le **widget** « Aujourd'hui à Cesson » montre la météo, la vigilance crues, la collecte, les prochains bus et trains.
+Le **widget** tient sur une ligne : météo du jour et vent, vigilances (un pictogramme par phénomène, à sa couleur) et autres
+alertes dont la notification est activée, lever et coucher du soleil. Deux alertes au plus, les plus importantes d'abord ;
+au-delà, il invite à ouvrir l'app. Transparence et couleur du texte se choisissent dans Réglages → Widget. Agrandi en
+hauteur, il garde cette ligne en tête et ajoute des tuiles : chaque alerte avec son niveau, puis bus, train et collecte.
 
 Sur une tablette, un pliable ouvert ou un téléphone couché, les cartes passent sur deux ou trois colonnes ; sur un
 grand écran ou un écran bas, les onglets se placent sur le côté (`MiseEnPage.kt`). Le site passe à deux colonnes dès 720 px.

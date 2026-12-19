@@ -19,6 +19,7 @@ import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.ui.FuseauCesson
 import com.yogistudio.cesson.pratique.estFerie
 import com.yogistudio.cesson.transport.AlerteTrain
+import com.yogistudio.cesson.transport.DonneesTrains
 import com.yogistudio.cesson.transport.TrainFavori
 import com.yogistudio.cesson.transport.alerteTrain
 import com.yogistudio.cesson.transport.ecrireTrainsFavoris
@@ -87,10 +88,7 @@ object AlertesTrains {
             ?.takeIf { !it.fraicheur.estPerimee(maintenant) }?.fichier?.donnees ?: return // info ancienne : on se tait
         val aujourdhui = maintenant.atZone(FuseauCesson).toLocalDate()
         val deja = app.preferences.alertesTrainsEnvoyees.first()
-        val alertes = favoris.mapNotNull { f ->
-            val suivi = f.departSurveille(maintenant, donnees.horaires, donnees.departs, ::estFerie) ?: return@mapNotNull null
-            suivi.publie?.let { alerteTrain(f, suivi.prevu.toLocalDate(), it, deja) }
-        }
+        val alertes = alertes(favoris, donnees, maintenant, deja)
         if (alertes.isEmpty() || !RappelsCollecte.notificationsAutorisees(context)) return
         val envoyees = alertes.filter { envoyer(context, it) }.map { it.cle }
         // On garde les clés des trois derniers jours.
@@ -98,6 +96,20 @@ object AlertesTrains {
         app.preferences.enregistrerAlertesTrainsEnvoyees((deja + envoyees).filter {
             runCatching { !LocalDate.parse(it.substringBefore("|")).isBefore(limite) }.getOrDefault(false)
         }.toSet())
+    }
+
+    private fun alertes(favoris: List<TrainFavori>, donnees: DonneesTrains, maintenant: Instant, deja: Set<String>): List<AlerteTrain> =
+        favoris.mapNotNull { f ->
+            val suivi = f.departSurveille(maintenant, donnees.horaires, donnees.departs, ::estFerie) ?: return@mapNotNull null
+            suivi.publie?.let { alerteTrain(f, suivi.prevu.toLocalDate(), it, deja) }
+        }
+
+    /** Trains favoris supprimés ou en retard en ce moment, déjà notifiés ou non (widget). */
+    suspend fun enCours(context: Context, maintenant: Instant): List<AlerteTrain> {
+        val favoris = favoris(context).ifEmpty { return emptyList() }
+        val donnees = (app(context).depot.trains().first() as? EtatModule.Disponible)
+            ?.takeIf { !it.fraicheur.estPerimee(maintenant) }?.fichier?.donnees ?: return emptyList()
+        return alertes(favoris, donnees, maintenant, emptySet())
     }
 
     /** Changements de grille SNCF : met à jour les favoris concernés et prévient (une fois par changement). */
@@ -154,6 +166,8 @@ class TravailAlertesTrains(context: Context, params: WorkerParameters) : Corouti
         app.depot.chargerCache()
         runCatching { app.depot.rafraichir() } // hors connexion : données anciennes, donc aucune alerte
         AlertesTrains.verifier(applicationContext)
+        // Le widget montre l'alerte en même temps. Avant planifier(), qui remplace (donc annule) le travail en cours.
+        com.yogistudio.cesson.widget.actualiserWidgets(applicationContext)
         AlertesTrains.planifier(applicationContext)
         return Result.success()
     }

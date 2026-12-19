@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_description">Aujourd\'hui à Cesson : météo, collecte, prochains bus et trains, Vilaine.</string>
+    <string name="widget_description">Météo du jour, vigilances et alertes choisies, lever et coucher du soleil. Agrandi : bus, trains, collecte.</string>
     <string name="app_name">Cesson\'App</string>
 </resources>

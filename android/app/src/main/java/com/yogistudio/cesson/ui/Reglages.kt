@@ -52,6 +52,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.ViewAgenda
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
@@ -157,6 +158,7 @@ fun EcranReglages(app: CessonApp) {
                 }
             }
         }
+        CarteDonnee("Widget", Icons.Rounded.Widgets) { com.yogistudio.cesson.widget.ReglageWidget(app) }
         CarteNotifications(app)
         CarteMonArretReglage(app)
         CarteMonTrajetTrain(app)

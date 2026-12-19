@@ -35,6 +35,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Réglage du widget, ouvert par un appui long sur lui (Android 12 et plus). -->
+        <activity
+            android:name=".widget.ReglageWidgetActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="Réglage du widget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
         <!-- Widget « Aujourd'hui à Cesson » (Jetpack Glance). -->
         <receiver
             android:name=".widget.RecepteurWidget"

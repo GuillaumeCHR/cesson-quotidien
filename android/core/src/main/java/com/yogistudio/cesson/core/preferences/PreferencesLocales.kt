@@ -68,6 +68,8 @@ class PreferencesLocales(private val context: Context) {
     private val cleRappelsSpectaclesEnvoyes = stringSetPreferencesKey("rappels_spectacles_envoyes")
     private val cleDeplacements = stringSetPreferencesKey("deplacements")
     private val cleMotorisation = stringPreferencesKey("motorisation")
+    private val cleTransparenceWidget = intPreferencesKey("widget_transparence")
+    private val cleTeinteWidget = stringPreferencesKey("widget_teinte")
     private val cleSignalementPrenom = stringPreferencesKey("signalement_prenom")
     private val cleSignalementNom = stringPreferencesKey("signalement_nom")
     private val cleSignalementCourriel = stringPreferencesKey("signalement_courriel")
@@ -109,6 +111,20 @@ class PreferencesLocales(private val context: Context) {
 
     suspend fun enregistrerIntroDemarrage(active: Boolean) {
         context.preferencesCesson.edit { it[cleIntroDemarrage] = active }
+    }
+
+    /** Widget : transparence du fond en %, de 0 (opaque, par défaut) à 100 (sans fond). */
+    val transparenceWidget: Flow<Int> = context.preferencesCesson.data.map { (it[cleTransparenceWidget] ?: 0).coerceIn(0, 100) }
+
+    suspend fun enregistrerTransparenceWidget(pourcent: Int) {
+        context.preferencesCesson.edit { it[cleTransparenceWidget] = pourcent.coerceIn(0, 100) }
+    }
+
+    /** Widget : « telephone » (par défaut, suit Android), « clair » (texte foncé) ou « sombre » (texte clair). */
+    val teinteWidget: Flow<String> = context.preferencesCesson.data.map { it[cleTeinteWidget] ?: AFFICHAGE_TELEPHONE }
+
+    suspend fun enregistrerTeinteWidget(teinte: String) {
+        context.preferencesCesson.edit { it[cleTeinteWidget] = teinte }
     }
 
     /** Cartes détaillées sur tous les écrans ; par défaut compactes (l'essentiel). Clé d'origine conservée. */

@@ -155,7 +155,7 @@ L'app est écrite en Kotlin avec Jetpack Compose, et organisée en un module Gra
 | Cache hors connexion | JSON bruts sur disque, préférences en DataStore | Dernière version de chaque module disponible sans réseau, utile pendant une crue |
 | Tâches de fond | WorkManager | Rafraîchissement périodique et rappels locaux, compatibles avec la mise en veille d'Android |
 | Carte | MapLibre, fonds OpenStreetMap | Pas de clé Google Maps, cohérent avec les données OSM |
-| Widget d'accueil | Jetpack Glance | Widget « Aujourd'hui à Cesson » : collecte, Vilaine, prochain bus ou train |
+| Widget d'accueil | Jetpack Glance | Une ligne (4 × 1) : météo, alertes, soleil ; agrandi : alertes détaillées, prochains bus et trains, collecte |
 | Push | Firebase Cloud Messaging, par sujets | Seul moyen fiable de réveiller un téléphone en veille |
 | Architecture | MVVM, un module Gradle par domaine | Ajouter ou retirer un module sans toucher au reste |
 
@@ -229,7 +229,7 @@ L'app compte 6 onglets et un widget d'accueil. L'onglet Aujourd'hui répond seul
 | Environnement | Qualité de l'air ; indice pollen ; épisodes de pollution ; Vilaine et vigilance crues ; usage de l'eau ; collecte par secteur ; déchetterie | Atmo, Hub'Eau, Vigicrues, VigiEau, YAML collecte, Rennes Métropole |
 | Pratique | Démarches (identité, signalement, urbanisme, police municipale) ; pharmacies ; urgences ; défibrillateurs ; accessibilité des lieux | Ville, Géo'DAE, acceslibre |
 | Actus | Fil de la ville (WhatsApp et Cesson Entraide : écran À propos) | RSS de la ville |
-| Widget | Prochaine collecte, niveau de la Vilaine, prochain métro b ou train | Cache local |
+| Widget | Une ligne : météo du jour, vigilances et alertes activées (2 au plus : Aujourd'hui, puis Sortir, puis le reste), lever et coucher du soleil. Agrandi : alertes détaillées, bus, trains et collecte | Cache local |
 
 **Accueil personnalisable.** Comme l'app de Nantes, l'utilisateur ordonne et masque ses tuiles, ce qui répond à la diversité des usages. Le réordonnancement passe par des boutons « monter / descendre » compatibles TalkBack. Un appui long sur une carte propose « Masquer cette carte » (avec Annuler) ou « Personnaliser l'accueil » ; ces actions sont aussi offertes à TalkBack. Une tuile ajoutée par une mise à jour apparaît en fin d'accueil sans effacer l'ordre choisi.
 
