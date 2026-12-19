@@ -37,7 +37,7 @@ long sur une carte la masque aussi).
   agenda de la ville, animations de la médiathèque (réservation sur Billetweb), handball à la Glaz Arena (matchs à
   domicile, billetterie), cinéma Le Sévigné (séances par jour, VO ou VF, réservation, fiche de chaque film : affiche,
   réalisation, durée, résumé), balades à pied et à vélo (onze circuits : distance, durée, tracé sur la carte, export
-  GPX), mes équipements (ouverts ou fermés aujourd'hui), annuaire des associations.
+  GPX), mes équipements (ouverts ou fermés aujourd'hui).
 - **Écoles** : menus de la cantine (et du centre de loisirs pendant les vacances), vacances scolaires, infos familles,
   portail familles, sorties au Pont des Arts (spectacles, expositions et ateliers proposés aux classes, de la
   maternelle au lycée).
@@ -46,7 +46,7 @@ long sur une carte la masque aussi).
   collecte de déchets, déchetterie, maladies virales (grippe et Covid-19, Santé publique France).
 - **Pratique** : démarches (carte d'identité et passeport, urbanisme, police municipale), élections (dates, inscription
   sur les listes, procuration), délibérations du conseil municipal, signaler un problème à la ville (photo et position, envoi direct au formulaire de la
-  ville), pharmacies (ouvertes et de garde), urgences, défibrillateurs, accessibilité des lieux (Acceslibre).
+  ville), pharmacies (ouvertes et de garde), urgences, défibrillateurs, accessibilité des lieux (Acceslibre), annuaire des associations.
 
 ## Le menu ⋮
 

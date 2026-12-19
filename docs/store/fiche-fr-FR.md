@@ -34,7 +34,7 @@ Se déplacer
 Sortir
 • Saison culturelle du Carré Sévigné et du Pont des Arts, agenda de la ville, animations de la médiathèque, handball à la Glaz Arena, cinéma Le Sévigné et fiches des films.
 • Balades à pied et à vélo, avec leur tracé.
-• Annuaire des associations ; horaires des équipements (piscine, golf…).
+• Horaires des équipements (piscine, golf…).
 
 Écoles
 • Menus de la cantine, vacances scolaires, sorties scolaires au Pont des Arts, actualités du portail familles.
@@ -49,6 +49,7 @@ Pratique
 • Pharmacie de garde, urgences.
 • Accessibilité des lieux publics ; défibrillateurs les plus proches.
 • Démarches, élections, délibérations du conseil municipal, signalement d'un problème à la ville.
+• Annuaire des associations.
 
 À votre façon
 • Choix et ordre des cartes, carte de Cesson filtrable, tablettes ; textes agrandissables, TalkBack.

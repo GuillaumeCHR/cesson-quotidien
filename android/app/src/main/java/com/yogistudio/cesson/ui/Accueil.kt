@@ -111,6 +111,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import com.yogistudio.cesson.actus.associations
 import com.yogistudio.cesson.actus.CarteAssociations
+import androidx.compose.material.icons.rounded.Diversity3
 import androidx.compose.material.icons.rounded.Groups
 import com.yogistudio.cesson.pratique.elections
 import com.yogistudio.cesson.pratique.CarteElections
@@ -306,7 +307,7 @@ private val MEDIATHEQUE = Tuile("mediatheque", "Animations de la médiathèque",
     CarteMediatheque(etat, image = { app.depot.image(it) }, favoris = favoris,
         basculerFavori = { id -> portee.launch { com.yogistudio.cesson.rappels.RappelsSpectacles.basculer(context, id) } })
 }
-private val ASSOCIATIONS = Tuile("associations", "Associations", Icons.Rounded.Groups) { app ->
+private val ASSOCIATIONS = Tuile("associations", "Associations", Icons.Rounded.Diversity3) { app ->
     val etat by remember(app) { app.depot.associations() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteAssociations(etat, logo = { app.depot.image(it) })
 }
@@ -314,7 +315,7 @@ private val BALADES = Tuile("balades", "Balades", Icons.AutoMirrored.Rounded.Dir
     val etat by remember(app) { app.depot.balades() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteBalades(etat)
 }
-val ONGLET_SORTIR = OngletTuiles("sortir", "l'onglet Sortir", listOf(SAISON, AGENDA, MEDIATHEQUE, HANDBALL, CINEMA, BALADES, EQUIPEMENTS_LOISIRS, ASSOCIATIONS))
+val ONGLET_SORTIR = OngletTuiles("sortir", "l'onglet Sortir", listOf(SAISON, AGENDA, MEDIATHEQUE, HANDBALL, CINEMA, BALADES, EQUIPEMENTS_LOISIRS))
 private val USAGES_EAU = Tuile("usages_eau", "Usage de l'eau", Icons.Rounded.WaterDrop) { app ->
     val etat by remember(app) { app.depot.usagesEau() }.collectAsStateWithLifecycle(EtatModule.Absent)
     CarteUsagesEau(etat)
@@ -347,7 +348,7 @@ private val ACCESSIBILITE = Tuile("accessibilite", "Accessibilité des lieux", I
     CarteAccessibilite(etat, position, demande.enCours, demande.demander)
 }
 val ONGLET_PRATIQUE = OngletTuiles("pratique", "l'onglet Pratique",
-    listOf(DEMARCHES, ELECTIONS, DELIBERATIONS, SIGNALEMENT, PHARMACIE_GARDE, URGENCES, DEFIBRILLATEURS, ACCESSIBILITE))
+    listOf(DEMARCHES, ELECTIONS, DELIBERATIONS, SIGNALEMENT, PHARMACIE_GARDE, URGENCES, DEFIBRILLATEURS, ACCESSIBILITE, ASSOCIATIONS))
 // Le cadre de vie et la santé : air, pollens, pollution, maladies virales, Vilaine, eau et déchets. Après les cartes qu'il réunit (ordre d'initialisation).
 val ONGLET_ENVIRONNEMENT = OngletTuiles("environnement", "l'onglet Env. / Santé",
     listOf(AIR, POLLENS, EPISODES, MALADIES_VIRALES, VILAINE, USAGES_EAU, EAU_POTABLE, COLLECTE, DECHETERIE_TUILE))

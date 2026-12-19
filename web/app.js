@@ -2000,7 +2000,7 @@ const ONGLETS = {
   sortir: { titre: "Sortir", cartes: [[carteSaison, "Saison culturelle"], [carteAgenda, "Agenda"],
     [carteMediatheque, "Animations de la médiathèque"], [carteHandball, "Handball à la Glaz Arena"], [carteCinema, "Cinéma Le Sévigné"],
     [carteBalades, "Balades"],
-    [() => carteEquipements(), "Équipements"], [carteAssociations, "Associations"]] },
+    [() => carteEquipements(), "Équipements"]] },
   familles: { titre: "Écoles", cartes: [[carteMenus, "Menus de la cantine"], [carteVacances, "Vacances scolaires"],
     [carteInfosFamilles, "Infos familles"], [cartePortailFamilles, "Portail familles"], [carteMediations, "Sorties au Pont des Arts"]] },
   environnement: { titre: "Env. / Santé", cartes: [[carteAir, "Qualité de l'air"], [cartePollens, "Indice pollen"],
@@ -2009,7 +2009,8 @@ const ONGLETS = {
   pratique: { titre: "Pratique", cartes: [[carteDemarches, "Démarches"], [carteElections, "Élections"],
     [carteDeliberations, "Délibérations du conseil municipal"],
     [carteSignalement, "Signaler un problème"], [cartePharmacies, "Pharmacies"], [carteUrgences, "Urgences"],
-    [carteDefibrillateurs, "Défibrillateurs"], [carteAccessibilite, "Accessibilité des lieux"]] },
+    [carteDefibrillateurs, "Défibrillateurs"], [carteAccessibilite, "Accessibilité des lieux"],
+    [carteAssociations, "Associations"]] },
   // Pages du menu ⋮, comme dans l'app (sans Réglages ni Guide de démarrage, propres à Android).
   idees: { titre: "Vos idées / signaler une erreur", page: true, cartes: [[carteVosIdees]] },
   sources: { titre: "Sources et licences", page: true, cartes: [[carteSources]] },
