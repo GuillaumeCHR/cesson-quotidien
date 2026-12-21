@@ -850,23 +850,20 @@ async function carteHandball() {
   const d = f.donnees;
   const matchs = d.a_venir.filter((m) => new Date(m.debut) > Date.now() - 2 * 3600000).slice(0, 6);
   const quand = (m) => m.horaire_a_confirmer ? "horaire à confirmer" : heure(m.debut);
-  const jour = (m) => majuscule(FMT_JOUR.format(new Date(m.debut)));
-  const [prochain, ...suivants] = matchs;
+  const [prochain] = matchs;
+  const enVente = (m) => m.billetterie && /^https:\/\/billetterie\.cesson-handball\.com\//.test(m.billetterie);
   const der = d.dernier;
   const issue = der && (der.score_cesson > der.score_adversaire ? "victoire" : der.score_cesson < der.score_adversaire ? "défaite" : "match nul");
   return carte("Handball à la Glaz Arena", el("div", {},
     el("p", {}, "Les matchs à domicile du Cesson Rennes Métropole Handball."),
     !prochain && el("p", { classe: "vide" }, "Pas de match à domicile annoncé pour l'instant."),
-    prochain && el("div", {},
-      el("div", { classe: "doux" }, `${jour(prochain)} · ${quand(prochain)}`),
-      el("strong", {}, `Cesson – ${prochain.adversaire}`), " ", pastille(prochain.tour, "info"),
-      prochain.competition?.startsWith("Coupe") && pastille(prochain.competition, "neutre"),
-      el("p", {}, prochain.billetterie && /^https:\/\/billetterie\.cesson-handball\.com\//.test(prochain.billetterie)
-        ? lien(prochain.billetterie, "Réserver des places", "bouton plein")
-        : el("span", { classe: "doux petit" }, "Places pas encore en vente."))),
-    suivants.length > 0 && el("ul", { classe: "liste" }, suivants.map((m) => el("li", { classe: "ligne" },
-      el("span", { classe: "etire" }, el("strong", {}, `Cesson – ${m.adversaire}`), el("br"),
-        el("span", { classe: "doux petit" }, [majuscule(FMT_JOUR_COURT.format(new Date(m.debut))), quand(m), m.tour].join(" · ")))))),
+    // Comme les séances du cinéma : une ligne par match, « Réserver » au bout quand les places sont en vente.
+    matchs.length > 0 && el("ul", { classe: "liste" }, matchs.map((m, i) => el("li", { classe: "ligne film" },
+      el("div", { classe: "etire" }, el("strong", {}, `Cesson – ${m.adversaire}`),
+        el("div", { classe: "doux petit" }, [majuscule(FMT_JOUR_COURT.format(new Date(m.debut))), quand(m), m.tour].join(" · ")),
+        m.competition?.startsWith("Coupe") && el("div", { classe: "pastilles" }, pastille(m.competition, "neutre")),
+        i === 0 && !enVente(m) && el("div", { classe: "doux petit" }, "Places pas encore en vente.")),
+      enVente(m) && lien(m.billetterie, "Réserver", "bouton")))),
     issue && el("p", { classe: "doux petit" }, `Dernier match à domicile : ${issue} ${der.score_cesson}-${der.score_adversaire} contre ${der.adversaire}.`),
     lien("https://www.cesson-handball.com/pro/saison", "Toute la saison du club", "bouton")), f);
 }
