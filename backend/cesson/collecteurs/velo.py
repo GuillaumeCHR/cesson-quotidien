@@ -2,7 +2,8 @@
 
 Trois jeux de données de data.rennesmetropole.fr, tenus par la Métropole, sous ODbL. Données qui bougent peu : une
 collecte par semaine, trois appels. Les stations de gonflage sont prises jusqu'à 3 km du centre, car les plus proches
-de l'ouest de la commune sont sur le campus de Beaulieu, à Rennes.
+de l'ouest de la commune sont sur le campus de Beaulieu, à Rennes. Les pistes couvrent toute l'emprise de la carte
+(ui/Carte.kt), Cesson et ses voisines jusqu'au bord, pour suivre un trajet au-delà de la commune.
 """
 
 from __future__ import annotations
@@ -26,6 +27,10 @@ PISTES = "amenagement_cyclable"
 INSEE = "35051"
 CENTRE = Coord(lat=48.1213, lon=-1.6036)
 RAYON_GONFLAGE_M = 3000
+# Emprise de la carte de l'app (ui/Carte.kt, backend/deploy/raspberry/tuiles.py) : les pistes y sont prises en entier.
+OUEST, EST, SUD, NORD = -1.68, -1.50, 48.05, 48.30
+# Tolérance de simplification des tracés, en degrés (environ 2 m) : invisible sur la carte, fichier bien plus léger.
+TOLERANCE = 0.00002
 # Le jeu de données ne nomme pas les stations de gonflage : lieu relevé sur la carte, par identifiant.
 NOMS_GONFLAGE = {3: "Gare de Cesson", 13: "Avenue des Buttes de Coësmes", 38: "Campus de Beaulieu", 39: "Place ViaSilva"}
 
@@ -88,6 +93,20 @@ def precision(commentaire: str | None) -> str | None:
     return t[0].upper() + t[1:]
 
 
+def simplifier(trace: list[tuple[float, float]], tolerance: float = TOLERANCE) -> list[tuple[float, float]]:
+    """Douglas-Peucker : retire les points intermédiaires à moins de [tolerance] de la ligne qui les entoure."""
+    if len(trace) < 3:
+        return trace
+    (ya, xa), (yb, xb) = trace[0], trace[-1]
+    dx, dy = xb - xa, yb - ya
+    longueur = math.hypot(dx, dy)
+    ecarts = [abs(dy * (x - xa) - dx * (y - ya)) / longueur if longueur else math.hypot(x - xa, y - ya) for y, x in trace[1:-1]]
+    i = max(range(len(ecarts)), key=ecarts.__getitem__)
+    if ecarts[i] <= tolerance:
+        return [trace[0], trace[-1]]
+    return simplifier(trace[:i + 2], tolerance)[:-1] + simplifier(trace[i + 1:], tolerance)
+
+
 def _coord(brut: dict) -> Coord:
     p = brut["geo_point_2d"]
     return Coord(lat=round(p["lat"], 6), lon=round(p["lon"], 6))
@@ -103,8 +122,9 @@ class CollecteurVelo(Collecteur[DonneesVelo]):
 
     def telecharger(self, client: httpx.Client) -> Any:
         commune = {"where": f"code_insee={INSEE}"}
+        emprise = {"where": f"in_bbox(geo_shape,{SUD},{OUEST},{NORD},{EST})"}
         brut = {}
-        for nom, jeu, params in (("parkings", PARKINGS, commune), ("gonflages", GONFLAGE, None), ("pistes", PISTES, commune)):
+        for nom, jeu, params in (("parkings", PARKINGS, commune), ("gonflages", GONFLAGE, None), ("pistes", PISTES, emprise)):
             try:
                 brut[nom] = obtenir_rennes(client, f"{BASE}/{jeu}/exports/json", params=params).json()
             except ValueError as e:
@@ -156,7 +176,7 @@ class CollecteurVelo(Collecteur[DonneesVelo]):
             if type_ is None or not lignes:
                 continue
             for ligne in lignes:
-                trace = [(round(c[1], 5), round(c[0], 5)) for c in ligne]  # au mètre près
+                trace = simplifier([(round(c[1], 5), round(c[0], 5)) for c in ligne])  # au mètre près
                 if len(trace) >= 2:
                     pistes.append(Piste(type=type_, trace=trace))
 

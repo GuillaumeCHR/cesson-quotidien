@@ -7,7 +7,7 @@ import httpx
 import pytest
 import respx
 
-from cesson.collecteurs.velo import BASE, CollecteurVelo, precision
+from cesson.collecteurs.velo import BASE, CollecteurVelo, precision, simplifier
 from cesson.commun.collecteur import ErreurValidation
 
 # Réponses réelles de data.rennesmetropole.fr, 15 déc. 2026 (champs utiles ; tracés réduits à leurs extrémités).
@@ -44,6 +44,14 @@ def test_pistes():
     assert 48 < lat < 48.2 and -1.7 < lon < -1.5  # latitude d'abord, à l'inverse du GeoJSON
 
 
+def test_simplifier():
+    droite = [(48.1, -1.6), (48.1, -1.59), (48.1, -1.58)]
+    assert simplifier(droite) == [(48.1, -1.6), (48.1, -1.58)]
+    coude = [(48.1, -1.6), (48.1, -1.59), (48.11, -1.59)]
+    assert simplifier(coude) == coude
+    assert simplifier(coude[:2]) == coude[:2]
+
+
 def test_precision():
     assert precision("n°43; support 1 place") == "N°43"
     assert precision("proche de l'église") == "Proche de l'église"
@@ -70,3 +78,5 @@ def test_trois_appels(monkeypatch):
     with httpx.Client() as client:
         brut = CollecteurVelo().telecharger(client)
     assert set(brut) == {"parkings", "gonflages", "pistes"} and route.call_count == 3
+    pistes = [c.request.url.params["where"] for c in route.calls if "amenagement_cyclable" in str(c.request.url)]
+    assert pistes == ["in_bbox(geo_shape,48.05,-1.68,48.3,-1.5)"]  # toute l'emprise de la carte, pas la seule commune
