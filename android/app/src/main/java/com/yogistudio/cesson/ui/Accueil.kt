@@ -277,7 +277,7 @@ private val AGENDA = Tuile("agenda", "Agenda", Icons.Rounded.Event) { app ->
 }
 private val CINEMA = Tuile("cinema", "Cinéma Le Sévigné", Icons.Rounded.Movie) { app ->
     val etat by remember(app) { app.depot.cinema() }.collectAsStateWithLifecycle()
-    val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle(emptySet())
+    val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
     val portee = androidx.compose.runtime.rememberCoroutineScope()
     CarteCinema(etat, affiche = { app.depot.image(it) }, favoris = favoris,
@@ -285,7 +285,7 @@ private val CINEMA = Tuile("cinema", "Cinéma Le Sévigné", Icons.Rounded.Movie
 }
 private val SAISON = Tuile("saison", "Saison culturelle", Icons.Rounded.TheaterComedy) { app ->
     val etat by remember(app) { app.depot.agenda() }.collectAsStateWithLifecycle()
-    val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle(emptySet())
+    val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
     val portee = androidx.compose.runtime.rememberCoroutineScope()
     CarteSaison(etat, image = { app.depot.image(it) }, favoris = favoris,
@@ -293,7 +293,7 @@ private val SAISON = Tuile("saison", "Saison culturelle", Icons.Rounded.TheaterC
 }
 private val HANDBALL = Tuile("handball", "Handball à la Glaz Arena", Icons.Rounded.SportsHandball) { app ->
     val etat by remember(app) { app.depot.handball() }.collectAsStateWithLifecycle()
-    val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle(emptySet())
+    val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
     val portee = androidx.compose.runtime.rememberCoroutineScope()
     CarteHandball(etat, favoris = favoris,
@@ -301,7 +301,7 @@ private val HANDBALL = Tuile("handball", "Handball à la Glaz Arena", Icons.Roun
 }
 private val MEDIATHEQUE = Tuile("mediatheque", "Animations de la médiathèque", Icons.Rounded.LocalLibrary) { app ->
     val etat by remember(app) { app.depot.mediatheque() }.collectAsStateWithLifecycle()
-    val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle(emptySet())
+    val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
     val portee = androidx.compose.runtime.rememberCoroutineScope()
     CarteMediatheque(etat, image = { app.depot.image(it) }, favoris = favoris,
@@ -336,7 +336,7 @@ private val PHARMACIE_GARDE = Tuile("pharmacie_garde", "Pharmacies", Icons.Round
 private val SIGNALEMENT = Tuile("signalement", "Signaler un problème", Icons.Rounded.ReportProblem) { app ->
     val position by Position.actuelle.collectAsStateWithLifecycle()
     val demande = rememberDemandePosition()
-    val coordonnees by app.preferences.coordonneesSignalement.collectAsStateWithLifecycle(null)
+    val coordonnees by app.preferences.coordonneesSignalement.collectAsStateWithLifecycle()
     CarteSignalement(position, demande.enCours, demande.demander, app.envoiSignalement, coordonnees,
         retenirCoordonnees = app.preferences::enregistrerCoordonneesSignalement)
 }
@@ -407,7 +407,7 @@ fun EquipementsCesson(
  */
 @Composable
 fun MesEquipements(app: CessonApp, titre: String = "Équipements") {
-    val masques by app.preferences.equipementsMasques.collectAsStateWithLifecycle(emptySet())
+    val masques by app.preferences.equipementsMasques.collectAsStateWithLifecycle()
     EquipementsCesson(app, titre = titre, garder = { it.lieu.id !in masques && it.lieu.id !in SERVICES_A_PART })
 }
 
@@ -418,7 +418,7 @@ fun ReglageEquipements(app: CessonApp) {
     val equipements by remember(app) { app.depot.equipements() }.collectAsStateWithLifecycle()
     val liste = (equipements as? EtatModule.Disponible)?.fichier?.donnees?.equipements.orEmpty()
         .filter { it.lieu.id !in SERVICES_A_PART }
-    val masques by app.preferences.equipementsMasques.collectAsStateWithLifecycle(emptySet())
+    val masques by app.preferences.equipementsMasques.collectAsStateWithLifecycle()
     if (liste.isEmpty()) {
         Text("Liste des équipements pas encore reçue.", style = MaterialTheme.typography.bodyMedium)
         return
@@ -448,7 +448,7 @@ fun CollecteCesson(app: CessonApp) {
 @Composable
 fun CarburantsCesson(app: CessonApp) {
     val etat by remember(app) { app.depot.carburants() }.collectAsStateWithLifecycle()
-    val suivi by app.preferences.carburantSuivi.collectAsStateWithLifecycle(null)
+    val suivi by app.preferences.carburantSuivi.collectAsStateWithLifecycle()
     val portee = rememberCoroutineScope()
     CarteCarburants(etat, suivi, onChoisir = { portee.launch { app.preferences.enregistrerCarburant(it) } })
 }
@@ -461,8 +461,8 @@ fun CarburantsCesson(app: CessonApp) {
 fun TrainsHalte(app: CessonApp) {
     val etat by remember(app) { app.depot.trains() }.collectAsStateWithLifecycle()
     val retour by remember(app) { app.depot.trainsRetour() }.collectAsStateWithLifecycle()
-    val favoris by app.preferences.trainsFavoris.collectAsStateWithLifecycle(null)
-    val gare by app.preferences.gareDestination.collectAsStateWithLifecycle(null)
+    val favoris by app.preferences.trainsFavoris.collectAsStateWithLifecycle()
+    val gare by app.preferences.gareDestination.collectAsStateWithLifecycle()
     val portee = rememberCoroutineScope()
     CarteTrains(etat, rafraichir = { app.depot.rafraichir() }, favoris = com.yogistudio.cesson.transport.lireTrainsFavoris(favoris),
         reglageFavoris = { com.yogistudio.cesson.rappels.ReglageTrainsFavoris(app) },
@@ -478,12 +478,12 @@ fun TrainsHalte(app: CessonApp) {
 fun MonArret(app: CessonApp) {
     val context = LocalContext.current
     val lignes by remember(app) { app.depot.lignesStar() }.collectAsStateWithLifecycle()
-    val arret by app.preferences.arretSuivi.collectAsStateWithLifecycle(null)
-    val alerteJson by app.preferences.alerteBus.collectAsStateWithLifecycle(null)
+    val arret by app.preferences.arretSuivi.collectAsStateWithLifecycle()
+    val alerteJson by app.preferences.alerteBus.collectAsStateWithLifecycle()
     val alerte = remember(alerteJson) { alerteJson?.let { runCatching { JsonCesson.decodeFromString(AlerteBus.serializer(), it) }.getOrNull() } }
-    val delai by app.preferences.delaiAlerteBus.collectAsStateWithLifecycle(DELAI_ALERTE_DEFAUT)
-    val lignePreferee by app.preferences.lignePreferee.collectAsStateWithLifecycle(null)
-    val destination by app.preferences.destinationSuivie.collectAsStateWithLifecycle(null)
+    val delai by app.preferences.delaiAlerteBus.collectAsStateWithLifecycle()
+    val lignePreferee by app.preferences.lignePreferee.collectAsStateWithLifecycle()
+    val destination by app.preferences.destinationSuivie.collectAsStateWithLifecycle()
     val portee = rememberCoroutineScope()
     val messages = LocalMessages.current
     var enAttente by remember { mutableStateOf<Direction?>(null) }

@@ -160,7 +160,7 @@ fun EcranTuiles(
     val messages = remember { SnackbarHostState() }
     val manifest by app.depot.manifest.collectAsStateWithLifecycle()
     // Réglage « Cartes » : compactes (par défaut) ou détaillées, pour tous les écrans.
-    val detaillees by app.preferences.cartesDetaillees.collectAsStateWithLifecycle(false)
+    val detaillees by app.preferences.cartesDetaillees.collectAsStateWithLifecycle()
     val maintenant = rememberMaintenant()
     val cfg = config ?: return
     val visibles = cartesVisibles(onglet, cfg)
