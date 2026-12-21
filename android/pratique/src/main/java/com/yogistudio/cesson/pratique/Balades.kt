@@ -1,9 +1,9 @@
 package com.yogistudio.cesson.pratique
 
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Lieu
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.util.Locale
@@ -38,7 +38,7 @@ data class Balade(
 
 const val MODULE_BALADES = "balades"
 
-fun DepotModules.balades(): Flow<EtatModule<DonneesBalades>> = suivre(MODULE_BALADES, DonneesBalades.serializer())
+fun DepotModules.balades(): StateFlow<EtatModule<DonneesBalades>> = suivre(MODULE_BALADES, DonneesBalades.serializer())
 
 /** « 12 km », « 9,5 km ». */
 fun formaterKm(km: Double): String =

@@ -1,10 +1,10 @@
 package com.yogistudio.cesson.pratique
 
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.JourCalendaire
 import com.yogistudio.cesson.core.ui.FuseauCesson
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.Instant
@@ -38,7 +38,7 @@ data class AvisCollecte(val du: JourCalendaire, val au: JourCalendaire, val text
 
 const val MODULE_COLLECTE = "collecte"
 
-fun DepotModules.collecte(): Flow<EtatModule<DonneesCollecte>> = suivre(MODULE_COLLECTE, DonneesCollecte.serializer())
+fun DepotModules.collecte(): StateFlow<EtatModule<DonneesCollecte>> = suivre(MODULE_COLLECTE, DonneesCollecte.serializer())
 
 /** La collecte commence à 5h30 : passé midi, celle du jour est faite et on montre la suivante. */
 private const val HEURE_COLLECTE_FAITE = 12

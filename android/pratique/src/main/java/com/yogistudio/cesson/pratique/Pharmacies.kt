@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.pratique
 
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.JourCalendaire
@@ -8,7 +9,6 @@ import com.yogistudio.cesson.core.ui.FuseauCesson
 import com.yogistudio.cesson.equipements.JourHoraire
 import com.yogistudio.cesson.equipements.Ouverture
 import com.yogistudio.cesson.equipements.ouverture
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
@@ -82,7 +82,7 @@ data class Pharmacie(
 
 const val MODULE_PHARMACIES = "pharmacies"
 
-fun DepotModules.pharmacies(): Flow<EtatModule<DonneesPharmacies>> = suivre(MODULE_PHARMACIES, DonneesPharmacies.serializer())
+fun DepotModules.pharmacies(): StateFlow<EtatModule<DonneesPharmacies>> = suivre(MODULE_PHARMACIES, DonneesPharmacies.serializer())
 
 /**
  * Ouvertes d'abord (celle qui ferme le plus tard en tête), puis fermées par prochaine ouverture,

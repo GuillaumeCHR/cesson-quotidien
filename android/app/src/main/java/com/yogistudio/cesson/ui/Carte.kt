@@ -146,17 +146,17 @@ fun EcranCarte(app: CessonApp, baladeId: String? = null) {
     val context = LocalContext.current
     val uri = LocalUriHandler.current
     val maintenant = rememberMaintenant()
-    val equipements by remember(app) { app.depot.equipements() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val defibs by remember(app) { app.depot.defibrillateurs() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val bornes by remember(app) { app.depot.bornes() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val carburants by remember(app) { app.depot.carburants() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val accessibilite by remember(app) { app.depot.accessibilite() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val velo by remember(app) { app.depot.velo() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val equipements by remember(app) { app.depot.equipements() }.collectAsStateWithLifecycle()
+    val defibs by remember(app) { app.depot.defibrillateurs() }.collectAsStateWithLifecycle()
+    val bornes by remember(app) { app.depot.bornes() }.collectAsStateWithLifecycle()
+    val carburants by remember(app) { app.depot.carburants() }.collectAsStateWithLifecycle()
+    val accessibilite by remember(app) { app.depot.accessibilite() }.collectAsStateWithLifecycle()
+    val velo by remember(app) { app.depot.velo() }.collectAsStateWithLifecycle()
     var parcs by remember { mutableStateOf<List<ParcRelais>>(emptyList()) }
     LaunchedEffect(Unit) { parcs = try { app.star.parcsRelais() } catch (_: ErreurStar) { emptyList() } }
     val position by Position.actuelle.collectAsStateWithLifecycle()
     val demande = rememberDemandePosition()
-    val balades by remember(app) { app.depot.balades() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val balades by remember(app) { app.depot.balades() }.collectAsStateWithLifecycle()
     var baladeOuverte by rememberSaveable { mutableStateOf(baladeId != null) }
     val balade = (balades as? EtatModule.Disponible)?.fichier?.donnees?.balades
         ?.firstOrNull { baladeOuverte && it.id == baladeId && it.traces.isNotEmpty() }

@@ -1,9 +1,9 @@
 package com.yogistudio.cesson.pratique
 
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Lieu
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -48,7 +48,7 @@ data class Piste(val type: TypePiste, val trace: List<List<Double>>)
 
 const val MODULE_VELO = "velo"
 
-fun DepotModules.velo(): Flow<EtatModule<DonneesVelo>> = suivre(MODULE_VELO, DonneesVelo.serializer())
+fun DepotModules.velo(): StateFlow<EtatModule<DonneesVelo>> = suivre(MODULE_VELO, DonneesVelo.serializer())
 
 /** Couvert ou fermé : mieux qu'un arceau pour la journée. */
 val ParkingVelo.protege: Boolean get() = type != TypeParking.ARCEAUX

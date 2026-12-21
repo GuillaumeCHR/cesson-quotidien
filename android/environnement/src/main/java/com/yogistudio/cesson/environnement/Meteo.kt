@@ -1,11 +1,11 @@
 package com.yogistudio.cesson.environnement
 
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Horodatage
 import com.yogistudio.cesson.core.modele.JourCalendaire
 import com.yogistudio.cesson.core.modele.Lieu
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.Duration
@@ -63,7 +63,7 @@ data class MeteoJour(
 
 const val MODULE_METEO = "meteo"
 
-fun DepotModules.meteo(): Flow<EtatModule<DonneesMeteo>> = suivre(MODULE_METEO, DonneesMeteo.serializer())
+fun DepotModules.meteo(): StateFlow<EtatModule<DonneesMeteo>> = suivre(MODULE_METEO, DonneesMeteo.serializer())
 
 /** Au-delà, les rafales sont mentionnées sur la carte (simple information, pas une vigilance). */
 const val SEUIL_RAFALES_KMH = 50.0

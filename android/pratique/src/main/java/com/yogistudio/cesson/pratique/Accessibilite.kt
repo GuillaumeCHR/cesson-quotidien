@@ -1,11 +1,11 @@
 package com.yogistudio.cesson.pratique
 
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.JourCalendaire
 import com.yogistudio.cesson.core.modele.Lieu
 import com.yogistudio.cesson.core.ui.Ton
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.text.Normalizer
@@ -48,7 +48,7 @@ data class Acces(
 
 const val MODULE_ACCESSIBILITE = "accessibilite"
 
-fun DepotModules.accessibilite(): Flow<EtatModule<DonneesAccessibilite>> =
+fun DepotModules.accessibilite(): StateFlow<EtatModule<DonneesAccessibilite>> =
     suivre(MODULE_ACCESSIBILITE, DonneesAccessibilite.serializer())
 
 /** Familles publiées par le backend, dans l'ordre des filtres. */

@@ -1,9 +1,9 @@
 package com.yogistudio.cesson.pratique
 
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.JourCalendaire
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.format.DateTimeFormatter
@@ -31,7 +31,7 @@ data class Deliberation(
     @SerialName("url_pdf") val urlPdf: String? = null,
 )
 
-fun DepotModules.deliberations(): Flow<EtatModule<DonneesDeliberations>> =
+fun DepotModules.deliberations(): StateFlow<EtatModule<DonneesDeliberations>> =
     suivre(MODULE_DELIBERATIONS, DonneesDeliberations.serializer())
 
 private val FormatDateLongue = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.FRANCE)

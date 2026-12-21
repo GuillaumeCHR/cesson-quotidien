@@ -49,4 +49,14 @@ class AgendaTest {
         val expo = d.evenements.first { it.titre == "Exposition Clémentine Carsberg" }
         assertEquals("jusqu'au 16 déc.", libelleJusquau(expo))
     }
+
+    @Test
+    fun `jour court avec le mois au-dela de la semaine`() {
+        val auj = LocalDate.of(2026, 12, 21) // lundi
+        assertEquals("Auj.", jourCourt(auj, auj))
+        assertEquals("Demain", jourCourt(auj.plusDays(1), auj))
+        assertEquals("Dim. 27", jourCourt(LocalDate.of(2026, 12, 27), auj))
+        assertEquals("28 déc.", jourCourt(LocalDate.of(2026, 12, 28), auj))
+        assertEquals("8 janv.", jourCourt(LocalDate.of(2027, 1, 8), auj))
+    }
 }

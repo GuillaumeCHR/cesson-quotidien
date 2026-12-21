@@ -1,5 +1,10 @@
 package com.yogistudio.cesson.ui
 
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.runtime.snapshots.Snapshot
+import kotlinx.coroutines.CoroutineScope
+import android.os.SystemClock
 import com.yogistudio.cesson.core.ui.rememberMaintenant
 import com.yogistudio.cesson.core.ui.LocalCompact
 import com.yogistudio.cesson.core.ui.formaterHeure
@@ -73,6 +78,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -135,7 +141,7 @@ fun cartesVisibles(onglet: OngletTuiles, config: ConfigAccueil): List<Tuile> =
  * appui long pour masquer. [entete] et [pied] accueillent ce qui ne se personnalise pas (bandeau
  * crue en tête de l'accueil, liste « bientôt » en bas des onglets).
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun EcranTuiles(
     app: CessonApp,
@@ -144,7 +150,9 @@ fun EcranTuiles(
     entete: (@Composable () -> Unit)? = null,
     pied: (@Composable () -> Unit)? = null,
 ) {
-    val liste = rememberLazyListState()
+    // Un écran de cartes gardé composé au-dessus et au-dessous de la vue : une carte qui revient en défilant est déjà
+    // prête (pas de recomposition ni de changement de hauteur à son arrivée), le défilement reste fluide.
+    val liste = rememberLazyListState(LazyLayoutCacheWindow(1f, 1f))
     val portee = rememberCoroutineScope()
     val config by remember(onglet.id) { app.preferences.configDe(onglet) }.collectAsState(initial = null)
     val enCours by app.depot.rafraichissementEnCours.collectAsStateWithLifecycle()
@@ -157,6 +165,15 @@ fun EcranTuiles(
     val cfg = config ?: return
     val visibles = cartesVisibles(onglet, cfg)
     val premiereTuile = remember { mutableIntStateOf(0) }
+    val grille = rememberLazyStaggeredGridState()
+    // Dernière hauteur de chaque carte, gardée quand elle sort de l'écran (voir hauteurStable).
+    val hauteurs = remember(onglet.id) {
+        HauteursCartes {
+            Snapshot.withoutReadObservation {
+                liste.layoutInfo.visibleItemsInfo.map { it.key } + grille.layoutInfo.visibleItemsInfo.map { it.key }
+            }
+        }
+    }
     val hauteurRaccourcis = remember { mutableIntStateOf(0) }
 
     // Actualisation « tirer vers le bas » : elle ne lit souvent que le manifest et dure une fraction de seconde. On garde
@@ -185,7 +202,7 @@ fun EcranTuiles(
             else -> null
         }
         val carte: @Composable (Int, Tuile) -> Unit = { index, tuile ->
-            EntreeCarte(onglet.id, index) {
+            EntreeCarte(onglet.id, index, Modifier.hauteurStable(tuile.id, hauteurs, portee)) {
                 TuileMasquable(
                     tuile = tuile,
                     app = app,
@@ -213,7 +230,7 @@ fun EcranTuiles(
         BoxWithConstraints(Modifier.fillMaxSize()) {
         val colonnes = nombreColonnes(maxWidth, LocalDensity.current.fontScale)
         if (colonnes > 1) {
-            GrilleTuiles(colonnes, ecranBas(LocalWindowInfo.current.containerDpSize.height), visibles, listOfNotNull(entete, avis), carte, vide, pied)
+            GrilleTuiles(grille, colonnes, ecranBas(LocalWindowInfo.current.containerDpSize.height), visibles, listOfNotNull(entete, avis), carte, vide, pied)
         } else LazyColumn(
             state = liste,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
@@ -253,6 +270,7 @@ fun EcranTuiles(
  */
 @Composable
 private fun GrilleTuiles(
+    grille: LazyStaggeredGridState,
     colonnes: Int,
     bas: Boolean,
     visibles: List<Tuile>,
@@ -261,7 +279,6 @@ private fun GrilleTuiles(
     vide: @Composable () -> Unit,
     pied: (@Composable () -> Unit)?,
 ) {
-    val grille = rememberLazyStaggeredGridState()
     val portee = rememberCoroutineScope()
     val puces = visibles.size >= 2
     val premiere = (if (puces && bas) 1 else 0) + tetes.size
@@ -345,15 +362,55 @@ val LocalMessages = staticCompositionLocalOf<SnackbarHostState?> { null }
 private val entreesJouees = mutableSetOf<String>()
 
 /**
+ * Hauteurs des cartes d'un écran, gardées quand elles sortent de l'écran (voir [hauteurStable]). [visiblesAvant] donne
+ * les clés des éléments affichés à l'image précédente, lues sans abonnement ; [relache] fait remesurer les cartes à la
+ * fin d'un maintien.
+ */
+private class HauteursCartes(val visiblesAvant: () -> List<Any>) {
+    val tailles = HashMap<String, Int>()
+    val maintenues = HashMap<String, Long>()
+    val relache = mutableIntStateOf(0)
+}
+
+/**
+ * Une carte qui revient à l'écran garde d'abord sa dernière hauteur connue, le temps que ses données, préférences,
+ * position ou images arrivent ([MAINTIEN_HAUTEUR_MS]). Sinon, revenue par le haut de la liste, elle s'afficherait
+ * plus courte puis grandirait : la liste garde le haut de la carte en place, tout le reste descend d'autant, et l'on
+ * remonte sans fin (Pratique le 13/12, Aujourd'hui au-dessus de la Circulation le 21/12).
+ *
+ * Le retour se repère à la liste elle-même : la carte n'était pas affichée à l'image précédente. Ni la composition (la
+ * liste la réutilise parfois sans remettre son état à zéro), ni le temps depuis la dernière mesure (une carte immobile
+ * n'est pas remesurée : elle restait maintenue sans fin, d'où de grands vides). Seul le raccourcissement est retenu :
+ * une carte qui grandit le fait tout de suite.
+ */
+private fun Modifier.hauteurStable(cle: String, h: HauteursCartes, portee: CoroutineScope): Modifier = layout { mesurable, contraintes ->
+    h.relache.intValue // relu : la fin d'un maintien remesure la carte
+    val p = mesurable.measure(contraintes)
+    val maintenant = SystemClock.uptimeMillis()
+    val gardee = h.tailles[cle]
+    if (gardee != null && cle !in h.visiblesAvant() && h.maintenues[cle]?.let { maintenant - it < MAINTIEN_HAUTEUR_MS } != true) {
+        h.maintenues[cle] = maintenant
+        portee.launch { delay(MAINTIEN_HAUTEUR_MS); h.relache.intValue++ }
+    }
+    val maintenue = h.maintenues[cle]?.let { maintenant - it < MAINTIEN_HAUTEUR_MS } == true
+    val hauteur = if (maintenue && gardee != null && p.height < gardee) gardee.coerceIn(contraintes.minHeight, contraintes.maxHeight)
+    else p.height.also { h.tailles[cle] = it }
+    layout(p.width, hauteur) { p.place(0, 0) }
+}
+
+private const val MAINTIEN_HAUTEUR_MS = 800L
+
+/**
  * Entrée des cartes au premier affichage d'un onglet : elles montent et apparaissent l'une après l'autre.
  * Une seule fois par lancement : changer d'onglet ou revenir en arrière ne rejoue rien.
  */
 @Composable
-private fun EntreeCarte(onglet: String, index: Int, contenu: @Composable () -> Unit) {
+private fun EntreeCarte(onglet: String, index: Int, modifier: Modifier = Modifier, contenu: @Composable () -> Unit) {
     val etat = remember { MutableTransitionState(onglet in entreesJouees).apply { targetState = true } }
     LaunchedEffect(Unit) { entreesJouees += onglet }
     AnimatedVisibility(
         visibleState = etat,
+        modifier = modifier,
         enter = fadeIn(tween(320, delayMillis = 60 * index.coerceAtMost(6))) +
             slideInVertically(tween(380, delayMillis = 60 * index.coerceAtMost(6), easing = FastOutSlowInEasing)) { it / 5 },
     ) { contenu() }

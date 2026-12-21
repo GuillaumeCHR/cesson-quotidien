@@ -1,9 +1,9 @@
 package com.yogistudio.cesson.pratique
 
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.JourCalendaire
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
@@ -48,7 +48,7 @@ data class LiensElections(
 
 const val MODULE_ELECTIONS = "elections"
 
-fun DepotModules.elections(): Flow<EtatModule<DonneesElections>> = suivre(MODULE_ELECTIONS, DonneesElections.serializer())
+fun DepotModules.elections(): StateFlow<EtatModule<DonneesElections>> = suivre(MODULE_ELECTIONS, DonneesElections.serializer())
 
 /** « Présidentielle », « Départementales », « Législatives ». */
 val Election.nomCourt: String

@@ -235,7 +235,7 @@ private fun ChoixDeplacement(titre: String, explication: String, icone: ImageVec
 @Composable
 private fun MonArretGuide(app: CessonApp) {
     val portee = rememberCoroutineScope()
-    val lignes by remember { app.depot.lignesStar() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val lignes by remember { app.depot.lignesStar() }.collectAsStateWithLifecycle()
     val donneesLignes = (lignes as? EtatModule.Disponible)?.fichier?.donnees
     val arret by app.preferences.arretSuivi.collectAsStateWithLifecycle(null)
     val destination by app.preferences.destinationSuivie.collectAsStateWithLifecycle(null)
@@ -282,7 +282,7 @@ private fun MonArretGuide(app: CessonApp) {
 @Composable
 private fun MonCarburant(app: CessonApp) {
     val portee = rememberCoroutineScope()
-    val carburants by remember { app.depot.carburants() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val carburants by remember { app.depot.carburants() }.collectAsStateWithLifecycle()
     val proposes = (carburants as? EtatModule.Disponible)?.fichier?.donnees?.let(::carburantsProposes).orEmpty()
     val suivi by app.preferences.carburantSuivi.collectAsStateWithLifecycle(null)
     if (proposes.isNotEmpty()) {
@@ -393,7 +393,7 @@ private fun EtapeSorties(app: CessonApp) {
 private fun EtapeSpectacles(app: CessonApp) {
     val context = LocalContext.current
     val portee = rememberCoroutineScope()
-    val agenda by remember(app) { app.depot.agenda() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val agenda by remember(app) { app.depot.agenda() }.collectAsStateWithLifecycle()
     val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle(emptySet())
     val aujourdhui = java.time.LocalDate.now(FuseauCesson)
     TitreEtape("Vos spectacles réservés")

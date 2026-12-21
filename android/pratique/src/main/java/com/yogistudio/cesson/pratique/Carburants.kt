@@ -1,10 +1,10 @@
 package com.yogistudio.cesson.pratique
 
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Horodatage
 import com.yogistudio.cesson.core.modele.Lieu
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.Duration
@@ -31,7 +31,7 @@ data class RuptureCarburant(val carburant: String, val libelle: String, val debu
 
 const val MODULE_CARBURANTS = "carburants"
 
-fun DepotModules.carburants(): Flow<EtatModule<DonneesCarburants>> =
+fun DepotModules.carburants(): StateFlow<EtatModule<DonneesCarburants>> =
     suivre(MODULE_CARBURANTS, DonneesCarburants.serializer())
 
 /** Le SP95-E10 est le carburant le plus vendu en France : choix par défaut tant que l'utilisateur n'a rien choisi. */

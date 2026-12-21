@@ -4,8 +4,11 @@ import com.yogistudio.cesson.core.modele.Etat
 import com.yogistudio.cesson.core.modele.FichierModule
 import com.yogistudio.cesson.core.modele.JsonCesson
 import com.yogistudio.cesson.core.modele.Manifest
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +26,7 @@ import okhttp3.Request
 import java.io.File
 import java.io.IOException
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 
 /** Ce que l'interface sait d'un module à un instant donné. */
 sealed interface EtatModule<out T> {
@@ -144,24 +148,36 @@ class DepotModules(
      * Suit un module. La fraîcheur vient du manifest quand il décrit la version en cache (le
      * backend y note chaque collecte, même sans changement de données), sinon du bloc Meta.
      */
-    fun <T> suivre(module: String, serialiseurDonnees: KSerializer<T>): Flow<EtatModule<T>> {
+    fun <T> suivre(module: String, serialiseurDonnees: KSerializer<T>): StateFlow<EtatModule<T>> {
+        // Un seul flux par module, qui connaît sa valeur dès qu'on le lit : une carte qui revient à l'écran en
+        // défilant s'affiche d'emblée avec ses données, au lieu d'une image « absente » plus courte qui la ferait
+        // grandir et sauter la liste (défilement sans fin vers le haut). Le JSON n'est plus décodé à chaque retour.
         val serialiseur = FichierModule.serializer(serialiseurDonnees)
-        return combine(bruts, _manifest) { b, manifest ->
-            val texte = b[module] ?: return@combine EtatModule.Absent
-            val fichier = decoder(texte, serialiseur) ?: return@combine EtatModule.Absent
-            val entree = manifest?.modules?.get(module)?.takeIf { it.version == versions[module] }
-            val meta = fichier.meta
-            EtatModule.Disponible(
-                fichier,
-                Fraicheur(
-                    source = meta.source,
-                    licence = meta.licence,
-                    recupereLe = entree?.recupereLe ?: meta.recupereLe,
-                    valideJusquA = entree?.valideJusquA ?: meta.valideJusquA,
-                    etat = entree?.etat ?: meta.etat,
-                ),
-            )
-        }
+        @Suppress("UNCHECKED_CAST")
+        return flux.getOrPut("$module|${serialiseurDonnees.descriptor.serialName}") {
+            combine(bruts, _manifest) { b, manifest -> etat(module, serialiseur, b, manifest) }
+                .stateIn(portee, SharingStarted.WhileSubscribed(5_000), etat(module, serialiseur, bruts.value, _manifest.value))
+        } as StateFlow<EtatModule<T>>
+    }
+
+    private val flux = ConcurrentHashMap<String, StateFlow<EtatModule<*>>>()
+    private val portee = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    private fun <T> etat(module: String, serialiseur: KSerializer<FichierModule<T>>, b: Map<String, String>, manifest: Manifest?): EtatModule<T> {
+        val texte = b[module] ?: return EtatModule.Absent
+        val fichier = decoder(texte, serialiseur) ?: return EtatModule.Absent
+        val entree = manifest?.modules?.get(module)?.takeIf { it.version == versions[module] }
+        val meta = fichier.meta
+        return EtatModule.Disponible(
+            fichier,
+            Fraicheur(
+                source = meta.source,
+                licence = meta.licence,
+                recupereLe = entree?.recupereLe ?: meta.recupereLe,
+                valideJusquA = entree?.valideJusquA ?: meta.valideJusquA,
+                etat = entree?.etat ?: meta.etat,
+            ),
+        )
     }
 
     /**

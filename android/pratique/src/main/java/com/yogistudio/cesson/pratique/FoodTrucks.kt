@@ -1,11 +1,11 @@
 package com.yogistudio.cesson.pratique
 
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Coord
 import com.yogistudio.cesson.core.modele.JourCalendaire
 import com.yogistudio.cesson.core.modele.Lieu
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
@@ -64,7 +64,7 @@ data class PassageCamion(
 @Serializable
 data class JourFerie(val jour: JourCalendaire, val nom: String)
 
-fun DepotModules.foodTrucks(): Flow<EtatModule<DonneesFoodTrucks>> = suivre(MODULE_FOOD_TRUCKS, DonneesFoodTrucks.serializer())
+fun DepotModules.foodTrucks(): StateFlow<EtatModule<DonneesFoodTrucks>> = suivre(MODULE_FOOD_TRUCKS, DonneesFoodTrucks.serializer())
 
 /** Un camion à un endroit, un jour donné. */
 data class Service(

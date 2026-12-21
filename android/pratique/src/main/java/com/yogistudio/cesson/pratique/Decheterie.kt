@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.pratique
 
+import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -21,7 +22,6 @@ import com.yogistudio.cesson.core.ui.BoutonToutVoir
 import com.yogistudio.cesson.core.ui.LocalPleinEcran
 import com.yogistudio.cesson.core.ui.Pastille
 import com.yogistudio.cesson.core.ui.Ton
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -37,7 +37,7 @@ data class DonneesDecheterie(
 
 const val MODULE_DECHETERIE = "decheterie"
 
-fun DepotModules.decheterie(): Flow<EtatModule<DonneesDecheterie>> = suivre(MODULE_DECHETERIE, DonneesDecheterie.serializer())
+fun DepotModules.decheterie(): StateFlow<EtatModule<DonneesDecheterie>> = suivre(MODULE_DECHETERIE, DonneesDecheterie.serializer())
 
 /** Sous les horaires de la déchetterie : ce qu'on peut y apporter, et ce qui va ailleurs. */
 @OptIn(ExperimentalLayoutApi::class)

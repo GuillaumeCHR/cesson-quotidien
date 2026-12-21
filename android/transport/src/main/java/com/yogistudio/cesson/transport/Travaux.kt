@@ -1,9 +1,9 @@
 package com.yogistudio.cesson.transport
 
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.JourCalendaire
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
@@ -43,7 +43,7 @@ enum class Gene {
 const val MODULE_TRAVAUX = "travaux"
 const val URL_PLAN_TRAVAUX = "https://travaux.rennesmetropole.fr/"
 
-fun DepotModules.travaux(): Flow<EtatModule<DonneesTravaux>> = suivre(MODULE_TRAVAUX, DonneesTravaux.serializer())
+fun DepotModules.travaux(): StateFlow<EtatModule<DonneesTravaux>> = suivre(MODULE_TRAVAUX, DonneesTravaux.serializer())
 
 fun Chantier.enCours(aujourdhui: LocalDate): Boolean = !debut.isAfter(aujourdhui) && !fin.isBefore(aujourdhui)
 

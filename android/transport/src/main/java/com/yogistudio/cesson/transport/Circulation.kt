@@ -1,9 +1,9 @@
 package com.yogistudio.cesson.transport
 
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Horodatage
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -53,7 +53,7 @@ enum class EtatTrafic {
 
 const val MODULE_CIRCULATION = "circulation"
 
-fun DepotModules.circulation(): Flow<EtatModule<DonneesCirculation>> = suivre(MODULE_CIRCULATION, DonneesCirculation.serializer())
+fun DepotModules.circulation(): StateFlow<EtatModule<DonneesCirculation>> = suivre(MODULE_CIRCULATION, DonneesCirculation.serializer())
 
 fun EtatTrafic.libelle(): String = when (this) {
     EtatTrafic.FLUIDE -> "Fluide"

@@ -1,9 +1,9 @@
 package com.yogistudio.cesson.familles
 
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.JourCalendaire
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -25,7 +25,7 @@ data class Periode(
 
 const val MODULE_VACANCES = "vacances_scolaires"
 
-fun DepotModules.vacancesScolaires(): Flow<EtatModule<DonneesVacances>> = suivre(MODULE_VACANCES, DonneesVacances.serializer())
+fun DepotModules.vacancesScolaires(): StateFlow<EtatModule<DonneesVacances>> = suivre(MODULE_VACANCES, DonneesVacances.serializer())
 
 /** Ce qu'il faut savoir aujourd'hui : en vacances (jusqu'à quand) ou les prochaines (dans combien de jours). */
 sealed interface SituationScolaire {

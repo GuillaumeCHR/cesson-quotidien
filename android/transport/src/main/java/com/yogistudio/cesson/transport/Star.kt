@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.transport
 
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Horodatage
@@ -7,7 +8,6 @@ import com.yogistudio.cesson.core.modele.JsonCesson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -64,7 +64,7 @@ enum class Mode {
 
 const val MODULE_LIGNES_STAR = "lignes_star"
 
-fun DepotModules.lignesStar(): Flow<EtatModule<DonneesLignesStar>> =
+fun DepotModules.lignesStar(): StateFlow<EtatModule<DonneesLignesStar>> =
     suivre(MODULE_LIGNES_STAR, DonneesLignesStar.serializer())
 
 // --- Prochains départs, demandés directement à STAR -----------------------------------------------

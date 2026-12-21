@@ -232,7 +232,7 @@ private fun CarteNotifications(app: CessonApp) {
 @Composable
 private fun CarteMonCarburant(app: CessonApp) {
     val portee = rememberCoroutineScope()
-    val carburants by remember(app) { app.depot.carburants() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val carburants by remember(app) { app.depot.carburants() }.collectAsStateWithLifecycle()
     val proposes = (carburants as? EtatModule.Disponible)?.fichier?.donnees?.let(::carburantsProposes).orEmpty()
     val suivi by app.preferences.carburantSuivi.collectAsStateWithLifecycle(null)
     CarteDonnee("Mon carburant", Icons.Rounded.LocalGasStation) {
@@ -269,7 +269,7 @@ private fun CarteMonTrajetTrain(app: CessonApp) {
 private fun CarteMonArretReglage(app: CessonApp) {
     val context = LocalContext.current
     val portee = rememberCoroutineScope()
-    val lignes by remember(app) { app.depot.lignesStar() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val lignes by remember(app) { app.depot.lignesStar() }.collectAsStateWithLifecycle()
     val donnees = (lignes as? EtatModule.Disponible)?.fichier?.donnees
     val arret by app.preferences.arretSuivi.collectAsStateWithLifecycle(null)
     val alerteJson by app.preferences.alerteBus.collectAsStateWithLifecycle(null)

@@ -1,10 +1,10 @@
 package com.yogistudio.cesson.actus
 
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Horodatage
 import com.yogistudio.cesson.core.ui.FuseauCesson
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.Instant
@@ -31,7 +31,7 @@ data class Article(
 const val MODULE_ACTUS = "actus"
 const val FLUX_VILLE = "ville"
 
-fun DepotModules.actus(): Flow<EtatModule<DonneesActus>> = suivre(MODULE_ACTUS, DonneesActus.serializer())
+fun DepotModules.actus(): StateFlow<EtatModule<DonneesActus>> = suivre(MODULE_ACTUS, DonneesActus.serializer())
 
 /** « Aujourd'hui », « Hier », « 12 nov. », « 28 sept. 2025 » (année seulement si ce n'est pas l'année en cours). */
 fun formaterDateArticle(date: Instant, maintenant: Instant): String {

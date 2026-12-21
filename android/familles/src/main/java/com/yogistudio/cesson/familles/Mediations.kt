@@ -1,9 +1,9 @@
 package com.yogistudio.cesson.familles
 
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.JourCalendaire
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
@@ -47,7 +47,7 @@ data class RendezVousScolaire(
 
 const val MODULE_MEDIATIONS = "mediations"
 
-fun DepotModules.mediations(): Flow<EtatModule<DonneesMediations>> = suivre(MODULE_MEDIATIONS, DonneesMediations.serializer())
+fun DepotModules.mediations(): StateFlow<EtatModule<DonneesMediations>> = suivre(MODULE_MEDIATIONS, DonneesMediations.serializer())
 
 /** Niveaux scolaires (identifiant du serveur, libellé), dans l'ordre. */
 val NIVEAUX_SCOLAIRES = listOf("maternelle" to "Maternelle", "elementaire" to "Élémentaire", "college" to "Collège", "lycee" to "Lycée")
