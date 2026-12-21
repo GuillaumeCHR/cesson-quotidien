@@ -4,7 +4,7 @@ Cesson'App (« Cesson au quotidien ») : app Android libre et non officielle (Yo
 pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucune publicité, aucune donnée collectée.
 
 - **Android** (8.0 et plus) : sur [Google Play](https://play.google.com/store/apps/details?id=com.yogistudio.cesson), ou
-  l'APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (1.1.0, 18 décembre 2026).
+  l'APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (1.2.0, 21 décembre 2026).
 - **iPhone et ordinateur** : [version web](https://guillaumechr.github.io/cesson-quotidien/), installable, avec les
   mêmes onglets, sans les notifications ni le widget.
 - Architecture : voir « Cesson au quotidien — Document d'architecture.md ».
@@ -79,9 +79,27 @@ grand écran ou un écran bas, les onglets se placent sur le côté (`MiseEnPage
 ## Guide de démarrage
 
 Au premier lancement (et depuis le menu) : vos déplacements (voiture, bus et métro, vélo, train) règlent l'accueil et
-l'onglet Se déplacer ; cartes compactes ou détaillées ; cartes de l'accueil ; vos sorties (cartes de Sortir, vos
-équipements, vos spectacles réservés) ; votre environnement (cartes, rappel de collecte et alertes). Tout se change
+l'onglet Se déplacer ; cartes compactes ou détaillées ; cartes de l'accueil, météo du matin et rappel de collecte ; vos
+sorties (cartes de Sortir, vos équipements, vos spectacles réservés) ; votre environnement et votre santé (cartes et
+alertes). Tout se change
 ensuite dans Réglages ou avec le bouton de réglage de chaque onglet.
+
+## Nouveautés de la 1.2.0
+
+- **Widget** : sur une ligne (4 × 1), avec la météo du jour, les vigilances et vos alertes, le lever et le coucher du
+  soleil ; en grand format, des tuiles pour chaque alerte, le bus, le train et la collecte. Transparence réglable.
+- **Déchetteries** : Thorigné-Fouillard et la Plaine de Baud rejoignent Cesson, avec leurs horaires et ce que chacune
+  accepte ; elles se complètent (le verre à Thorigné et à la Plaine de Baud, les pneus et l'amiante seulement à Cesson).
+- **Onglets réorganisés** : collecte des déchets, déchetteries et associations dans Pratique ; pharmacies, urgences et
+  défibrillateurs dans Env. / Santé.
+- **Rappel de collecte** mis en avant dans le guide de démarrage, avec la météo du matin.
+- **Défilement** plus fluide : les cartes ne font plus sauter la liste en remontant.
+- **Handball** : carte plus compacte, comme celle du cinéma ; **Agenda** : le mois s'affiche au-delà de la semaine ;
+  **Équipements** : en compact, le nom en entier.
+- **Pistes cyclables** sur toute la carte, au-delà de Cesson.
+
+<details>
+<summary>Versions 1.0 à 1.1.0</summary>
 
 ## Nouveautés de la 1.1.0
 
@@ -92,9 +110,6 @@ ensuite dans Réglages ou avec le bouton de réglage de chaque onglet.
 - **Food trucks** : les camions absents ne s'affichent plus, la date du prochain passage est indiquée.
 - **Travaux** : carte plus courte, qui commence par les secteurs à éviter.
 - **Grands écrans** : cartes en colonnes sur tablette, téléphone pliable et écran couché.
-
-<details>
-<summary>Versions 1.0 à 1.0.8</summary>
 
 ## Nouveautés de la 1.0.8
 
