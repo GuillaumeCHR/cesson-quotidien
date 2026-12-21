@@ -41,12 +41,13 @@ long sur une carte la masque aussi).
 - **Écoles** : menus de la cantine (et du centre de loisirs pendant les vacances), vacances scolaires, infos familles,
   portail familles, sorties au Pont des Arts (spectacles, expositions et ateliers proposés aux classes, de la
   maternelle au lycée).
-- **Environnement et santé** : qualité de l'air, indice pollen, épisodes de pollution, la Vilaine et les crues (Vigicrues),
-  usage de l'eau (restrictions sécheresse), eau du robinet (contrôle sanitaire de l'ARS, réseaux nord et sud), ma
-  collecte de déchets, déchetterie, maladies virales (grippe et Covid-19, Santé publique France).
+- **Environnement et santé** : qualité de l'air, indice pollen, épisodes de pollution, maladies virales (grippe et
+  Covid-19, Santé publique France), pharmacies (ouvertes et de garde), urgences, défibrillateurs, la Vilaine et les crues
+  (Vigicrues), usage de l'eau (restrictions sécheresse), eau du robinet (contrôle sanitaire de l'ARS, réseaux nord et sud).
 - **Pratique** : démarches (carte d'identité et passeport, urbanisme, police municipale), élections (dates, inscription
   sur les listes, procuration), délibérations du conseil municipal, signaler un problème à la ville (photo et position, envoi direct au formulaire de la
-  ville), pharmacies (ouvertes et de garde), urgences, défibrillateurs, accessibilité des lieux (Acceslibre), annuaire des associations.
+  ville), ma collecte de déchets, déchetteries (Cesson, Thorigné-Fouillard et la Plaine de Baud, et ce que chacune
+  accepte), accessibilité des lieux (Acceslibre), annuaire des associations.
 
 ## Le menu ⋮
 

@@ -164,7 +164,7 @@ import androidx.compose.material.icons.rounded.LocalFlorist
 import androidx.compose.material.icons.rounded.Masks
 import com.yogistudio.cesson.environnement.meteo
 import com.yogistudio.cesson.equipements.CarteEquipements
-import com.yogistudio.cesson.equipements.DECHETERIE
+import com.yogistudio.cesson.equipements.DECHETERIES
 import com.yogistudio.cesson.equipements.Equipement
 import com.yogistudio.cesson.equipements.equipements
 import com.yogistudio.cesson.pratique.CarteCarburants
@@ -232,9 +232,10 @@ private val EPISODES = Tuile("episodes_pollution", "Épisodes de pollution", Ico
     CarteEpisodes(etat, reglageAlerte = { ReglageAlerteEpisodes(app) })
 }
 private val EQUIPEMENTS_LOISIRS = Tuile("equipements", "Équipements", Icons.Rounded.Pool) { MesEquipements(it) }
-private val DECHETERIE_TUILE = Tuile("decheterie", "Déchetterie", Icons.Rounded.Recycling) { app ->
+// Cesson et les deux déchetteries voisines, ouvertes ou fermées maintenant ; les déchets acceptés à Cesson en pied.
+private val DECHETERIE_TUILE = Tuile("decheterie", "Déchetteries", Icons.Rounded.Recycling) { app ->
     val dechets by remember(app) { app.depot.decheterie() }.collectAsStateWithLifecycle()
-    EquipementsCesson(app, titre = "Déchetterie", icone = Icons.Rounded.Recycling, garder = { it.lieu.id == DECHETERIE },
+    EquipementsCesson(app, titre = "Déchetteries", icone = Icons.Rounded.Recycling, garder = { it.lieu.id in DECHETERIES },
         pied = (dechets as? EtatModule.Disponible)?.let { d -> { InfosDecheterie(d.fichier.donnees) } })
 }
 
@@ -348,10 +349,12 @@ private val ACCESSIBILITE = Tuile("accessibilite", "Accessibilité des lieux", I
     CarteAccessibilite(etat, position, demande.enCours, demande.demander)
 }
 val ONGLET_PRATIQUE = OngletTuiles("pratique", "l'onglet Pratique",
-    listOf(DEMARCHES, ELECTIONS, DELIBERATIONS, SIGNALEMENT, PHARMACIE_GARDE, URGENCES, DEFIBRILLATEURS, ACCESSIBILITE, ASSOCIATIONS))
-// Le cadre de vie et la santé : air, pollens, pollution, maladies virales, Vilaine, eau et déchets. Après les cartes qu'il réunit (ordre d'initialisation).
+    listOf(DEMARCHES, ELECTIONS, DELIBERATIONS, SIGNALEMENT, COLLECTE, DECHETERIE_TUILE, ACCESSIBILITE, ASSOCIATIONS))
+// L'environnement et la santé : air, pollens, pollution, maladies virales, pharmacies, urgences, défibrillateurs, Vilaine
+// et eau ; la collecte des déchets et les déchetteries sont des services, dans Pratique. Après les cartes qu'il réunit
+// (ordre d'initialisation).
 val ONGLET_ENVIRONNEMENT = OngletTuiles("environnement", "l'onglet Env. / Santé",
-    listOf(AIR, POLLENS, EPISODES, MALADIES_VIRALES, VILAINE, USAGES_EAU, EAU_POTABLE, COLLECTE, DECHETERIE_TUILE))
+    listOf(AIR, POLLENS, EPISODES, MALADIES_VIRALES, PHARMACIE_GARDE, URGENCES, DEFIBRILLATEURS, VILAINE, USAGES_EAU, EAU_POTABLE))
 private val VACANCES = Tuile("vacances", "Vacances scolaires", Icons.Rounded.BeachAccess) { app ->
     val etat by remember(app) { app.depot.vacancesScolaires() }.collectAsStateWithLifecycle()
     CarteVacances(etat)

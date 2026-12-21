@@ -43,6 +43,8 @@ data class Plage(val debut: Horodatage, val fin: Horodatage)
 
 const val MODULE_EQUIPEMENTS = "equipements"
 const val DECHETERIE = "equipement:decheterie"
+/** Cesson d'abord, puis les deux plus proches (Thorigné-Fouillard, Plaine de Baud à Rennes) : la carte Déchetteries. */
+val DECHETERIES = listOf(DECHETERIE, "equipement:decheterie_thorigne", "equipement:decheterie_baud")
 
 fun DepotModules.equipements(): StateFlow<EtatModule<DonneesEquipements>> =
     suivre(MODULE_EQUIPEMENTS, DonneesEquipements.serializer())

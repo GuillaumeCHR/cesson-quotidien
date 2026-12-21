@@ -1,0 +1,180 @@
+{
+  "module": "decheterie",
+  "version_schema": 1,
+  "meta": {
+    "source": "Rennes Métropole (déchetteries et plateformes végétaux)",
+    "licence": "ODbL",
+    "url_source": "https://data.rennesmetropole.fr/explore/dataset/decheteries_plateformes_vegetaux/",
+    "recupere_le": "2026-12-21T20:46:08.216954Z",
+    "valide_jusqu_a": "2026-12-28T20:46:08.216954Z",
+    "etat": "ok"
+  },
+  "donnees": {
+    "nom": "Déchetterie de Cesson-Sévigné",
+    "acceptes": [
+      "Végétaux",
+      "Souches",
+      "Bois",
+      "Meubles",
+      "Appareils électriques et électroniques",
+      "Ferraille",
+      "Gravats",
+      "Plâtre",
+      "Cartons",
+      "Journaux et magazines",
+      "Textiles (conteneur)",
+      "Objets incinérables",
+      "Déchets dangereux ou toxiques",
+      "Huile alimentaire",
+      "Huile de vidange",
+      "Batteries",
+      "Piles",
+      "Cartouches d'imprimante vides",
+      "Pneus",
+      "Amiante"
+    ],
+    "refuses": [
+      "Verre (colonnes à verre)",
+      "Plastiques rigides"
+    ],
+    "reemploi": true,
+    "sites": [
+      {
+        "id": "equipement:decheterie",
+        "nom": "Cesson",
+        "acceptes": [
+          "Végétaux",
+          "Souches",
+          "Bois",
+          "Meubles",
+          "Appareils électriques et électroniques",
+          "Ferraille",
+          "Gravats",
+          "Plâtre",
+          "Cartons",
+          "Journaux et magazines",
+          "Textiles (conteneur)",
+          "Objets incinérables",
+          "Déchets dangereux ou toxiques",
+          "Huile alimentaire",
+          "Huile de vidange",
+          "Batteries",
+          "Piles",
+          "Cartouches d'imprimante vides",
+          "Pneus",
+          "Amiante"
+        ],
+        "reemploi": true
+      },
+      {
+        "id": "equipement:decheterie_thorigne",
+        "nom": "Thorigné-Fouillard",
+        "acceptes": [
+          "Végétaux",
+          "Bois",
+          "Appareils électriques et électroniques",
+          "Ferraille",
+          "Gravats",
+          "Plâtre",
+          "Cartons",
+          "Journaux et magazines",
+          "Textiles (conteneur)",
+          "Objets incinérables",
+          "Tout-venant",
+          "Déchets dangereux ou toxiques",
+          "Huile alimentaire",
+          "Huile de vidange",
+          "Batteries",
+          "Piles",
+          "Cartouches d'imprimante vides",
+          "Verre"
+        ],
+        "reemploi": true
+      },
+      {
+        "id": "equipement:decheterie_baud",
+        "nom": "la Plaine de Baud",
+        "acceptes": [
+          "Végétaux",
+          "Bois",
+          "Meubles",
+          "Appareils électriques et électroniques",
+          "Ferraille",
+          "Gravats",
+          "Plâtre",
+          "Cartons",
+          "Journaux et magazines",
+          "Objets incinérables",
+          "Tout-venant",
+          "Déchets dangereux ou toxiques",
+          "Huile alimentaire",
+          "Huile de vidange",
+          "Batteries",
+          "Piles",
+          "Cartouches d'imprimante vides",
+          "Verre"
+        ],
+        "reemploi": false
+      }
+    ],
+    "partout": [
+      "Végétaux",
+      "Bois",
+      "Appareils électriques et électroniques",
+      "Ferraille",
+      "Gravats",
+      "Plâtre",
+      "Cartons",
+      "Journaux et magazines",
+      "Objets incinérables",
+      "Déchets dangereux ou toxiques",
+      "Huile alimentaire",
+      "Huile de vidange",
+      "Batteries",
+      "Piles",
+      "Cartouches d'imprimante vides"
+    ],
+    "repartition": [
+      {
+        "sites": [
+          "equipement:decheterie"
+        ],
+        "dechets": [
+          "Souches",
+          "Pneus",
+          "Amiante"
+        ]
+      },
+      {
+        "sites": [
+          "equipement:decheterie",
+          "equipement:decheterie_thorigne"
+        ],
+        "dechets": [
+          "Textiles (conteneur)"
+        ]
+      },
+      {
+        "sites": [
+          "equipement:decheterie",
+          "equipement:decheterie_baud"
+        ],
+        "dechets": [
+          "Meubles"
+        ]
+      },
+      {
+        "sites": [
+          "equipement:decheterie_thorigne",
+          "equipement:decheterie_baud"
+        ],
+        "dechets": [
+          "Verre"
+        ]
+      }
+    ],
+    "nulle_part": [
+      "Plastiques rigides"
+    ]
+  }
+}

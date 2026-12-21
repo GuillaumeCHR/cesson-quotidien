@@ -367,6 +367,12 @@ private fun EtapeAccueil(app: CessonApp) {
     Text("Facultative. Chaque matin, une notification pour savoir quoi mettre : températures, pluie, vent et vigilance du jour.",
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     com.yogistudio.cesson.rappels.ReglageMeteoMatin(app)
+
+    // Mis en avant ici, avec la météo du matin : c'est la notification la plus utile au quotidien.
+    SousTitre("Rappel de collecte")
+    Text("Facultatif. La veille au soir, une notification vous dit quel bac sortir pour la collecte du lendemain, jours " +
+        "fériés compris.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    ReglageRappelCollecte(app)
 }
 
 /** Cartes de l'onglet Sortir, rappels par l'étoile, et équipements suivis (carte Équipements du même onglet). */
@@ -450,14 +456,13 @@ private fun ChoixTuiles(app: CessonApp, onglet: OngletTuiles) {
 @Composable
 private fun EtapeEnvironnement(app: CessonApp) {
     TitreEtape("Votre environnement et votre santé")
-    Text("Les cartes de l'onglet Env. / Santé : air, pollens, maladies virales, eau et déchets. Gardez celles qui " +
+    Text("Les cartes de l'onglet Env. / Santé : air, pollens, maladies virales, pharmacies, urgences et eau. Gardez celles qui " +
         "vous intéressent.", style = MaterialTheme.typography.bodyLarge)
     ChoixTuiles(app, ONGLET_ENVIRONNEMENT)
 
     SousTitre("Vos alertes")
     Text("Facultatives. Elles sont calculées sur votre téléphone, sans compte.",
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    ReglageRappelCollecte(app)
     ReglageAlerteVigilance(app)
     ReglageAlerteQualiteAir(app)
     ReglageAlertePollens(app)

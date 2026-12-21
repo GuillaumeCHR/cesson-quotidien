@@ -43,11 +43,11 @@ Environnement et santé
 • Niveau de la Vilaine à Pont Briand ; eau du robinet et restrictions d'eau.
 • Qualité de l'air, pollens et épisodes de pollution, avec des alertes réglables.
 • Maladies virales : grippe et Covid-19, alerte facultative.
+• Pharmacie de garde, urgences ; défibrillateurs les plus proches.
 
 Pratique
-• Collecte des déchets, avec un rappel la veille ; déchetteries.
-• Pharmacie de garde, urgences.
-• Accessibilité des lieux publics ; défibrillateurs les plus proches.
+• Collecte des déchets, avec un rappel la veille ; déchetteries proches.
+• Accessibilité des lieux publics.
 • Démarches, élections, délibérations du conseil municipal, signalement d'un problème à la ville.
 • Annuaire des associations.
 

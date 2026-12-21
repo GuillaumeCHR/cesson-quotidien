@@ -34,9 +34,21 @@ def heures(jour) -> list[str]:
 def test_saisie_versionnee_valide():
     d = donnees()
     assert {e.lieu.nom for e in d.equipements} == {"Piscine municipale", "Médiathèque", "Golf municipal",
-                                                     "Base Sports Nature", "Déchetterie", "Service urbanisme",
-                                                     "Police municipale"}
+                                                     "Base Sports Nature", "Déchetterie de Cesson", "Service urbanisme",
+                                                     "Police municipale", "Déchetterie de Thorigné-Fouillard",
+                                                     "Déchetterie de la Plaine de Baud"}
     assert all(len(s.jours) == 14 for e in d.equipements for s in e.espaces)
+
+
+def test_decheteries_voisines():
+    d = {e.lieu.id: e for e in donnees().equipements}
+    thorigne = d["equipement:decheterie_thorigne"].espaces[0].jours
+    baud = d["equipement:decheterie_baud"].espaces[0].jours
+    par_jour = lambda jours: {j.date.weekday(): j for j in jours}  # noqa: E731
+    t, b = par_jour(thorigne), par_jour(baud)
+    assert heures(t[1]) == [] and heures(t[2]) == ["14:00-18:00"]  # fermée le mardi, l'après-midi le mercredi
+    assert heures(b[1]) == ["09:00-12:00"] and heures(b[3]) == ["09:00-12:00", "14:00-18:00"]
+    assert heures(t[6]) == [] and heures(b[6]) == []  # fermées le dimanche
 
 
 def test_periode_scolaire_de_la_piscine():

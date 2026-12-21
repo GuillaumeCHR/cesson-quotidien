@@ -903,7 +903,10 @@ async function carteCinema() {
     d.grille && lien(d.grille, "Programme du mois", "bouton")), f);
 }
 
-async function carteEquipements(garder = (e) => !["equipement:decheterie", "equipement:service_urbanisme", "equipement:police_municipale"].includes(e.lieu.id), titre = "Équipements") {
+// Cesson d'abord, puis les deux plus proches : la carte Déchetteries (comme DECHETERIES, android/equipements/…/Equipements.kt).
+const DECHETTERIES = ["equipement:decheterie", "equipement:decheterie_thorigne", "equipement:decheterie_baud"];
+
+async function carteEquipements(garder = (e) => ![...DECHETTERIES, "equipement:service_urbanisme", "equipement:police_municipale"].includes(e.lieu.id), titre = "Équipements") {
   const f = await module("equipements");
   if (!f) return absent(titre);
   const eq = f.donnees.equipements.filter(garder);
@@ -1454,20 +1457,49 @@ async function carteCollecte() {
     d.url && lien(d.url, "Page de la ville", "bouton")), f);
 }
 
+/** « Seulement à Cesson », « À Thorigné-Fouillard et à la Plaine de Baud » (comme libelleSites, android/pratique/…/Decheterie.kt). */
+function libelleSites(ids, sites) {
+  const noms = ids.map((id) => sites.find((s) => s.id === id)?.nom).filter(Boolean);
+  return noms.length === 1 ? `Seulement à ${noms[0]}` : "À " + noms.join(" et à ");
+}
+
+// Les trois déchetteries se complètent : ce que toutes acceptent, puis ce que seules certaines acceptent.
+function complementarite(d) {
+  const groupe = (titre, dechets, ton) => dechets.length > 0 && [el("h3", {}, titre),
+    el("div", { classe: "pastilles" }, dechets.map((x) => pastille(x, ton)))];
+  const reemploi = d.sites.filter((s) => s.reemploi).map((s) => s.id);
+  return [
+    d.sites.filter((s) => s.fermeture_exceptionnelle)
+      .map((s) => el("p", {}, pastille(`Fermeture exceptionnelle à ${s.nom} : ${s.fermeture_exceptionnelle}`, "ferme"))),
+    el("p", {}, el("strong", {}, "Les trois se complètent :"), " certains déchets ne vont que dans l'une ou l'autre."),
+    d.repartition.map((r) => groupe(libelleSites(r.sites, d.sites), r.dechets, "info")),
+    groupe("Dans aucune des trois", d.nulle_part, "ferme"),
+    reemploi.length > 0 && el("p", {}, `Espace réemploi ${libelleSites(reemploi, d.sites).replace(/^./, (c) => c.toLowerCase())} : déposez-y les objets encore en bon état.`),
+    groupe("Acceptés partout", d.partout, "neutre"),
+  ];
+}
+
 async function carteDechetterie() {
   const [eq, dech] = await Promise.all([module("equipements"), module("decheterie")]);
-  const e = eq?.donnees?.equipements?.find((x) => x.lieu.id === "equipement:decheterie");
-  if (!e) return absent("Déchetterie");
+  const liste = DECHETTERIES.map((id) => eq?.donnees?.equipements?.find((x) => x.lieu.id === id)).filter(Boolean);
+  if (!liste.length) return absent("Déchetteries");
   const d = dech?.donnees;
-  return carte("Déchetterie", el("div", {},
-    el("p", {}, ...etiquetteOuverture(ouverture(e.espaces[0]?.jours))),
-    el("p", { classe: "doux petit" }, e.lieu.adresse),
-    e.remarque && el("p", { classe: "doux petit" }, e.remarque),
-    d && [el("h3", {}, "Déchets acceptés"), el("div", { classe: "pastilles" }, d.acceptes.map((x) => pastille(x, "neutre"))),
+  // Cesson et ses deux voisines, ouvertes ou fermées maintenant ; les déchets acceptés sont ceux de Cesson.
+  return carte("Déchetteries", el("div", {},
+    // Deux lignes, comme l'app : le nom et l'état, puis quand elle ouvre et l'adresse.
+    el("ul", { classe: "liste" }, liste.map((e) => { const [etat, quand] = etiquetteOuverture(ouverture(e.espaces[0]?.jours));
+      return el("li", {},
+        el("div", { classe: "ligne" }, el("strong", { classe: "etire" }, e.lieu.nom), etat),
+        el("div", { classe: "doux petit" }, [quand?.replace(/^ · /, "").trim(), e.lieu.adresse].filter(Boolean).join(" · "))); })),
+    d && (d.sites?.length > 1 ? complementarite(d) : [
+      d.fermeture_exceptionnelle && el("p", {}, pastille(`Fermeture exceptionnelle à Cesson : ${d.fermeture_exceptionnelle}`, "ferme")),
+      el("h3", {}, "Déchets acceptés à Cesson"), el("div", { classe: "pastilles" }, d.acceptes.map((x) => pastille(x, "neutre"))),
       d.refuses.length > 0 && el("p", {}, `Non acceptés : ${d.refuses.join(", ")}.`),
-      d.reemploi && el("p", {}, "Espace réemploi : déposez-y les objets encore en bon état."),
-      el("p", { classe: "doux petit" }, "Déchets acceptés : Rennes Métropole (ODbL).")],
-    el("div", { classe: "pastilles" }, e.telephone && tel(e.telephone))), eq);
+      d.reemploi && el("p", {}, "Espace réemploi : déposez-y les objets encore en bon état.")]),
+    liste[0].remarque && el("p", { classe: "doux petit" }, liste[0].remarque),
+    d && el("p", { classe: "doux petit" }, "Déchets acceptés : Rennes Métropole (ODbL)."),
+    el("div", { classe: "pastilles" }, liste[0].telephone && tel(liste[0].telephone),
+      lien("https://dechets.metropole.rennes.fr/carte-et-horaires-des-decheteries/", "Horaires de toutes les déchetteries", "bouton"))), eq);
 }
 
 /** Comme CarteEauPotable (android/eau/…/CarteEauPotable.kt) : contrôle sanitaire des réseaux nord et sud de Cesson. */
@@ -2001,13 +2033,13 @@ const ONGLETS = {
   familles: { titre: "Écoles", cartes: [[carteMenus, "Menus de la cantine"], [carteVacances, "Vacances scolaires"],
     [carteInfosFamilles, "Infos familles"], [cartePortailFamilles, "Portail familles"], [carteMediations, "Sorties au Pont des Arts"]] },
   environnement: { titre: "Env. / Santé", cartes: [[carteAir, "Qualité de l'air"], [cartePollens, "Indice pollen"],
-    [carteEpisodes, "Épisodes de pollution"], [carteMaladiesVirales, "Maladies virales"], [carteVilaine, "La Vilaine et les crues"], [carteEau, "Usage de l'eau"],
-    [carteEauPotable, "Eau du robinet"], [carteCollecte, "Ma collecte de déchets"], [carteDechetterie, "Déchetterie"]] },
+    [carteEpisodes, "Épisodes de pollution"], [carteMaladiesVirales, "Maladies virales"], [cartePharmacies, "Pharmacies"],
+    [carteUrgences, "Urgences"], [carteDefibrillateurs, "Défibrillateurs"], [carteVilaine, "La Vilaine et les crues"],
+    [carteEau, "Usage de l'eau"], [carteEauPotable, "Eau du robinet"]] },
   pratique: { titre: "Pratique", cartes: [[carteDemarches, "Démarches"], [carteElections, "Élections"],
     [carteDeliberations, "Délibérations du conseil municipal"],
-    [carteSignalement, "Signaler un problème"], [cartePharmacies, "Pharmacies"], [carteUrgences, "Urgences"],
-    [carteDefibrillateurs, "Défibrillateurs"], [carteAccessibilite, "Accessibilité des lieux"],
-    [carteAssociations, "Associations"]] },
+    [carteSignalement, "Signaler un problème"], [carteCollecte, "Ma collecte de déchets"], [carteDechetterie, "Déchetteries"],
+    [carteAccessibilite, "Accessibilité des lieux"], [carteAssociations, "Associations"]] },
   // Pages du menu ⋮, comme dans l'app (sans Réglages ni Guide de démarrage, propres à Android).
   idees: { titre: "Vos idées / signaler une erreur", page: true, cartes: [[carteVosIdees]] },
   sources: { titre: "Sources et licences", page: true, cartes: [[carteSources]] },
