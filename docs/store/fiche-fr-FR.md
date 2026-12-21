@@ -27,7 +27,7 @@ Aujourd'hui
 Se déplacer
 • Métro b et bus en temps réel, votre arrêt habituel et une alerte avant le passage.
 • Trains à Halte-Cesson, circulation (rocade est, Cesson), travaux et rues fermées.
-• Places libres au parc relais ViaSilva.
+• Places libres au parc relais.
 • À vélo : parkings, gonflage et pistes cyclables.
 • Prix des carburants datés, bornes de recharge.
 
@@ -52,7 +52,7 @@ Pratique
 • Annuaire des associations.
 
 À votre façon
-• Choix et ordre des cartes, carte de Cesson filtrable, tablettes ; textes agrandissables, TalkBack.
+• Widget ; choix et ordre des cartes, carte de Cesson filtrable, tablettes ; textes agrandissables, TalkBack.
 
 Aucun compte, aucune publicité, aucune donnée collectée
 • Données publiques, sans identifiant ; la position reste sur le téléphone.
