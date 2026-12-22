@@ -21,18 +21,18 @@
   },
   {
     "capture": "5-environnement.png",
-    "titre": "Votre environnement",
-    "texte": "Qualité de l'air, pollens, Vilaine, eau du robinet, collecte des déchets"
+    "titre": "Environnement et santé",
+    "texte": "Qualité de l'air, pollens, maladies virales, Vilaine, eau du robinet"
   },
   {
     "capture": "6-pratique.png",
-    "titre": "Le quotidien, simplement",
-    "texte": "Démarches, pharmacies ouvertes, signaler un problème à la ville"
+    "titre": "Côté pratique",
+    "texte": "Démarches, élections, délibérations, collecte et déchetteries"
   },
   {
     "capture": "7-reflexes.png",
     "titre": "Les bons réflexes",
-    "texte": "Défibrillateurs accessibles 24 h/24, élections et date limite d'inscription"
+    "texte": "Pharmacie de garde, urgences, défibrillateurs accessibles 24 h/24"
   },
   {
     "capture": "8-carte.png",
