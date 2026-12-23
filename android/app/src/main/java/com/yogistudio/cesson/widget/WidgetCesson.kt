@@ -75,6 +75,16 @@ private val HAUTEUR_TEXTE = 15.5.dp
 /** Au-delà, le titre d'une alerte ne tient pas sur une ligne, à côté de son pictogramme. */
 private const val TITRE_UNE_LIGNE = 16
 
+/** Même chose pour le détail d'une tuile du grand format. */
+private const val DETAIL_UNE_LIGNE = 18
+
+/** Une tuile du grand format : de quoi mettre un texte sur deux lignes, puis de quoi y mettre les deux. */
+private val HAUTEUR_TUILE_RETOUR = 45.dp
+private val HAUTEUR_TUILE_CONFORT = 66.dp
+
+/** En dessous, « Vagues-submersion » ne tient pas sur la ligne d'une tuile. */
+private val LARGEUR_TITRE_ENTIER = 360.dp
+
 /** La mention de Météo-France sous la ligne. */
 private val HAUTEUR_SOURCE = 14.dp
 
@@ -242,7 +252,12 @@ private fun Grand(c: ContenuWidget, fond: ColorProvider) {
     val colonnes = if (large) 2 else 1
     val source = c.bandeau.source
     // Avec la mention de la source, les tuiles se serrent un peu : deux rangées tiennent encore sur deux cases.
-    val rangees = (if (source == null) (taille.height.value - 94f) / 42f else (taille.height.value - 108f) / 38f).toInt().coerceIn(1, if (large) 3 else 6)
+    val rangeesMax = (if (source == null) (taille.height.value - 94f) / 42f else (taille.height.value - 108f) / 38f).toInt().coerceIn(1, if (large) 3 else 6)
+    // Sans les marges (16), la tête (68), le trait (5) et la mention.
+    val placeTuiles = taille.height - 89.dp - if (source == null) 0.dp else HAUTEUR_SOURCE
+    // Une alerte au texte long : des rangées moins nombreuses, assez hautes pour l'écrire sur deux lignes.
+    val longue = large && c.bandeau.alertes.any { it.detail.length > DETAIL_UNE_LIGNE || it.titre.length > TITRE_UNE_LIGNE }
+    val rangees = if (longue && rangeesMax > 2) (placeTuiles / (HAUTEUR_TUILE_RETOUR * agrandissement())).toInt().coerceIn(2, rangeesMax) else rangeesMax
     val t = choisirTuiles(c.bandeau.alertes, c.informations, rangees * colonnes)
     val cases: List<TuileWidget?> = if (t.alertesCachees > 0) t.visibles + null else t.visibles // null : l'invitation
     Column(
@@ -254,12 +269,14 @@ private fun Grand(c: ContenuWidget, fond: ColorProvider) {
             Box(GlanceModifier.fillMaxWidth().height(1.dp).background(GlanceTheme.colors.surfaceVariant)) {}
             Spacer(GlanceModifier.height(4.dp))
         }
-        cases.chunked(colonnes).forEach { rangee ->
+        val lignesTuiles = cases.chunked(colonnes)
+        val hauteurTuile = placeTuiles / maxOf(1, lignesTuiles.size)
+        lignesTuiles.forEach { rangee ->
             Row(GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
                 rangee.forEachIndexed { i, tuile ->
                     if (i > 0) Spacer(GlanceModifier.width(10.dp))
                     Row(GlanceModifier.defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
-                        if (tuile != null) Tuile(tuile) else Invitation("+${t.alertesCachees} dans l'app")
+                        if (tuile != null) Tuile(tuile, hauteurTuile / agrandissement()) else Invitation("+${t.alertesCachees} dans l'app")
                     }
                 }
                 if (rangee.size < colonnes) {
@@ -272,14 +289,30 @@ private fun Grand(c: ContenuWidget, fond: ColorProvider) {
     }
 }
 
-/** Le pictogramme et ses deux lignes. */
+/**
+ * Le pictogramme, le titre et le détail. Un texte trop long passe à la ligne si la tuile est assez haute ([hauteur], à
+ * taille de texte normale) ; si elle l'est tout juste, le détail d'abord, en caractères un peu plus petits.
+ */
 @Composable
-private fun Tuile(a: TuileWidget) {
+private fun Tuile(a: TuileWidget, hauteur: Dp) {
+    val largeur = LocalSize.current.width
+    val deuxColonnes = largeur >= LARGEUR_CONFORT // sur une seule colonne, tout tient sur la ligne
+    val detailLong = deuxColonnes && a.detail.length > DETAIL_UNE_LIGNE
+    val titreLong = deuxColonnes && a.titre.length > TITRE_UNE_LIGNE
+    val serree = hauteur < HAUTEUR_TUILE_CONFORT
+    val retour = hauteur >= HAUTEUR_TUILE_RETOUR && (detailLong || titreLong)
+    val moins = if (retour && serree) 1 else 0
+    val lignesTitre = if (retour && (!serree || !detailLong)) 2 else 1
+    val titre = when {
+        lignesTitre == 2 -> titre(a, 2)
+        titreLong && largeur < LARGEUR_TITRE_ENTIER * agrandissement() -> titre(a, 1)
+        else -> a.titre
+    }
     Badge(a, 30.dp)
     Spacer(GlanceModifier.width(8.dp))
     Column {
-        Text(a.titre, style = style(13, GlanceTheme.colors.onSurface, FontWeight.Bold), maxLines = 1)
-        Text(a.detail, style = style(12, GlanceTheme.colors.onSurfaceVariant), maxLines = 1)
+        Text(titre, style = style(13 - moins, GlanceTheme.colors.onSurface, FontWeight.Bold), maxLines = lignesTitre)
+        Text(a.detail, style = style(12 - moins, GlanceTheme.colors.onSurfaceVariant), maxLines = if (retour && detailLong) 2 else 1)
     }
 }
 
@@ -325,20 +358,24 @@ private fun Alertes(alertes: List<TuileWidget>, large: Boolean, hauteur: Dp) {
 @Composable
 private fun agrandissement() = LocalContext.current.resources.configuration.fontScale
 
-private fun titreLong(a: TuileWidget) = "-" in a.titre && a.picto != Picto.MALADIE || a.titre.length > TITRE_UNE_LIGNE
+/** Les vigilances à deux mots : « Pluie-inondation », « Neige-verglas », « Vagues-submersion ». */
+private val PHENOMENES_COMPOSES = setOf(Picto.PLUIE, Picto.NEIGE, Picto.VAGUES)
+
+private fun titreLong(a: TuileWidget) = a.picto in PHENOMENES_COMPOSES || a.titre.length > TITRE_UNE_LIGNE
 
 /** Sur une seule ligne, « Pluie-inondation » devient « Pluie » : le pictogramme dit le reste. */
+private fun titre(a: TuileWidget, lignes: Int) = when {
+    !titreLong(a) || "-" !in a.titre || a.picto !in PHENOMENES_COMPOSES -> a.titre
+    lignes == 1 -> a.titre.substringBefore("-")
+    else -> a.titre.replace("-", "-\u200B") // Android ne coupe pas de lui-même après un trait d'union
+}
+
 @Composable
 private fun LigneAlerte(a: TuileWidget, lignes: Int = 1) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Badge(a, 20.dp)
         Spacer(GlanceModifier.width(5.dp))
-        val titre = when {
-            !titreLong(a) || "-" !in a.titre || a.picto == Picto.FAVORI -> a.titre
-            lignes == 1 -> a.titre.substringBefore("-")
-            else -> a.titre.replace("-", "-\u200B") // Android ne coupe pas de lui-même après un trait d'union
-        }
-        Text(titre,
+        Text(titre(a, lignes),
             style = style(12, GlanceTheme.colors.onSurface, FontWeight.Bold), maxLines = lignes)
     }
 }
