@@ -52,7 +52,9 @@ targets:
         basedOnDependencyAnalysis: false
         script: |
           cd "$SRCROOT/../android"
-          ./gradlew :shared:embedAndSignAppleFrameworkForXcode --console=plain
+          # La version de publication, optimisée, ne tient pas dans les 2 Go de gradle.properties.
+          ./gradlew -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
+            :shared:embedAndSignAppleFrameworkForXcode --console=plain
     info:
       path: iosApp/Info.plist
       properties:
