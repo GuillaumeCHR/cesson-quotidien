@@ -2,8 +2,8 @@
 # à la main une fois ce fichier sur main.
 #
 # Secrets, envoyés par « ios-secrets GuillaumeCHR/cesson-quotidien » : ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (clé
-# d'équipe App Store Connect de rôle Admin). Apple garde le certificat de distribution et signe à distance (signature
-# gérée dans le nuage) : ni certificat, ni profil, ni dépôt de signature à entretenir.
+# d'équipe App Store Connect de rôle Admin). Le certificat et les profils de distribution sont créés pour l'envoi, puis
+# effacés (iosApp/outils/signature.py) : rien à entretenir.
 name: TestFlight
 
 on:
@@ -17,16 +17,17 @@ permissions:
 concurrency:
   group: testflight
 
+env:
+  ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+  ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+
 jobs:
-  envoyer:
-    # macos-26 est souvent saturé : macos-15 avec le même Xcode que le simulateur (ios.yml).
-    runs-on: macos-15
-    timeout-minutes: 90
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+  # Sous Linux, sans attendre un Mac : la clé, les identifiants, leurs droits, la création du certificat.
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
       - name: Vérifier les secrets
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
@@ -39,6 +40,24 @@ jobs:
           mkdir -p "$RUNNER_TEMP/asc"
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/cle.p8"
           echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/cle.p8" >> "$GITHUB_ENV"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q 'pyjwt[crypto]'
+      - name: Essayer la signature
+        run: MOT_DE_PASSE_P12=$(openssl rand -hex 16) "$RUNNER_TEMP/venv/bin/python" iosApp/outils/signature.py creer "$RUNNER_TEMP/signature"
+      - name: Effacer
+        if: always()
+        run: |
+          [ ! -x "$RUNNER_TEMP/venv/bin/python" ] || "$RUNNER_TEMP/venv/bin/python" iosApp/outils/signature.py effacer "$RUNNER_TEMP/signature"
+          rm -rf "$RUNNER_TEMP/asc" "$RUNNER_TEMP/signature"
+
+  envoyer:
+    needs: verifier
+    # macos-26 est souvent saturé : macos-15 avec le même Xcode que le simulateur (ios.yml).
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
@@ -49,19 +68,12 @@ jobs:
         with:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ hashFiles('android/gradle/libs.versions.toml') }}
-      - name: Équipe Apple
-        run: |
-          python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install -q 'pyjwt[crypto]'
-          equipe=$("$RUNNER_TEMP/venv/bin/python" iosApp/outils/equipe.py)
-          echo "EQUIPE=$equipe" >> "$GITHUB_ENV"
       - name: Générer le projet Xcode
         run: |
           which xcodegen || brew install xcodegen
           cd iosApp && xcodegen generate
-      # Signer dès l'archivage demanderait un profil de développement, donc un iPhone déclaré chez Apple. L'archive est
-      # faite sans signature, puis reçoit une signature locale qui porte les droits (notifications, groupe) : l'export
-      # les lit et signe pour la distribution.
+      # L'archive est faite sans signature, puis reçoit une signature locale qui porte les droits (notifications, groupe) :
+      # l'export les lit et signe pour la distribution.
       - name: Archiver
         env:
           STAR_CLE: ${{ secrets.STAR_CLE }}
@@ -75,24 +87,37 @@ jobs:
           app="$RUNNER_TEMP/CessonApp.xcarchive/Products/Applications/CessonApp.app"
           codesign --force --sign - --entitlements iosApp/Widget/Widget.entitlements "$app/PlugIns/CessonWidget.appex"
           codesign --force --sign - --entitlements iosApp/iosApp/iosApp.entitlements "$app"
+      - name: Certificat et profils
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          umask 077
+          # Le dossier et le nom qu'altool attend.
+          mkdir -p ~/.appstoreconnect/private_keys
+          export ASC_KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$ASC_KEY_PATH"
+          echo "ASC_KEY_PATH=$ASC_KEY_PATH" >> "$GITHUB_ENV"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q 'pyjwt[crypto]'
+          export MOT_DE_PASSE_P12=$(openssl rand -hex 16)
+          "$RUNNER_TEMP/venv/bin/python" iosApp/outils/signature.py creer "$RUNNER_TEMP/signature"
+          trousseau="$RUNNER_TEMP/signature/ci.keychain-db"
+          security create-keychain -p "$MOT_DE_PASSE_P12" "$trousseau"
+          security set-keychain-settings -lut 5400 "$trousseau"
+          security unlock-keychain -p "$MOT_DE_PASSE_P12" "$trousseau"
+          curl -fsS --retry 3 -o "$RUNNER_TEMP/signature/wwdr.cer" https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer
+          security import "$RUNNER_TEMP/signature/wwdr.cer" -k "$trousseau"
+          security import "$RUNNER_TEMP/signature/distribution.p12" -k "$trousseau" -P "$MOT_DE_PASSE_P12" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$MOT_DE_PASSE_P12" "$trousseau" > /dev/null
+          security list-keychains -d user -s "$trousseau" login.keychain-db
+          security find-identity -v -p codesigning "$trousseau" | grep -q "Apple Distribution" || { echo "::error::Certificat inutilisable"; exit 1; }
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$d" && cp "$RUNNER_TEMP"/signature/*.mobileprovision "$d/"
+          done
       - name: Signer
         run: |
-          for destination in export upload; do
-            cat > "$RUNNER_TEMP/$destination.plist" <<FIN
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-            <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>$destination</string>
-            <key>signingStyle</key><string>automatic</string>
-            <key>teamID</key><string>$EQUIPE</string>
-            <key>manageAppVersionAndBuildNumber</key><false/>
-          </dict></plist>
-          FIN
-          done
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/CessonApp.xcarchive" -exportPath "$RUNNER_TEMP/export" \
-            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+            -exportOptionsPlist "$RUNNER_TEMP/signature/export.plist"
       - name: Contrôler les droits signés
         run: |
           mkdir "$RUNNER_TEMP/ipa" && unzip -q "$RUNNER_TEMP"/export/*.ipa -d "$RUNNER_TEMP/ipa"
@@ -102,18 +127,40 @@ jobs:
           python3 - "$RUNNER_TEMP/app.plist" "$RUNNER_TEMP/widget.plist" <<'FIN'
           import plistlib, sys
           app, widget = (plistlib.load(open(f, "rb")) for f in sys.argv[1:])
-          groupe = ["group.com.yogistudio.cesson"]
           for nom, droits in (("app", app), ("widget", widget)):
               print(nom, sorted(droits))
-              assert droits.get("com.apple.security.application-groups") == groupe, f"{nom} : groupe partagé absent"
+              assert droits.get("com.apple.security.application-groups") == ["group.com.yogistudio.cesson"], f"{nom} : groupe partagé absent"
               assert not droits.get("get-task-allow"), f"{nom} : signature de développement"
           assert app.get("aps-environment") == "production", "app : notifications absentes ou en bac à sable"
           FIN
       - name: Envoyer à TestFlight
         run: |
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/CessonApp.xcarchive" -exportPath "$RUNNER_TEMP/envoi" \
-            -exportOptionsPlist "$RUNNER_TEMP/upload.plist" -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
-      - name: Effacer la clé
+          set -o pipefail
+          # altool a déjà rendu 0 malgré un refus : son message fait foi.
+          xcrun altool --upload-app -t ios -f "$RUNNER_TEMP"/export/*.ipa --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/envoi.txt"
+          grep -qiE 'No errors uploading|UPLOAD SUCCEEDED' "$RUNNER_TEMP/envoi.txt"
+      - name: Effacer la clé, le certificat et les profils
         if: always()
-        run: rm -rf "$RUNNER_TEMP/asc"
+        run: |
+          [ ! -x "$RUNNER_TEMP/venv/bin/python" ] || "$RUNNER_TEMP/venv/bin/python" iosApp/outils/signature.py effacer "$RUNNER_TEMP/signature"
+          security delete-keychain "$RUNNER_TEMP/signature/ci.keychain-db" 2>/dev/null || true
+          rm -rf ~/.appstoreconnect/private_keys "$RUNNER_TEMP/signature"
+
+  # Apple traite la version après l'envoi : le résultat, sans occuper un Mac.
+  traitement:
+    needs: envoyer
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Attendre qu'Apple ait traité la version
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          umask 077
+          export ASC_KEY_PATH="$RUNNER_TEMP/cle.p8"
+          trap 'rm -f "$ASC_KEY_PATH"' EXIT
+          printf '%s\n' "$ASC_KEY_P8" > "$ASC_KEY_PATH"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q 'pyjwt[crypto]'
+          "$RUNNER_TEMP/venv/bin/python" iosApp/outils/signature.py attendre "$GITHUB_RUN_NUMBER"
