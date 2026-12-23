@@ -1,7 +1,7 @@
 [
   {
     "capture": "1-aujourdhui.png",
-    "titre": "Votre journée à Cesson",
+    "titre": "Aujourd'hui à Cesson",
     "texte": "Météo et vigilance, éphéméride, vos trajets en bus et en train"
   },
   {
@@ -21,7 +21,7 @@
   },
   {
     "capture": "5-environnement.png",
-    "titre": "Environnement et santé",
+    "titre": "Air, eau et santé",
     "texte": "Qualité de l'air, pollens, maladies virales, Vilaine, eau du robinet"
   },
   {
@@ -36,7 +36,7 @@
   },
   {
     "capture": "8-balade.png",
-    "titre": "Balades à pied et à vélo",
-    "texte": "Onze circuits avec leur tracé"
+    "titre": "À pied et à vélo",
+    "texte": "Onze balades avec leur tracé"
   }
 ]
