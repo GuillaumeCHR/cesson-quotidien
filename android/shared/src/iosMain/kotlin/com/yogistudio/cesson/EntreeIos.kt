@@ -1,11 +1,15 @@
 package com.yogistudio.cesson
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.window.ComposeUIViewController
@@ -67,13 +71,17 @@ fun CessonViewController(): UIViewController {
         val liens = LocalUriHandler.current
         CompositionLocalProvider(LocalUriHandler provides remember(liens) { LiensIos(liens) }) {
             when {
-                capture == "carte" -> CessonTheme(false) { LocaliserSiAutorise(); EcranCarte(services) }
-                capture?.startsWith("balade:") == true -> CessonTheme(false) { EcranCarte(services, capture.removePrefix("balade:")) }
+                capture == "carte" -> CessonTheme(false) { LocaliserSiAutorise(); SousLaBarre { EcranCarte(services) } }
+                capture?.startsWith("balade:") == true -> CessonTheme(false) { SousLaBarre { EcranCarte(services, capture.removePrefix("balade:")) } }
                 else -> RacineCesson(services, signaleur, onglet) { onglet = null }
             }
         }
     }
 }
+
+/** Dans l'app, la carte est sous la barre de titre ; seule sur une capture, elle doit éviter l'heure et la batterie. */
+@Composable
+private fun SousLaBarre(contenu: @Composable () -> Unit) = Box(Modifier.statusBarsPadding()) { contenu() }
 
 private fun info(cle: String): String = NSBundle.mainBundle.objectForInfoDictionaryKey(cle) as? String ?: ""
 

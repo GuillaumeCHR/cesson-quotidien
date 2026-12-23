@@ -184,11 +184,16 @@ private class CarteMapKit(donneesUrl: String) {
         }, level = MKOverlayLevelAboveLabels)
         // Le centre reste dans la commune et le zoom entre la rue et la commune entière : la vue ne sort guère des
         // tuiles servies par le Pi (EMPRISE, zooms 12 à 18).
-        vue.setCameraBoundary(MKMapCameraBoundary(coordinateRegion = MKCoordinateRegionMake(
-            CLLocationCoordinate2DMake((COMMUNE.nord + COMMUNE.sud) / 2, (COMMUNE.est + COMMUNE.ouest) / 2),
-            MKCoordinateSpanMake(COMMUNE.nord - COMMUNE.sud, COMMUNE.est - COMMUNE.ouest))), animated = false)
-        vue.setCameraZoomRange(MKMapCameraZoomRange(minCenterCoordinateDistance = 600.0, maxCenterCoordinateDistance = 28_000.0), animated = false)
+        limiter(COMMUNE, altitudeMax = 28_000.0)
         vue.desQueMesuree { aller(MAIRIE, 5_000.0, anime = false) }
+    }
+
+    /** Le centre de la carte reste dans [zone], vue d'au plus [altitudeMax] mètres. */
+    private fun limiter(zone: Emprise, altitudeMax: Double) {
+        vue.setCameraBoundary(MKMapCameraBoundary(coordinateRegion = MKCoordinateRegionMake(
+            CLLocationCoordinate2DMake((zone.nord + zone.sud) / 2, (zone.est + zone.ouest) / 2),
+            MKCoordinateSpanMake(zone.nord - zone.sud, zone.est - zone.ouest))), animated = false)
+        vue.setCameraZoomRange(MKMapCameraZoomRange(minCenterCoordinateDistance = 600.0, maxCenterCoordinateDistance = altitudeMax), animated = false)
     }
 
     fun centrer(c: Coord) = vue.desQueMesuree { aller(c, 600.0, anime = true) }
@@ -198,6 +203,8 @@ private class CarteMapKit(donneesUrl: String) {
 
     /** Cadre la carte sur le tracé entier : de la place en haut pour les filtres, davantage en bas pour la fiche. */
     fun cadrer(b: Balade) = vue.desQueMesuree {
+        // Les grandes boucles à vélo sortent de la commune : il faut plus de recul pour les voir entières.
+        limiter(EMPRISE, altitudeMax = 50_000.0)
         if (b.traces.isNotEmpty()) vue.setVisibleMapRect(lignes(b.traces).boundingMapRect, UIEdgeInsetsMake(80.0, 20.0, 220.0, 20.0), animated = false)
     }
 
