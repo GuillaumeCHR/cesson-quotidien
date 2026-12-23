@@ -87,7 +87,7 @@ class Emprise(val nord: Double, val est: Double, val sud: Double, val ouest: Dou
 
 /** Emprise des tuiles servies par le Pi (backend/deploy/raspberry/tuiles.py) : la commune avec une large marge. */
 internal val EMPRISE = Emprise(48.30, -1.50, 48.05, -1.68)
-private val COMMUNE = Emprise(48.16041, -1.550313, 48.0866, -1.636682)
+internal val COMMUNE = Emprise(48.16041, -1.550313, 48.0866, -1.636682)
 internal val MAIRIE = Coord(48.1213, -1.6027)
 
 fun dansCesson(c: Coord): Boolean = COMMUNE.contient(c.lat, c.lon)
