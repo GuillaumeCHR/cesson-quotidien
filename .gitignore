@@ -33,4 +33,6 @@ docs/cessonapp_*.pdf
 # iOS : projet Xcode et Info.plist générés par XcodeGen (iosApp/project.yml)
 iosApp/*.xcodeproj/
 iosApp/iosApp/Info.plist
+iosApp/Widget/Info.plist
+iosApp/**/*.entitlements
 iosApp/build/

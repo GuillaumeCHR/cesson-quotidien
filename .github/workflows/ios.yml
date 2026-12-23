@@ -1,5 +1,6 @@
-# App iOS : compilation pour le simulateur et captures d'écran (à télécharger dans l'exécution, « captures »).
-# Sans signature : l'envoi vers TestFlight viendra avec les clés App Store Connect.
+# App iOS : deux compilations en parallèle, sans signature.
+#  - simulateur : version de développement, lancée sur un iPhone simulé, captures dans l'exécution (« captures ») ;
+#  - appareil : version de publication pour un vrai iPhone, telle que testflight.yml l'enverra.
 name: App iOS
 
 on:
@@ -34,7 +35,8 @@ jobs:
           key: konan-${{ runner.os }}-${{ hashFiles('android/gradle/libs.versions.toml') }}
       - name: Démarrer le simulateur (en parallèle de la compilation)
         run: |
-          id=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name == "iPhone 17")] | last | .udid')
+          # Écran de 6,9 pouces : la taille demandée par l'App Store.
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name == "iPhone 17 Pro Max")] | last | .udid')
           echo "SIMU=$id" >> "$GITHUB_ENV"
           xcrun simctl boot "$id"
       - name: Générer le projet Xcode
@@ -47,8 +49,9 @@ jobs:
         run: |
           set -o pipefail
           cle=$(printf '%s' "$STAR_CLE" | tr -cd 'A-Za-z0-9')
+          # Signature « - » (locale) : sans elle, l'app et son widget n'auraient pas leur dossier commun.
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
-            -destination "id=$SIMU" -derivedDataPath iosApp/build CODE_SIGNING_ALLOWED=NO STAR_CLE="$cle" build \
+            -destination "id=$SIMU" -derivedDataPath iosApp/build CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual STAR_CLE="$cle" build \
             | grep -vE '^(    (cd|export|builtin)|$)'
       - name: Captures d'écran
         run: |
@@ -59,23 +62,68 @@ jobs:
           app=com.yogistudio.cesson
           # Premier lancement, comme un nouvel utilisateur : intro puis guide.
           xcrun simctl launch "$SIMU" $app; sleep 15
-          xcrun simctl io "$SIMU" screenshot captures/1-premier-lancement.png
+          xcrun simctl io "$SIMU" screenshot captures/0-premier-lancement.png
           # Position simulée devant la mairie, autorisée d'avance : le point bleu doit apparaître sur la carte.
           xcrun simctl privacy "$SIMU" grant location $app
           xcrun simctl location "$SIMU" set 48.1213,-1.6027
-          for e in accueil environnement carte balade:cote-jardin; do
+          capture() {  # nom, écran
             xcrun simctl terminate "$SIMU" $app || true
-            xcrun simctl launch "$SIMU" $app -ecran "$e"; sleep 15
-            xcrun simctl io "$SIMU" screenshot "captures/2-${e%%:*}.png"
-          done
+            xcrun simctl launch "$SIMU" $app -ecran "$2"; sleep 12
+            xcrun simctl io "$SIMU" screenshot "captures/$1.png"
+          }
+          capture 1-aujourdhui accueil
+          capture 2-se-deplacer bouger
+          capture 3-sortir sortir
+          capture 4-ecoles familles
+          capture 5-environnement environnement
+          capture 6-pratique pratique
+          capture 7-carte carte
+          capture 8-balade balade:cote-jardin
+          capture 9-rappels rappels
+          capture 9-widget widget
+          xcrun simctl ui "$SIMU" appearance dark
+          capture 9-widget-sombre widget
+          capture 9-sombre accueil
+          # Un réveil silencieux, comme ceux de notre serveur : l'app doit y survivre.
+          echo '{"aps":{"content-available":1}}' | xcrun simctl push "$SIMU" $app -
+          sleep 5
           # Un plantage fait échouer l'étape, même si une capture a été prise.
           xcrun simctl spawn "$SIMU" launchctl list | grep "$app"
-          ! ls ~/Library/Logs/DiagnosticReports/CessonApp* 2>/dev/null
+          ! ls ~/Library/Logs/DiagnosticReports/Cesson* 2>/dev/null
       - name: Journaux de plantage
         if: failure()
-        run: cp ~/Library/Logs/DiagnosticReports/CessonApp* captures/ 2>/dev/null || true
+        run: cp ~/Library/Logs/DiagnosticReports/Cesson* captures/ 2>/dev/null || true
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: captures
           path: captures
+
+  appareil:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('android/gradle/libs.versions.toml') }}
+      - name: Générer le projet Xcode
+        run: |
+          which xcodegen || brew install xcodegen
+          cd iosApp && xcodegen generate
+      - name: Archiver sans signer
+        run: |
+          set -o pipefail
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Release \
+            -destination generic/platform=iOS -archivePath iosApp/build/CessonApp.xcarchive CODE_SIGNING_ALLOWED=NO archive \
+            | grep -vE '^(    (cd|export|builtin)|$)'
+          app=iosApp/build/CessonApp.xcarchive/Products/Applications/CessonApp.app
+          ls "$app" "$app/PlugIns"
+          du -sh "$app"
+          plutil -p "$app/Info.plist" | grep -E 'Version|Background|Usage'

@@ -13,12 +13,19 @@ settings:
     ENABLE_USER_SCRIPT_SANDBOXING: "NO"
     # Clé d'API STAR : passée à xcodebuild (STAR_CLE=…), jamais dans le dépôt.
     STAR_CLE: ""
+    # Une seule version pour l'app et son widget : l'App Store l'exige. Le numéro de build est donné par la CI.
+    MARKETING_VERSION: "1.2.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    CODE_SIGN_STYLE: Automatic
 targets:
   iosApp:
     type: application
     platform: iOS
     sources:
       - path: iosApp
+      - path: Commun
       # Les mêmes polices que l'app Android.
       - path: ../android/core/src/androidMain/res/font
         name: Polices
@@ -27,14 +34,19 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yogistudio.cesson
         PRODUCT_NAME: CessonApp
-        MARKETING_VERSION: "1.2.0"
-        CURRENT_PROJECT_VERSION: "1"
-        TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Le module partagé n'est pas compilé pour les Mac Intel.
         ARCHS: arm64
         FRAMEWORK_SEARCH_PATHS: "$(inherited) $(SRCROOT)/../android/shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
         OTHER_LDFLAGS: "$(inherited) -framework Shared"
+    dependencies:
+      - target: Widget
+    entitlements:
+      path: iosApp/iosApp.entitlements
+      properties:
+        # Xcode met « production » en signant pour TestFlight et l'App Store.
+        aps-environment: development
+        com.apple.security.application-groups: [group.com.yogistudio.cesson]
     preBuildScripts:
       - name: Compiler le module partagé
         basedOnDependencyAnalysis: false
@@ -52,6 +64,9 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSLocationWhenInUseUsageDescription: Pour trier les lieux par distance, vous situer sur la carte ou, si vous le demandez, indiquer le lieu d'un signalement à la ville.
         NSCameraUsageDescription: Pour joindre une photo à un signalement envoyé à la ville.
+        # Réveils silencieux de notre serveur, et rafraîchissement de temps en temps par iOS.
+        UIBackgroundModes: [remote-notification, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [com.yogistudio.cesson.actualiser]
         # Compose l'exige pour les écrans à 120 Hz.
         CADisableMinimumFrameDurationOnPhone: true
         UILaunchScreen:
@@ -61,3 +76,27 @@ targets:
         CessonDonneesUrl: https://cesson-pi.tail7e6f0d.ts.net/
         CessonContact: yogistudiofr@gmail.com
         CessonStarCle: "$(STAR_CLE)"
+
+  # Widget de l'écran d'accueil (SwiftUI) : il affiche ce que l'app lui a préparé, sans code Kotlin.
+  Widget:
+    type: app-extension
+    platform: iOS
+    sources: [Widget, Commun]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yogistudio.cesson.widget
+        PRODUCT_NAME: CessonWidget
+        ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME: FondWidget
+    entitlements:
+      path: Widget/Widget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.yogistudio.cesson]
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Cesson'App
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleLocalizations: [fr]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

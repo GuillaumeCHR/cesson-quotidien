@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.position
 
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -8,6 +9,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.yogistudio.cesson.core.modele.Coord
+import com.yogistudio.cesson.ui.LocalMessages
+import com.yogistudio.cesson.ui.ouvrir
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
 import kotlinx.coroutines.CompletableDeferred
@@ -22,6 +25,7 @@ import platform.CoreLocation.kCLAuthorizationStatusNotDetermined
 import platform.CoreLocation.kCLLocationAccuracyHundredMeters
 import platform.Foundation.NSError
 import platform.Foundation.timeIntervalSinceNow
+import platform.UIKit.UIApplicationOpenSettingsURLString
 import platform.darwin.NSObject
 
 /**
@@ -87,10 +91,17 @@ private object Localisation {
 @Composable
 actual fun rememberDemandePosition(): DemandePosition {
     val portee = rememberCoroutineScope()
+    val messages = LocalMessages.current
     var enCours by remember { mutableStateOf(false) }
     return DemandePosition(enCours) {
         portee.launch {
             Localisation.demanderAutorisation()
+            if (!Localisation.autorisee()) {
+                // iOS ne repose jamais la question : seul Réglages permet de revenir sur un refus.
+                val choix = messages?.showSnackbar("La localisation est refusée à Cesson'App.", actionLabel = "Réglages")
+                if (choix == SnackbarResult.ActionPerformed) ouvrir(UIApplicationOpenSettingsURLString)
+                return@launch
+            }
             enCours = true
             try { Localisation.localiser() } finally { enCours = false }
         }
