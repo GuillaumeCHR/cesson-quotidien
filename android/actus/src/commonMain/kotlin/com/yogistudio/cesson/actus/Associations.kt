@@ -1,9 +1,9 @@
 package com.yogistudio.cesson.actus
 
 import com.yogistudio.cesson.core.texte.sansAccents
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -29,7 +29,7 @@ data class Association(
 
 const val MODULE_ASSOCIATIONS = "associations"
 
-fun DepotModules.associations(): Flow<EtatModule<DonneesAssociations>> = suivre(MODULE_ASSOCIATIONS, DonneesAssociations.serializer())
+fun DepotModules.associations(): StateFlow<EtatModule<DonneesAssociations>> = suivre(MODULE_ASSOCIATIONS, DonneesAssociations.serializer())
 
 /** Libellé court d'un public : « Adultes », « Enfants et ados », « Moins de 5 ans ». */
 fun libellePublic(p: String): String = when {

@@ -48,6 +48,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.ViewAgenda
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
@@ -152,6 +153,7 @@ fun EcranReglages(app: ServicesCesson) {
                 }
             }
         }
+        app.reglageWidget?.let { reglage -> CarteDonnee("Widget", Icons.Rounded.Widgets) { reglage() } }
         CarteNotifications(app)
         CarteMonArretReglage(app)
         CarteMonTrajetTrain(app)
@@ -209,7 +211,7 @@ private fun CarteNotifications(app: ServicesCesson) {
 @Composable
 private fun CarteMonCarburant(app: ServicesCesson) {
     val portee = rememberCoroutineScope()
-    val carburants by remember(app) { app.depot.carburants() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val carburants by remember(app) { app.depot.carburants() }.collectAsStateWithLifecycle()
     val proposes = (carburants as? EtatModule.Disponible)?.fichier?.donnees?.let(::carburantsProposes).orEmpty()
     val suivi by app.preferences.carburantSuivi.collectAsStateWithLifecycle(null)
     CarteDonnee("Mon carburant", Icons.Rounded.LocalGasStation) {
@@ -245,7 +247,7 @@ private fun CarteMonTrajetTrain(app: ServicesCesson) {
 @Composable
 private fun CarteMonArretReglage(app: ServicesCesson) {
     val portee = rememberCoroutineScope()
-    val lignes by remember(app) { app.depot.lignesStar() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val lignes by remember(app) { app.depot.lignesStar() }.collectAsStateWithLifecycle()
     val donnees = (lignes as? EtatModule.Disponible)?.fichier?.donnees
     val arret by app.preferences.arretSuivi.collectAsStateWithLifecycle(null)
     val alerteJson by app.preferences.alerteBus.collectAsStateWithLifecycle(null)

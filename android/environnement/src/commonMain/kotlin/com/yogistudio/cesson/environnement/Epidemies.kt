@@ -3,11 +3,11 @@ package com.yogistudio.cesson.environnement
 import com.yogistudio.cesson.core.texte.decimales
 import com.yogistudio.cesson.core.texte.milliers
 import com.yogistudio.cesson.core.temps.*
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.JourCalendaire
 import com.yogistudio.cesson.core.modele.Tendance
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.math.roundToInt
@@ -58,7 +58,7 @@ data class IndicateurEpidemie(
     val notifiable: Boolean,
 )
 
-fun DepotModules.epidemies(): Flow<EtatModule<DonneesEpidemies>> = suivre(MODULE_EPIDEMIES, DonneesEpidemies.serializer())
+fun DepotModules.epidemies(): StateFlow<EtatModule<DonneesEpidemies>> = suivre(MODULE_EPIDEMIES, DonneesEpidemies.serializer())
 
 /** Maladies qu'on peut suivre en notification (urgences d'Ille-et-Vilaine), dans l'ordre d'affichage. */
 val MALADIES_NOTIFIABLES: List<Pair<String, String>> = listOf("grippe" to "Grippe", "covid" to "Covid-19")

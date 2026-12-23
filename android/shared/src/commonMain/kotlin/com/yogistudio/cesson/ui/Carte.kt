@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.PathEffect
+import com.yogistudio.cesson.pratique.Balade
 import com.yogistudio.cesson.pratique.Piste
+import com.yogistudio.cesson.pratique.balades
+import com.yogistudio.cesson.pratique.resume
 import com.yogistudio.cesson.pratique.TypePiste
 import com.yogistudio.cesson.pratique.detail
 import com.yogistudio.cesson.pratique.velo
@@ -48,6 +51,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
@@ -57,6 +61,7 @@ import com.yogistudio.cesson.ServicesCesson
 import com.yogistudio.cesson.core.texte.encoderFormulaire
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Coord
+import com.yogistudio.cesson.core.ui.DialoguePleinEcran
 import com.yogistudio.cesson.core.ui.rememberMaintenant
 import com.yogistudio.cesson.equipements.equipements
 import com.yogistudio.cesson.equipements.etiquetteOuverture
@@ -116,22 +121,29 @@ data class Epingle(val categorie: Categorie, val nom: String, val detail: String
  * Carte de Cesson-Sévigné : tuiles OpenStreetMap relayées par le serveur de l'app (OpenStreetMap ne voit pas
  * les utilisateurs), lieux de l'app en épingles filtrables, position à la demande. La position reste sur le
  * téléphone ; hors de Cesson, la carte reste sur la commune, sans point « vous êtes ici ».
+ *
+ * [baladeId] : ouverte depuis une balade, la carte cadre son tracé et masque les épingles ; fermer sa fiche les rend.
  */
 @Composable
-fun EcranCarte(app: ServicesCesson) {
+fun EcranCarte(app: ServicesCesson, baladeId: String? = null) {
     val uri = LocalUriHandler.current
     val maintenant = rememberMaintenant()
-    val equipements by remember(app) { app.depot.equipements() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val defibs by remember(app) { app.depot.defibrillateurs() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val bornes by remember(app) { app.depot.bornes() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val carburants by remember(app) { app.depot.carburants() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val accessibilite by remember(app) { app.depot.accessibilite() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val velo by remember(app) { app.depot.velo() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val equipements by remember(app) { app.depot.equipements() }.collectAsStateWithLifecycle()
+    val defibs by remember(app) { app.depot.defibrillateurs() }.collectAsStateWithLifecycle()
+    val bornes by remember(app) { app.depot.bornes() }.collectAsStateWithLifecycle()
+    val carburants by remember(app) { app.depot.carburants() }.collectAsStateWithLifecycle()
+    val accessibilite by remember(app) { app.depot.accessibilite() }.collectAsStateWithLifecycle()
+    val velo by remember(app) { app.depot.velo() }.collectAsStateWithLifecycle()
     var parcs by remember { mutableStateOf<List<ParcRelais>>(emptyList()) }
     LaunchedEffect(Unit) { parcs = try { app.star.parcsRelais() } catch (_: ErreurStar) { emptyList() } }
     val position by Position.actuelle.collectAsStateWithLifecycle()
     val demande = rememberDemandePosition()
-    var actives by rememberSaveable { mutableStateOf((Categorie.entries - MASQUEES_AU_DEPART).map { it.name }.toSet()) }
+    val balades by remember(app) { app.depot.balades() }.collectAsStateWithLifecycle()
+    var baladeOuverte by rememberSaveable { mutableStateOf(baladeId != null) }
+    val balade = (balades as? EtatModule.Disponible)?.fichier?.donnees?.balades
+        ?.firstOrNull { baladeOuverte && it.id == baladeId && it.traces.isNotEmpty() }
+    val auDepart = remember { (Categorie.entries - MASQUEES_AU_DEPART).map { it.name }.toSet() }
+    var actives by rememberSaveable { mutableStateOf(if (baladeId == null) auDepart else emptySet()) }
     var choisie by remember { mutableStateOf<Epingle?>(null) }
     var horsCesson by remember { mutableStateOf(false) }
     var suivre by remember { mutableStateOf(false) }
@@ -189,8 +201,8 @@ fun EcranCarte(app: ServicesCesson) {
         suivre = false
     }
 
-    Box(Modifier.fillMaxSize()) {
-        VueCarte(epingles, if (pistesVisibles) pistes else emptyList(), position?.takeIf { dansCesson(it) }, centrage, app.infos,
+    Box(Modifier.fillMaxSize().clipToBounds()) {
+        VueCarte(epingles, if (pistesVisibles) pistes else emptyList(), balade, position?.takeIf { dansCesson(it) }, centrage, app.infos,
             onChoisir = { choisie = it }, Modifier.fillMaxSize())
 
         // Filtres
@@ -218,6 +230,7 @@ fun EcranCarte(app: ServicesCesson) {
             if (horsCesson) {
                 Bandeau("Vous êtes en dehors de Cesson-Sévigné : la carte reste sur la commune.") { horsCesson = false }
             }
+            if (balade != null && choisie == null) FicheTrace(balade) { baladeOuverte = false; actives = auDepart }
             choisie?.let { e ->
                 Surface(shape = MaterialTheme.shapes.large, tonalElevation = 3.dp, shadowElevation = 4.dp, modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
                     Row(Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
@@ -268,6 +281,30 @@ private fun LegendePistes(modifier: Modifier = Modifier) {
     }
 }
 
+/** La carte de Cesson sur une balade, par-dessus la liste des balades. */
+@Composable
+fun CarteDeBalade(app: ServicesCesson, id: String, onFermer: () -> Unit) {
+    DialoguePleinEcran("Carte de Cesson", onFermer) { EcranCarte(app, id) }
+}
+
+internal val COULEUR_BALADE = Color(0xFFC2185B)
+
+@Composable
+private fun FicheTrace(balade: Balade, onFermer: () -> Unit) {
+    Surface(shape = MaterialTheme.shapes.large, tonalElevation = 3.dp, shadowElevation = 4.dp, modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
+        Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 12.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f).padding(top = 4.dp)) {
+                Text("Balade ${balade.mode.libelle.lowercase()}", style = MaterialTheme.typography.labelMedium, color = COULEUR_BALADE)
+                Text(balade.nom, style = MaterialTheme.typography.titleMedium)
+                Text(balade.resume(), style = MaterialTheme.typography.bodyMedium)
+                Text("Tracé indicatif : suivez le balisage sur place.", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            IconButton(onClick = onFermer) { Icon(Icons.Rounded.Close, contentDescription = "Fermer la balade") }
+        }
+    }
+}
+
 @Composable
 private fun Bandeau(texte: String, onFermer: () -> Unit) {
     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
@@ -284,12 +321,14 @@ class DemandeCentrage(val coord: Coord)
 
 /**
  * Fond de carte de la plateforme (osmdroid sur Android, MapKit sur iOS), bornée à [EMPRISE] et centrée sur la
- * mairie : les [pistes] cyclables sous les [epingles], la [position] (déjà limitée à la commune) en point bleu, un recentrage à chaque [centrage].
+ * mairie : les [pistes] cyclables et le tracé de la [balade] ouverte (que la carte
+ * cadre à son arrivée) sous les [epingles], la [position] (déjà limitée à la commune) en point bleu, un recentrage à chaque [centrage].
  */
 @Composable
 expect fun VueCarte(
     epingles: List<Epingle>,
     pistes: List<Piste>,
+    balade: Balade?,
     position: Coord?,
     centrage: DemandeCentrage?,
     infos: InfosApp,

@@ -2,6 +2,7 @@ package com.yogistudio.cesson.transport
 
 import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,7 +33,6 @@ import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Horodatage
 import com.yogistudio.cesson.core.ui.TexteBientot
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -67,7 +67,7 @@ data class DepartRetour(
 
 const val MODULE_TRAINS_RETOUR = "trains_retour"
 
-fun DepotModules.trainsRetour(): Flow<EtatModule<DonneesTrainsRetour>> =
+fun DepotModules.trainsRetour(): StateFlow<EtatModule<DonneesTrainsRetour>> =
     suivre(MODULE_TRAINS_RETOUR, DonneesTrainsRetour.serializer())
 
 /**

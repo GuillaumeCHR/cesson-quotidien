@@ -1,5 +1,6 @@
 package com.yogistudio.cesson
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.preferences.PreferencesLocales
@@ -46,4 +47,6 @@ class ServicesCesson(
     val envoiSignalement: EnvoiSignalement,
     val rappels: Rappels,
     val infos: InfosApp,
+    /** Réglage du widget d'écran d'accueil, null sans widget (iOS pour l'instant, desktop). */
+    val reglageWidget: (@Composable () -> Unit)? = null,
 )

@@ -1,21 +1,20 @@
 package com.yogistudio.cesson.actus
 
 import com.yogistudio.cesson.core.temps.*
+import kotlinx.datetime.LocalDate
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.SportsHandball
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
@@ -24,7 +23,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.ui.LocalPleinEcran
@@ -42,9 +43,9 @@ private const val SUIVANTS_PLEIN = 12
 private val JOUR_MATCH = FormatFr("EEE d MMM")
 
 /**
- * Matchs à domicile du Cesson Rennes Métropole Handball, à la Glaz Arena (équipe pro : championnat et coupes). Le
- * prochain en avant avec le bouton de billetterie quand les places sont en vente, puis les suivants, et le dernier
- * résultat à domicile. Étoile : match rappelé la veille à 18h (voir RappelsSpectacles).
+ * Matchs à domicile du Cesson Rennes Métropole Handball, à la Glaz Arena (équipe pro : championnat et coupes), présentés
+ * comme les films du cinéma, puis le dernier résultat à domicile. Étoile : match rappelé la veille à 18h (voir
+ * RappelsSpectacles).
  */
 @Composable
 fun CarteHandball(
@@ -62,66 +63,66 @@ fun CarteHandball(
     CarteDonnee("Handball à la Glaz Arena", Icons.Rounded.SportsHandball, modifier,
         (etat as? EtatModule.Disponible)?.fraicheur, maintenant) {
         val compact = LocalCompact.current
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val plein = LocalPleinEcran.current
+        Column(verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)) {
             if (!compact) Text("Les matchs à domicile du Cesson Rennes Métropole Handball.",
                 style = MaterialTheme.typography.bodyMedium)
-            val prochain = matchs.firstOrNull()
-            if (prochain == null) TexteBientot("Pas de match à domicile annoncé pour l'instant.")
-            prochain?.let { m ->
-                val jour = m.debut.atZone(FuseauCesson).toLocalDate()
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("${libelleJour(jour, aujourdhui)} · ${heureMatch(m)}",
-                            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                        Text("Cesson – ${m.adversaire}", style = MaterialTheme.typography.titleMedium)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Pastille(m.tour, Ton.INFO)
-                            m.competition?.takeIf { it.startsWith("Coupe") }?.let { Pastille(it, Ton.NEUTRE) }
-                        }
-                    }
-                    Etoile(m, favoris, basculerFavori)
-                }
-                if (m.billetterie != null) {
-                    Button(onClick = { ouvrir(m.billetterie) }) {
-                        Text("Réserver des places")
-                        Spacer(Modifier.width(6.dp))
-                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                    }
-                } else if (!compact) {
-                    Text("Places pas encore en vente.", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            val suivants = matchs.drop(1).take(when { compact -> SUIVANTS_COMPACT; LocalPleinEcran.current -> SUIVANTS_PLEIN; else -> SUIVANTS_DETAILLE })
-            if (suivants.isNotEmpty()) {
-                HorizontalDivider()
-                suivants.forEach { m ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(JOUR_MATCH.format(m.debut.atZone(FuseauCesson)).replaceFirstChar { it.uppercase() },
-                            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.width(84.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Cesson – ${m.adversaire}", style = MaterialTheme.typography.titleSmall)
-                            if (!compact) Text(listOf(heureMatch(m), m.tour).joinToString(" · "),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Etoile(m, favoris, basculerFavori)
-                    }
-                }
-            }
-            if (!compact) d?.dernier?.let { resultat(it) }?.let {
+            if (matchs.isEmpty()) TexteBientot("Pas de match à domicile annoncé pour l'instant.")
+            // Comme les films du cinéma : chaque match, son titre puis ses pastilles (date, coupe, Réserver).
+            matchs.take(1 + when { compact -> SUIVANTS_COMPACT; plein -> SUIVANTS_PLEIN; else -> SUIVANTS_DETAILLE })
+                .forEachIndexed { i, m -> LigneMatch(m, i == 0, aujourdhui, compact, m.cleFavori() in favoris, basculerFavori, ::ouvrir) }
+            if (compact) return@Column
+            d?.dernier?.let { resultat(it) }?.let {
                 Text("Dernier match à domicile : ${it.replaceFirstChar { c -> c.lowercase() }}.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp))
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (!compact) TextButton(onClick = { ouvrir(URL_CLUB_HANDBALL) }) { Text("Toute la saison du club") }
+            TextButton(onClick = { ouvrir(URL_CLUB_HANDBALL) }) { Text("Toute la saison du club") }
         }
     }
 }
 
+/**
+ * Un match : « Cesson – Paris », la journée en détaillé, puis les pastilles (date, coupe, « Réserver » vers la
+ * billetterie du club quand les places sont en vente) ; l'étoile au bout de la ligne.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Etoile(m: Match, favoris: Set<String>, basculer: (String) -> Unit) {
-    val favori = m.cleFavori() in favoris
+private fun LigneMatch(
+    m: Match,
+    premier: Boolean,
+    aujourdhui: LocalDate,
+    compact: Boolean,
+    favori: Boolean,
+    basculer: (String) -> Unit,
+    ouvrir: (String) -> Unit,
+) {
+    val jour = m.debut.atZone(FuseauCesson).toLocalDate()
+    val date = when (jour) {
+        aujourdhui -> "Aujourd'hui"
+        aujourdhui.plusDays(1) -> "Demain"
+        else -> JOUR_MATCH.format(jour).replaceFirstChar { it.uppercase() }
+    } + " · " + heureMatch(m)
+    val coupe = m.competition?.takeIf { it.startsWith("Coupe") }
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text("Cesson – ${m.adversaire}", style = MaterialTheme.typography.titleSmall)
+            if (!compact) Text(m.tour, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Pastille(date, Ton.INFO)
+                coupe?.let { Pastille(it, Ton.NEUTRE) }
+                m.billetterie?.let { lien ->
+                    Pastille("Réserver", Ton.OUVERT, Modifier.clip(RoundedCornerShape(50))
+                        .clickable(role = Role.Button, onClickLabel = "Réserver des places pour Cesson – ${m.adversaire}") { ouvrir(lien) })
+                }
+                if (premier && m.billetterie == null && !compact) Pastille("Places pas encore en vente", Ton.NEUTRE)
+            }
+        }
+        Etoile(m, favori, basculer)
+    }
+}
+
+@Composable
+private fun Etoile(m: Match, favori: Boolean, basculer: (String) -> Unit) {
     IconToggleButton(checked = favori, onCheckedChange = { basculer(m.cleFavori()) }) {
         Icon(if (favori) Icons.Rounded.Star else Icons.Rounded.StarOutline,
             contentDescription = if (favori) "Retirer des favoris" else "Mettre en favori : rappel la veille et 1 h avant",

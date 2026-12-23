@@ -3,6 +3,7 @@ package com.yogistudio.cesson.transport
 import kotlin.time.Duration
 import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Horodatage
@@ -10,7 +11,6 @@ import com.yogistudio.cesson.core.modele.JourCalendaire
 import com.yogistudio.cesson.core.modele.Lieu
 import com.yogistudio.cesson.core.ui.FuseauCesson
 import com.yogistudio.cesson.core.ui.formaterHeure
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -86,7 +86,7 @@ enum class StatutTrain {
 
 const val MODULE_TRAINS = "trains"
 
-fun DepotModules.trains(): Flow<EtatModule<DonneesTrains>> = suivre(MODULE_TRAINS, DonneesTrains.serializer())
+fun DepotModules.trains(): StateFlow<EtatModule<DonneesTrains>> = suivre(MODULE_TRAINS, DonneesTrains.serializer())
 
 /** Les cartes montrent les trains des 24 heures à venir : le soir, ceux du lendemain matin. */
 val HORIZON_TRAINS: Duration = Duration.ofHours(24)

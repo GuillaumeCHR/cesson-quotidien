@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.yogistudio.cesson.InfosApp
 import com.yogistudio.cesson.core.modele.Coord
+import com.yogistudio.cesson.pratique.Balade
 import com.yogistudio.cesson.pratique.Piste
 
 /** Desktop : pas de fond de carte ; filtres, fiches et bouton restent essayables par-dessus. */
@@ -16,6 +17,7 @@ import com.yogistudio.cesson.pratique.Piste
 actual fun VueCarte(
     epingles: List<Epingle>,
     pistes: List<Piste>,
+    balade: Balade?,
     position: Coord?,
     centrage: DemandeCentrage?,
     infos: InfosApp,

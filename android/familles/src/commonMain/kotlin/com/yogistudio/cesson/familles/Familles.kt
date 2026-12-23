@@ -3,10 +3,10 @@ package com.yogistudio.cesson.familles
 import com.yogistudio.cesson.core.temps.*
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.JourCalendaire
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 
 /** Miroir de DonneesFamilles (backend/cesson/collecteurs/familles.py). */
@@ -49,7 +49,7 @@ data class MenuDuJour(
 
 const val MODULE_FAMILLES = "familles"
 
-fun DepotModules.familles(): Flow<EtatModule<DonneesFamilles>> = suivre(MODULE_FAMILLES, DonneesFamilles.serializer())
+fun DepotModules.familles(): StateFlow<EtatModule<DonneesFamilles>> = suivre(MODULE_FAMILLES, DonneesFamilles.serializer())
 
 /** Après le déjeuner, on montre le menu du prochain jour d'école. */
 val FIN_DU_DEJEUNER: LocalTime = LocalTime.of(14, 0)

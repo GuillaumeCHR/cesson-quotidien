@@ -5,11 +5,11 @@ import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Alerte
 import com.yogistudio.cesson.core.modele.Horodatage
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -62,7 +62,7 @@ const val URL_VIGILANCE_METEO = "https://vigilance.meteofrance.fr/fr/ille-et-vil
 /** Les crues ont leur source (Vigicrues) et leur bandeau : la vigilance « crues » ne déclenche rien ici. */
 private const val PHENOMENE_CRUES = "4"
 
-fun DepotModules.vigilanceMeteo(): Flow<EtatModule<DonneesVigilanceMeteo>> =
+fun DepotModules.vigilanceMeteo(): StateFlow<EtatModule<DonneesVigilanceMeteo>> =
     suivre(MODULE_VIGILANCE_METEO, DonneesVigilanceMeteo.serializer())
 
 private val Paris: TimeZone = FuseauParis

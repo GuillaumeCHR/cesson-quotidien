@@ -850,23 +850,20 @@ async function carteHandball() {
   const d = f.donnees;
   const matchs = d.a_venir.filter((m) => new Date(m.debut) > Date.now() - 2 * 3600000).slice(0, 6);
   const quand = (m) => m.horaire_a_confirmer ? "horaire à confirmer" : heure(m.debut);
-  const jour = (m) => majuscule(FMT_JOUR.format(new Date(m.debut)));
-  const [prochain, ...suivants] = matchs;
+  const [prochain] = matchs;
+  const enVente = (m) => m.billetterie && /^https:\/\/billetterie\.cesson-handball\.com\//.test(m.billetterie);
   const der = d.dernier;
   const issue = der && (der.score_cesson > der.score_adversaire ? "victoire" : der.score_cesson < der.score_adversaire ? "défaite" : "match nul");
   return carte("Handball à la Glaz Arena", el("div", {},
     el("p", {}, "Les matchs à domicile du Cesson Rennes Métropole Handball."),
     !prochain && el("p", { classe: "vide" }, "Pas de match à domicile annoncé pour l'instant."),
-    prochain && el("div", {},
-      el("div", { classe: "doux" }, `${jour(prochain)} · ${quand(prochain)}`),
-      el("strong", {}, `Cesson – ${prochain.adversaire}`), " ", pastille(prochain.tour, "info"),
-      prochain.competition?.startsWith("Coupe") && pastille(prochain.competition, "neutre"),
-      el("p", {}, prochain.billetterie && /^https:\/\/billetterie\.cesson-handball\.com\//.test(prochain.billetterie)
-        ? lien(prochain.billetterie, "Réserver des places", "bouton plein")
-        : el("span", { classe: "doux petit" }, "Places pas encore en vente."))),
-    suivants.length > 0 && el("ul", { classe: "liste" }, suivants.map((m) => el("li", { classe: "ligne" },
-      el("span", { classe: "etire" }, el("strong", {}, `Cesson – ${m.adversaire}`), el("br"),
-        el("span", { classe: "doux petit" }, [majuscule(FMT_JOUR_COURT.format(new Date(m.debut))), quand(m), m.tour].join(" · ")))))),
+    // Comme les séances du cinéma : une ligne par match, « Réserver » au bout quand les places sont en vente.
+    matchs.length > 0 && el("ul", { classe: "liste" }, matchs.map((m, i) => el("li", { classe: "ligne film" },
+      el("div", { classe: "etire" }, el("strong", {}, `Cesson – ${m.adversaire}`),
+        el("div", { classe: "doux petit" }, [majuscule(FMT_JOUR_COURT.format(new Date(m.debut))), quand(m), m.tour].join(" · ")),
+        m.competition?.startsWith("Coupe") && el("div", { classe: "pastilles" }, pastille(m.competition, "neutre")),
+        i === 0 && !enVente(m) && el("div", { classe: "doux petit" }, "Places pas encore en vente.")),
+      enVente(m) && lien(m.billetterie, "Réserver", "bouton")))),
     issue && el("p", { classe: "doux petit" }, `Dernier match à domicile : ${issue} ${der.score_cesson}-${der.score_adversaire} contre ${der.adversaire}.`),
     lien("https://www.cesson-handball.com/pro/saison", "Toute la saison du club", "bouton")), f);
 }
@@ -906,7 +903,10 @@ async function carteCinema() {
     d.grille && lien(d.grille, "Programme du mois", "bouton")), f);
 }
 
-async function carteEquipements(garder = (e) => !["equipement:decheterie", "equipement:service_urbanisme", "equipement:police_municipale"].includes(e.lieu.id), titre = "Équipements") {
+// Cesson d'abord, puis les deux plus proches : la carte Déchetteries (comme DECHETERIES, android/equipements/…/Equipements.kt).
+const DECHETTERIES = ["equipement:decheterie", "equipement:decheterie_thorigne", "equipement:decheterie_baud"];
+
+async function carteEquipements(garder = (e) => ![...DECHETTERIES, "equipement:service_urbanisme", "equipement:police_municipale"].includes(e.lieu.id), titre = "Équipements") {
   const f = await module("equipements");
   if (!f) return absent(titre);
   const eq = f.donnees.equipements.filter(garder);
@@ -1457,20 +1457,49 @@ async function carteCollecte() {
     d.url && lien(d.url, "Page de la ville", "bouton")), f);
 }
 
+/** « Seulement à Cesson », « À Thorigné-Fouillard et à la Plaine de Baud » (comme libelleSites, android/pratique/…/Decheterie.kt). */
+function libelleSites(ids, sites) {
+  const noms = ids.map((id) => sites.find((s) => s.id === id)?.nom).filter(Boolean);
+  return noms.length === 1 ? `Seulement à ${noms[0]}` : "À " + noms.join(" et à ");
+}
+
+// Les trois déchetteries se complètent : ce que toutes acceptent, puis ce que seules certaines acceptent.
+function complementarite(d) {
+  const groupe = (titre, dechets, ton) => dechets.length > 0 && [el("h3", {}, titre),
+    el("div", { classe: "pastilles" }, dechets.map((x) => pastille(x, ton)))];
+  const reemploi = d.sites.filter((s) => s.reemploi).map((s) => s.id);
+  return [
+    d.sites.filter((s) => s.fermeture_exceptionnelle)
+      .map((s) => el("p", {}, pastille(`Fermeture exceptionnelle à ${s.nom} : ${s.fermeture_exceptionnelle}`, "ferme"))),
+    el("p", {}, el("strong", {}, "Les trois se complètent :"), " certains déchets ne vont que dans l'une ou l'autre."),
+    d.repartition.map((r) => groupe(libelleSites(r.sites, d.sites), r.dechets, "info")),
+    groupe("Dans aucune des trois", d.nulle_part, "ferme"),
+    reemploi.length > 0 && el("p", {}, `Espace réemploi ${libelleSites(reemploi, d.sites).replace(/^./, (c) => c.toLowerCase())} : déposez-y les objets encore en bon état.`),
+    groupe("Acceptés partout", d.partout, "neutre"),
+  ];
+}
+
 async function carteDechetterie() {
   const [eq, dech] = await Promise.all([module("equipements"), module("decheterie")]);
-  const e = eq?.donnees?.equipements?.find((x) => x.lieu.id === "equipement:decheterie");
-  if (!e) return absent("Déchetterie");
+  const liste = DECHETTERIES.map((id) => eq?.donnees?.equipements?.find((x) => x.lieu.id === id)).filter(Boolean);
+  if (!liste.length) return absent("Déchetteries");
   const d = dech?.donnees;
-  return carte("Déchetterie", el("div", {},
-    el("p", {}, ...etiquetteOuverture(ouverture(e.espaces[0]?.jours))),
-    el("p", { classe: "doux petit" }, e.lieu.adresse),
-    e.remarque && el("p", { classe: "doux petit" }, e.remarque),
-    d && [el("h3", {}, "Déchets acceptés"), el("div", { classe: "pastilles" }, d.acceptes.map((x) => pastille(x, "neutre"))),
+  // Cesson et ses deux voisines, ouvertes ou fermées maintenant ; les déchets acceptés sont ceux de Cesson.
+  return carte("Déchetteries", el("div", {},
+    // Deux lignes, comme l'app : le nom et l'état, puis quand elle ouvre et l'adresse.
+    el("ul", { classe: "liste" }, liste.map((e) => { const [etat, quand] = etiquetteOuverture(ouverture(e.espaces[0]?.jours));
+      return el("li", {},
+        el("div", { classe: "ligne" }, el("strong", { classe: "etire" }, e.lieu.nom), etat),
+        el("div", { classe: "doux petit" }, [quand?.replace(/^ · /, "").trim(), e.lieu.adresse].filter(Boolean).join(" · "))); })),
+    d && (d.sites?.length > 1 ? complementarite(d) : [
+      d.fermeture_exceptionnelle && el("p", {}, pastille(`Fermeture exceptionnelle à Cesson : ${d.fermeture_exceptionnelle}`, "ferme")),
+      el("h3", {}, "Déchets acceptés à Cesson"), el("div", { classe: "pastilles" }, d.acceptes.map((x) => pastille(x, "neutre"))),
       d.refuses.length > 0 && el("p", {}, `Non acceptés : ${d.refuses.join(", ")}.`),
-      d.reemploi && el("p", {}, "Espace réemploi : déposez-y les objets encore en bon état."),
-      el("p", { classe: "doux petit" }, "Déchets acceptés : Rennes Métropole (ODbL).")],
-    el("div", { classe: "pastilles" }, e.telephone && tel(e.telephone))), eq);
+      d.reemploi && el("p", {}, "Espace réemploi : déposez-y les objets encore en bon état.")]),
+    liste[0].remarque && el("p", { classe: "doux petit" }, liste[0].remarque),
+    d && el("p", { classe: "doux petit" }, "Déchets acceptés : Rennes Métropole (ODbL)."),
+    el("div", { classe: "pastilles" }, liste[0].telephone && tel(liste[0].telephone),
+      lien("https://dechets.metropole.rennes.fr/carte-et-horaires-des-decheteries/", "Horaires de toutes les déchetteries", "bouton"))), eq);
 }
 
 /** Comme CarteEauPotable (android/eau/…/CarteEauPotable.kt) : contrôle sanitaire des réseaux nord et sud de Cesson. */
@@ -1682,16 +1711,23 @@ const formaterDistance = (m) => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(
 
 /** « 11:30 » → « 11h30 », « 14:00 » → « 14h ». */
 const heureCourte = (h) => `${+h.slice(0, 2)}h${h.slice(3) === "00" ? "" : h.slice(3)}`;
+/** Comme PassageCamion.aLieu (FoodTrucks.kt) : la prochaine date fait foi ; au-delà, le rythme habituel hors absences. */
+function passageALieu(p, jour) {
+  if (p.jour !== (joursemaine(jour) + 6) % 7 + 1) return false;
+  if (p.prochain && jour <= p.prochain) return jour === p.prochain;
+  if (p.prochain && p.periodicite) return false; // date suivante inconnue
+  return !(p.absences || []).some((a) => jour >= a.debut && (!a.fin || jour <= a.fin));
+}
 /**
- * Journées avec des food trucks, sur une semaine : le serveur donne une semaine type, sans dates. Aujourd'hui, sans les
+ * Journées avec des food trucks, sur une semaine, à partir de la semaine type du serveur. Aujourd'hui, sans les
  * services terminés ; absent s'ils le sont tous. Fin avant début : le service se termine après minuit.
  */
 function journeesFoodTrucks(d, auj, maintenant) {
   const camions = new Map(d.camions.map((c) => [c.id, c]));
   const feries = new Map((d.jours_feries || []).map((f) => [f.jour, f.nom]));
   return [0, 1, 2, 3, 4, 5, 6].map((n) => {
-    const jour = decaler(auj, n), numero = (joursemaine(jour) + 6) % 7 + 1;
-    const services = d.passages.filter((p) => p.jour === numero && camions.has(p.camion) && (n > 0 || p.fin <= p.debut || p.fin > maintenant))
+    const jour = decaler(auj, n);
+    const services = d.passages.filter((p) => passageALieu(p, jour) && camions.has(p.camion) && (n > 0 || p.fin <= p.debut || p.fin > maintenant))
       .map((p) => ({ ...p, camion: camions.get(p.camion), enService: n === 0 && p.debut <= maintenant }));
     return { jour, services, ferie: feries.get(jour) };
   }).filter((j) => j.services.length);
@@ -1710,7 +1746,7 @@ function lignesFoodTrucks(services, position) {
 /** Comme texteRienAujourdhui (FoodTrucks.kt) : la carte s'ouvre sur un autre jour, on le dit. */
 function texteRienAujourdhui(d, prochaine, auj) {
   if (prochaine.jour === auj) return null;
-  const passes = d.passages.some((p) => p.jour === (joursemaine(auj) + 6) % 7 + 1) && !(d.jours_feries || []).some((f) => f.jour === auj);
+  const passes = d.passages.some((p) => passageALieu(p, auj)) && !(d.jours_feries || []).some((f) => f.jour === auj);
   const debut = `${passes ? "Plus" : "Pas"} de food truck aujourd'hui.`;
   if (prochaine.ferie) return debut;
   return `${debut} Prochain passage : ${prochaine.jour === decaler(auj, 1) ? "demain, " : ""}${FMT_JOUR.format(jourCalendaire(prochaine.jour))}.`;
@@ -1739,10 +1775,11 @@ async function carteFoodTrucks() {
       l.m != null && el("span", { classe: "chiffre" }, formaterDistance(l.m)));
     if (l.marche) return el("li", {}, tete, horaires(l), " ", el("span", { classe: "doux petit" }, l.lieu.nom),
       tout && el("ul", { classe: "liste" }, l.services.map((s) => el("li", {}, ligneCamion(s.camion, s, [lien(s.camion.lien, s.camion.nom),
-        el("div", {}, horaires(s), " ", el("span", { classe: "doux petit" }, s.camion.cuisines.join(", ")))])))));
+        el("div", {}, horaires(s), " ", el("span", { classe: "doux petit" }, [s.periodicite, s.camion.cuisines.join(", ")].filter(Boolean).join(" · ")))])))));
     return el("li", {}, ligneCamion(c, l, [tete,
       el("div", { classe: tout ? null : "une-ligne" }, horaires(l), " ", el("span", { classe: "petit" }, c.cuisines.join(", "))),
       el("div", { classe: `doux petit${tout ? "" : " une-ligne"}` }, l.lieu.nom),
+      tout && l.services[0].periodicite && el("div", { classe: "doux petit" }, `Passage ${l.services[0].periodicite}`),
       tout && l.lieu.adresse && l.lieu.adresse !== l.lieu.nom && el("div", { classe: "doux petit" }, l.lieu.adresse),
       el("div", { classe: "petit liens" }, plan(l.lieu), lien(c.lien, "Fiche HelloTrucks"))]));
   };
@@ -1834,6 +1871,82 @@ async function carteVelo() {
   return carte(titre, contenu, f);
 }
 
+// --- Balades : comme Balades.kt et CarteBalades.kt (android/pratique) ---------------------------------------------
+
+const dureeBalade = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, "0")}` : ""}`;
+const kmBalade = (km) => `${km.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} km`;
+
+/** Le tracé d'une balade, sur la limite de Cesson et la Vilaine. */
+function planBalade(b) {
+  const { cos_lat0: k, x0, y0, etendue } = CARTE.projection, E = 1000;
+  const ligne = (pts) => pts.map(([x, y]) => `${(x * E).toFixed(1)},${(y * E).toFixed(1)}`).join(" ");
+  const traces = b.traces.map((t) => t.map(([lat, lon]) => [(lon * k - x0) / etendue, (y0 - lat) / etendue]));
+  const depart = [(b.depart.coord.lon * k - x0) / etendue, (y0 - b.depart.coord.lat) / etendue];
+  const tous = [...traces.flat(), depart], xs = tous.map((p) => p[0] * E), ys = tous.map((p) => p[1] * E);
+  const gauche = Math.min(...xs), haut = Math.min(...ys), l = Math.max(...xs) - gauche, h = Math.max(...ys) - haut, marge = 0.06 * Math.max(l, h);
+  return el("figure", { classe: "plan" }, svg("svg", { class: "plan-balade", role: "img", "aria-label": `Tracé de la balade ${b.nom}`,
+    viewBox: [gauche - marge, haut - marge, l + 2 * marge, h + 2 * marge].map((n) => n.toFixed(1)).join(" ") },
+    svg("polygon", { class: "plan-commune", points: ligne(CARTE.contour) }),
+    CARTE.vilaine.map((m) => svg("polyline", { class: "plan-vilaine", points: ligne(m) })),
+    traces.map((t) => svg("polyline", { class: "trace-balade", points: ligne(t) })),
+    svg("circle", { class: "depart-balade", cx: depart[0] * E, cy: depart[1] * E, r: Math.max(l, h) / 60 })));
+}
+
+/** Comme Balade.gpx (Balades.kt). */
+function gpxBalade(b) {
+  const xml = (t) => t.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+  const { lat, lon } = b.depart.coord;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Cesson'App" xmlns="http://www.topografix.com/GPX/1/1">\n` +
+    `<metadata><name>${xml(b.nom)}</name><copyright author="OpenStreetMap contributors"><license>https://opendatacommons.org/licenses/odbl/1-0/</license></copyright></metadata>\n` +
+    `<wpt lat="${lat}" lon="${lon}"><name>${xml(`Départ : ${b.depart.nom}`)}</name></wpt>\n<trk><name>${xml(b.nom)}</name>\n` +
+    b.traces.map((t) => `<trkseg>${t.map(([la, lo]) => `<trkpt lat="${la}" lon="${lo}"/>`).join("")}</trkseg>\n`).join("") + "</trk>\n</gpx>\n";
+}
+function telechargerGpx(b) {
+  const url = URL.createObjectURL(new Blob([gpxBalade(b)], { type: "application/gpx+xml" }));
+  el("a", { href: url, download: `${b.id}.gpx` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+async function carteBalades() {
+  const titre = "Balades";
+  const f = await module("balades");
+  if (!f?.donnees.balades.length) return absent(titre, "Balades pas encore reçues.");
+  let tout = false, mode = "pied";
+  const contenu = el("div");
+  const ligne = (b) => el("li", {},
+    el("div", { classe: "ligne" }, el("span", { classe: "etire" }, b.nom), el("span", { classe: "chiffre" }, kmBalade(b.longueur_km))),
+    el("div", { classe: "doux petit" }, `Environ ${dureeBalade(b.duree_min)} · ${b.depart.nom}`));
+  const fiche = (b) => el("li", {},
+    el("div", { classe: "ligne" }, el("strong", { classe: "etire" }, b.nom), b.commune && pastille(b.commune)),
+    el("div", { classe: "chiffre" }, `${kmBalade(b.longueur_km)} · environ ${dureeBalade(b.duree_min)}`),
+    b.description && el("div", {}, b.description),
+    el("div", { classe: "doux petit" }, `Départ : ${b.depart.nom}`),
+    b.balisage && el("div", { classe: "doux petit" }, `Balisage : ${b.balisage.toLowerCase()}`),
+    b.traces.length ? planBalade(b) : el("div", { classe: "doux petit" }, "Tracé non publié : suivez les panneaux depuis le départ."),
+    el("div", { classe: "pastilles" },
+      lien(`https://www.openstreetmap.org/?mlat=${b.depart.coord.lat}&mlon=${b.depart.coord.lon}#map=17/${b.depart.coord.lat}/${b.depart.coord.lon}`, "Voir le départ", "bouton"),
+      b.traces.length > 0 && el("button", { type: "button", classe: "bouton", onclick: () => telechargerGpx(b) }, "Exporter en GPX"),
+      b.lien && lien(b.lien, "Page officielle", "bouton")));
+  const ouvrir = (ev) => {
+    const corps = ev.currentTarget.closest(".corps");
+    tout = true; afficher();
+    pleinEcran(titre, corps, [...corps.parentElement.querySelectorAll(":scope > .fraicheur")]);
+    document.querySelector("dialog.plein-ecran").addEventListener("close", () => { tout = false; afficher(); });
+  };
+  function afficher() {
+    const choisies = f.donnees.balades.filter((b) => b.mode === mode);
+    contenu.replaceChildren(...[
+      el("div", { classe: "puces", role: "group" }, [["pied", "À pied"], ["velo", "À vélo"]].map(([m, nom]) =>
+        el("button", { type: "button", "aria-pressed": String(m === mode), onclick: () => { mode = m; afficher(); } }, nom))),
+      el("ul", { classe: "liste" }, tout ? choisies.map(fiche) : choisies.filter((b) => !b.commune).slice(0, 3).map(ligne)),
+      !tout && el("button", { type: "button", classe: "tout-voir", onclick: ouvrir }, `Toutes les balades (${f.donnees.balades.length}) →`),
+      tout && el("p", { classe: "doux petit" }, "Durées sans pause, à titre indicatif. Le tracé peut différer du terrain : suivez le balisage sur place, et évitez les bords de Vilaine en période de crue. Tracés : © les contributeurs d'OpenStreetMap."),
+    ].filter(Boolean));
+  }
+  afficher();
+  return carte(titre, contenu, f);
+}
+
 // --- À propos -------------------------------------------------------------------------------------
 
 // Maladies virales et délibérations : une ligne par jeu de données, avec son intitulé exact (comme l'app), à la place
@@ -1843,6 +1956,10 @@ const JEUX_DETAILLES = {
     ["Parkings vélos sur Rennes Métropole", "Rennes Métropole", "https://data.rennesmetropole.fr/explore/dataset/parkings_velos_sur_rennes_metropole/"],
     ["Stations de réparation et gonflage pour vélo sur Rennes Métropole", "Rennes Métropole", "https://data.rennesmetropole.fr/explore/dataset/stations-reparation-velo/"],
     ["Aménagements cyclables sur Rennes Métropole", "Rennes Métropole", "https://data.rennesmetropole.fr/explore/dataset/amenagement_cyclable/"],
+  ],
+  balades: [
+    ["Tracés des balades à pied et à vélo", "Contributeurs d'OpenStreetMap", "https://www.openstreetmap.org/copyright"],
+    ["Randonnée pédestre et course à pied : départs et distances", "Ville de Cesson-Sévigné", "https://www.ville-cesson-sevigne.fr/transitions/randonnee-pedestre-et-course-a-pieds/"],
   ],
   epidemies: [
     ["Grippe : Passages aux urgences et Actes SOS Médecins (Département)", "Santé publique France (Odissé, réseau OSCOUR®)",
@@ -1911,16 +2028,18 @@ const ONGLETS = {
     [carteTravaux, "Travaux et rues fermées"], [carteVelo, "À vélo"], [carteCarburants, "Prix des carburants"], [carteBornes, "Bornes de recharge"]] },
   sortir: { titre: "Sortir", cartes: [[carteSaison, "Saison culturelle"], [carteAgenda, "Agenda"],
     [carteMediatheque, "Animations de la médiathèque"], [carteHandball, "Handball à la Glaz Arena"], [carteCinema, "Cinéma Le Sévigné"],
-    [() => carteEquipements(), "Équipements"], [carteAssociations, "Associations"]] },
+    [carteBalades, "Balades"],
+    [() => carteEquipements(), "Équipements"]] },
   familles: { titre: "Écoles", cartes: [[carteMenus, "Menus de la cantine"], [carteVacances, "Vacances scolaires"],
     [carteInfosFamilles, "Infos familles"], [cartePortailFamilles, "Portail familles"], [carteMediations, "Sorties au Pont des Arts"]] },
   environnement: { titre: "Env. / Santé", cartes: [[carteAir, "Qualité de l'air"], [cartePollens, "Indice pollen"],
-    [carteEpisodes, "Épisodes de pollution"], [carteMaladiesVirales, "Maladies virales"], [carteVilaine, "La Vilaine et les crues"], [carteEau, "Usage de l'eau"],
-    [carteEauPotable, "Eau du robinet"], [carteCollecte, "Ma collecte de déchets"], [carteDechetterie, "Déchetterie"]] },
+    [carteEpisodes, "Épisodes de pollution"], [carteMaladiesVirales, "Maladies virales"], [cartePharmacies, "Pharmacies"],
+    [carteUrgences, "Urgences"], [carteDefibrillateurs, "Défibrillateurs"], [carteVilaine, "La Vilaine et les crues"],
+    [carteEau, "Usage de l'eau"], [carteEauPotable, "Eau du robinet"]] },
   pratique: { titre: "Pratique", cartes: [[carteDemarches, "Démarches"], [carteElections, "Élections"],
     [carteDeliberations, "Délibérations du conseil municipal"],
-    [carteSignalement, "Signaler un problème"], [cartePharmacies, "Pharmacies"], [carteUrgences, "Urgences"],
-    [carteDefibrillateurs, "Défibrillateurs"], [carteAccessibilite, "Accessibilité des lieux"]] },
+    [carteSignalement, "Signaler un problème"], [carteCollecte, "Ma collecte de déchets"], [carteDechetterie, "Déchetteries"],
+    [carteAccessibilite, "Accessibilité des lieux"], [carteAssociations, "Associations"]] },
   // Pages du menu ⋮, comme dans l'app (sans Réglages ni Guide de démarrage, propres à Android).
   idees: { titre: "Vos idées / signaler une erreur", page: true, cartes: [[carteVosIdees]] },
   sources: { titre: "Sources et licences", page: true, cartes: [[carteSources]] },

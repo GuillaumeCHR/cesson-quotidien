@@ -1,12 +1,12 @@
 package com.yogistudio.cesson.eau
 
 import com.yogistudio.cesson.core.texte.decimales
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Horodatage
 import com.yogistudio.cesson.core.modele.Lieu
 import com.yogistudio.cesson.core.modele.Mesure
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -23,7 +23,7 @@ data class PointSerie(val horodatage: Horodatage, val valeur: Double)
 
 const val MODULE_VILAINE = "vilaine"
 
-fun DepotModules.vilaine(): Flow<EtatModule<DonneesVilaine>> = suivre(MODULE_VILAINE, DonneesVilaine.serializer())
+fun DepotModules.vilaine(): StateFlow<EtatModule<DonneesVilaine>> = suivre(MODULE_VILAINE, DonneesVilaine.serializer())
 
 /** Repère historique affiché sur la carte : crue du 26 octobre 1966 à Pont Briand. */
 const val CRUE_1966_M = 3.73

@@ -16,7 +16,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Diversity3
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Search
@@ -69,12 +69,12 @@ fun CarteAssociations(etat: EtatModule<DonneesAssociations>, modifier: Modifier 
     val maintenant = rememberMaintenant()
     val uri = LocalUriHandler.current
     when (etat) {
-        EtatModule.Absent -> CarteDonnee(TITRE, Icons.Rounded.Groups, modifier, maintenant = maintenant) {
+        EtatModule.Absent -> CarteDonnee(TITRE, Icons.Rounded.Diversity3, modifier, maintenant = maintenant) {
             TexteBientot("Annuaire pas encore reçu. Tirez vers le bas pour actualiser.")
         }
         is EtatModule.Disponible -> {
             val d = etat.fichier.donnees
-            CarteDonnee(TITRE, Icons.Rounded.Groups, modifier, etat.fraicheur, maintenant) {
+            CarteDonnee(TITRE, Icons.Rounded.Diversity3, modifier, etat.fraicheur, maintenant) {
                 Annuaire(d, LocalCompact.current, logo)
                 if (LocalPleinEcran.current) {
                     Text("Pour joindre une association : son site, ou ses coordonnées dans l'annuaire de la Ville.",

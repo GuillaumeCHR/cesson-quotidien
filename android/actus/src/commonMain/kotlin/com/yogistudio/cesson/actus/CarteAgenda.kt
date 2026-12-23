@@ -151,10 +151,16 @@ private fun LigneEvenement(e: Evenement, details: Boolean = true) {
     }
 }
 
-/** « Auj. », « Demain », « Sam. 21 » : le jour en quelques lettres, pour la version compacte. */
-fun jourCourt(jour: LocalDate, aujourdhui: LocalDate): String = when (jour) {
-    aujourdhui -> "Auj."
-    aujourdhui.plusDays(1) -> "Demain"
-    else -> FormatFr("EEE d").format(jour)
-        .replaceFirstChar { it.uppercase() }
+/**
+ * « Auj. », « Demain », « Sam. 21 » dans la semaine, « 8 janv. » au-delà : le jour en quelques lettres, pour la version
+ * compacte. Sans le mois, « Ven. 8 » d'un mois suivant se lirait comme une date passée.
+ */
+fun jourCourt(jour: LocalDate, aujourdhui: LocalDate): String = when {
+    jour == aujourdhui -> "Auj."
+    jour == aujourdhui.plusDays(1) -> "Demain"
+    jour < aujourdhui.plusDays(7) -> JOUR_SEMAINE.format(jour).replaceFirstChar { it.uppercase() }
+    else -> JOUR_MOIS.format(jour)
 }
+
+private val JOUR_SEMAINE = FormatFr("EEE d")
+private val JOUR_MOIS = FormatFr("d MMM")

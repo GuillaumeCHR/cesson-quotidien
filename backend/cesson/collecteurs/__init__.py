@@ -6,6 +6,7 @@ from .actus import CollecteurActus
 from .agenda import CollecteurAgenda
 from .associations import CollecteurAssociations
 from .atmo import CollecteurEpisodes, CollecteurPollens, CollecteurQualiteAir
+from .balades import CollecteurBalades
 from .carburants import CollecteurCarburants
 from .cinema import CollecteurCinema
 from .circulation import CollecteurCirculation
@@ -36,5 +37,5 @@ from .vigilance_meteo import CollecteurVigilanceMeteo
 from .vilaine import CollecteurVilaine
 
 COLLECTEURS: dict[str, type[Collecteur]] = {
-    c.module: c for c in (CollecteurAccessibilite, CollecteurAssociations, CollecteurActus, CollecteurAgenda, CollecteurBornes, CollecteurCarburants, CollecteurCinema, CollecteurCirculation, CollecteurCollecte, CollecteurDecheterie, CollecteurDefibrillateurs, CollecteurDeliberations, CollecteurEauPotable, CollecteurElections, CollecteurEpidemies, CollecteurEpisodes, CollecteurEquipements, CollecteurFamilles, CollecteurFoodTrucks, CollecteurHandball, CollecteurLignesStar, CollecteurMediations, CollecteurMediatheque, CollecteurMeteo, CollecteurPharmacies, CollecteurPollens, CollecteurQualiteAir, CollecteurTrains, CollecteurTrainsRetour, CollecteurTravaux, CollecteurUsagesEau, CollecteurVacancesScolaires, CollecteurVelo, CollecteurVigicrues, CollecteurVigilanceMeteo, CollecteurVilaine)
+    c.module: c for c in (CollecteurAccessibilite, CollecteurAssociations, CollecteurActus, CollecteurAgenda, CollecteurBalades, CollecteurBornes, CollecteurCarburants, CollecteurCinema, CollecteurCirculation, CollecteurCollecte, CollecteurDecheterie, CollecteurDefibrillateurs, CollecteurDeliberations, CollecteurEauPotable, CollecteurElections, CollecteurEpidemies, CollecteurEpisodes, CollecteurEquipements, CollecteurFamilles, CollecteurFoodTrucks, CollecteurHandball, CollecteurLignesStar, CollecteurMediations, CollecteurMediatheque, CollecteurMeteo, CollecteurPharmacies, CollecteurPollens, CollecteurQualiteAir, CollecteurTrains, CollecteurTrainsRetour, CollecteurTravaux, CollecteurUsagesEau, CollecteurVacancesScolaires, CollecteurVelo, CollecteurVigicrues, CollecteurVigilanceMeteo, CollecteurVilaine)
 }

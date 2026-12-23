@@ -4,11 +4,11 @@ import com.yogistudio.cesson.core.texte.sansAccents
 import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Duration
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Horodatage
 import com.yogistudio.cesson.core.ui.FuseauCesson
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -33,7 +33,7 @@ data class SeanceAnimation(val debut: Horodatage, val fin: Horodatage? = null)
 const val MODULE_MEDIATHEQUE = "mediatheque"
 const val URL_ANIMATIONS_MEDIATHEQUE = "https://www.billetweb.fr/pro/nos-rdvs"
 
-fun DepotModules.mediatheque(): Flow<EtatModule<DonneesMediatheque>> = suivre(MODULE_MEDIATHEQUE, DonneesMediatheque.serializer())
+fun DepotModules.mediatheque(): StateFlow<EtatModule<DonneesMediatheque>> = suivre(MODULE_MEDIATHEQUE, DonneesMediatheque.serializer())
 
 /** Sans heure de fin, une séance reste affichée une heure après son début. */
 private val DUREE_PAR_DEFAUT = Duration.ofHours(1)

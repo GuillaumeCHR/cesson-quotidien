@@ -1,9 +1,9 @@
 package com.yogistudio.cesson.eau
 
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.JourCalendaire
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -45,7 +45,7 @@ data class MesureEau(
 
 const val MODULE_EAU_POTABLE = "eau_potable"
 
-fun DepotModules.eauPotable(): Flow<EtatModule<DonneesEauPotable>> = suivre(MODULE_EAU_POTABLE, DonneesEauPotable.serializer())
+fun DepotModules.eauPotable(): StateFlow<EtatModule<DonneesEauPotable>> = suivre(MODULE_EAU_POTABLE, DonneesEauPotable.serializer())
 
 /** Dureté en degrés français : « eau douce » à « eau très dure » (échelle usuelle). */
 fun qualifierDurete(degres: Double): String = when {

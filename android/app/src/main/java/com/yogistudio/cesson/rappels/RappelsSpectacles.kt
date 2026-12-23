@@ -142,6 +142,22 @@ object RappelsSpectacles {
         p.enregistrerRappelsSpectaclesEnvoyes((deja + envoyes + muets.map { it.cle }).filter { it.substringBefore("|") in ids }.toSet())
     }
 
+    /** Rappels de favoris qui valent en ce moment, déjà notifiés ou non (widget). */
+    suspend fun enCours(context: Context, maintenant: Instant): List<RappelSpectacle> {
+        val app = app(context)
+        val favoris = app.preferences.spectaclesFavoris.first()
+        if (favoris.isEmpty() || !app.preferences.rappelsFavorisActifs.first()) return emptyList()
+        val ici = maintenant.atZone(FuseauCesson)
+        val matchs = favoris.filter { it.startsWith(PREFIXE_FAVORI_MATCH) }.toSet()
+        return buildList {
+            (app.depot.agenda().first() as? EtatModule.Disponible)?.let {
+                addAll(rappelsSpectacles(it.fichier.donnees, favoris - matchs - favoris.filter(::estFavoriDate).toSet(), ici, emptySet()))
+            }
+            (app.depot.handball().first() as? EtatModule.Disponible)?.let { addAll(rappelsMatchs(it.fichier.donnees, matchs, ici, emptySet())) }
+            addAll(rappelsUneHeureAvant(echeances(app, favoris), maintenant, emptySet()))
+        }
+    }
+
     private fun envoyer(context: Context, r: RappelSpectacle): Boolean {
         val ouvrir = PendingIntent.getActivity(
             context, 4, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -173,6 +189,8 @@ class TravailRappelsSpectacles(context: Context, params: WorkerParameters) : Cor
         app.depot.chargerCache()
         runCatching { app.depot.rafraichir() }
         RappelsSpectacles.verifier(applicationContext)
+        // Le widget montre l'alerte en même temps. Avant planifier(), qui remplace (donc annule) le travail en cours.
+        com.yogistudio.cesson.widget.actualiserWidgets(applicationContext)
         RappelsSpectacles.planifier(applicationContext)
         return Result.success()
     }

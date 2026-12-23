@@ -3,7 +3,8 @@
 Cesson'App (« Cesson au quotidien ») : app Android libre et non officielle (Yogi Studio) qui regroupe l'information
 pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucune publicité, aucune donnée collectée.
 
-- **Android** : APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (1.0.8, 15 décembre 2026).
+- **Android** (8.0 et plus) : sur [Google Play](https://play.google.com/store/apps/details?id=com.yogistudio.cesson), ou
+  l'APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (1.2.0, 21 décembre 2026).
 - **iPhone et ordinateur** : [version web](https://guillaumechr.github.io/cesson-quotidien/), installable, avec les
   mêmes onglets, sans les notifications ni le widget.
 - Architecture : voir « Cesson au quotidien — Document d'architecture.md ».
@@ -21,11 +22,13 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
 
 Chaque onglet est une pile de cartes, dans l'ordre par défaut ci-dessous. En haut de chaque onglet : passer les cartes
 en compact ou en détaillé, ouvrir la **carte de Cesson** (équipements, défibrillateurs, carburants, bornes de
-recharge, parkings vélos, gonflage, pistes cyclables…) et **personnaliser** l'onglet (ordonner, masquer ; un appui long sur une carte la masque aussi).
+recharge, parkings vélos, gonflage, pistes cyclables…) et **personnaliser** l'onglet (ordonner, masquer ; un appui
+long sur une carte la masque aussi).
 
 - **Aujourd'hui** : météo à Cesson avec la vigilance Météo-France, éphéméride (fête du jour, soleil, lune), mon trajet
-  réseau Star, mon trajet en train, circulation, qualité de l'air, food trucks (du plus proche au plus loin, avec
-  HelloTrucks), actualités de la ville. Des bandeaux s'ajoutent en tête en cas de vigilance météo, de vigilance crues sur la Vilaine ou d'épisode de pollution.
+  réseau Star, mon trajet en train, circulation, qualité de l'air, food trucks (du plus proche au plus loin, prochain
+  passage, avec l'accord de HelloTrucks), actualités de la ville. Des bandeaux s'ajoutent en tête en cas de vigilance
+  météo, de vigilance crues sur la Vilaine ou d'épisode de pollution.
 - **Se déplacer** : métro et bus au pôle ViaSilva, places libres au parc relais ViaSilva, mon trajet en train (halte
   de Cesson, aller et retour), mon trajet réseau Star (aller et retour, cloche pour être prévenu avant le passage),
   circulation (plan de Rennes et de sa couronne, rocade est, axes de Cesson), travaux et rues fermées, à vélo
@@ -33,16 +36,18 @@ recharge, parkings vélos, gonflage, pistes cyclables…) et **personnaliser** l
 - **Sortir** : saison culturelle du Carré Sévigné et du Pont des Arts (vignettes, « Complet », billetterie, étoile),
   agenda de la ville, animations de la médiathèque (réservation sur Billetweb), handball à la Glaz Arena (matchs à
   domicile, billetterie), cinéma Le Sévigné (séances par jour, VO ou VF, réservation, fiche de chaque film : affiche,
-  réalisation, durée, résumé), mes équipements (ouverts ou fermés aujourd'hui), annuaire des associations.
+  réalisation, durée, résumé), balades à pied et à vélo (onze circuits : distance, durée, tracé sur la carte, export
+  GPX), mes équipements (ouverts ou fermés aujourd'hui).
 - **Écoles** : menus de la cantine (et du centre de loisirs pendant les vacances), vacances scolaires, infos familles,
   portail familles, sorties au Pont des Arts (spectacles, expositions et ateliers proposés aux classes, de la
   maternelle au lycée).
-- **Environnement** : qualité de l'air, indice pollen, épisodes de pollution, la Vilaine et les crues (Vigicrues),
-  usage de l'eau (restrictions sécheresse), eau du robinet (contrôle sanitaire de l'ARS, réseaux nord et sud), ma
-  collecte de déchets, déchetterie.
+- **Environnement et santé** : qualité de l'air, indice pollen, épisodes de pollution, maladies virales (grippe et
+  Covid-19, Santé publique France), pharmacies (ouvertes et de garde), urgences, défibrillateurs, la Vilaine et les crues
+  (Vigicrues), usage de l'eau (restrictions sécheresse), eau du robinet (contrôle sanitaire de l'ARS, réseaux nord et sud).
 - **Pratique** : démarches (carte d'identité et passeport, urbanisme, police municipale), élections (dates, inscription
-  sur les listes, procuration), signaler un problème à la ville (photo et position, envoi direct au formulaire de la
-  ville), pharmacies (ouvertes et de garde), urgences, défibrillateurs, accessibilité des lieux (Acceslibre).
+  sur les listes, procuration), délibérations du conseil municipal, signaler un problème à la ville (photo et position, envoi direct au formulaire de la
+  ville), ma collecte de déchets, déchetteries (Cesson, Thorigné-Fouillard et la Plaine de Baud, et ce que chacune
+  accepte), accessibilité des lieux (Acceslibre), annuaire des associations.
 
 ## Le menu ⋮
 
@@ -54,15 +59,19 @@ recharge, parkings vélos, gonflage, pistes cyclables…) et **personnaliser** l
 
 Toutes calculées sur le téléphone, sans compte ni serveur de notification, et chacune facultative :
 
+- **Météo du matin** : températures, pluie, vent et ce qu'il faut prévoir, à l'heure choisie.
 - **Sortir la poubelle** : la veille de la collecte.
 - **Vigilance météo** : en Ille-et-Vilaine, aujourd'hui ou demain, dès la couleur choisie (jaune par défaut).
 - **Mes trains** : retard de 5 min ou plus, suppression, et changement d'horaire de la grille SNCF (le favori suit le
   train déplacé).
 - **Mes favoris** : spectacles, matchs de handball et séances de cinéma mis en favori, rappelés à l'avance.
-- **Qualité de l'air**, **pollens** et **épisodes de pollution**, avec un seuil réglable.
+- **Qualité de l'air**, **pollens** et **épisodes de pollution**, avec un seuil réglable ; **maladies virales**.
 - **Passage du bus** : la cloche d'un départ de « Mon trajet réseau Star » prévient quelques minutes avant.
 
-Le **widget** « Aujourd'hui à Cesson » montre la météo, la vigilance crues, la collecte, les prochains bus et trains.
+Le **widget** tient sur une ligne : météo du jour et vent, vigilances (un pictogramme par phénomène, à sa couleur) et autres
+alertes dont la notification est activée, lever et coucher du soleil. Deux alertes au plus, les plus importantes d'abord ;
+au-delà, il invite à ouvrir l'app. Transparence et couleur du texte se choisissent dans Réglages → Widget. En grand
+format (4 × 2), il garde cette ligne en tête et ajoute des tuiles : chaque alerte avec son niveau, puis bus, train et collecte.
 
 Sur une tablette, un pliable ouvert ou un téléphone couché, les cartes passent sur deux ou trois colonnes ; sur un
 grand écran ou un écran bas, les onglets se placent sur le côté (`MiseEnPage.kt`). Le site passe à deux colonnes dès 720 px.
@@ -70,9 +79,37 @@ grand écran ou un écran bas, les onglets se placent sur le côté (`MiseEnPage
 ## Guide de démarrage
 
 Au premier lancement (et depuis le menu) : vos déplacements (voiture, bus et métro, vélo, train) règlent l'accueil et
-l'onglet Se déplacer ; cartes compactes ou détaillées ; cartes de l'accueil ; vos sorties (cartes de Sortir, vos
-équipements, vos spectacles réservés) ; votre environnement (cartes, rappel de collecte et alertes). Tout se change
+l'onglet Se déplacer ; cartes compactes ou détaillées ; cartes de l'accueil, météo du matin et rappel de collecte ; vos
+sorties (cartes de Sortir, vos équipements, vos spectacles réservés) ; votre environnement et votre santé (cartes et
+alertes). Tout se change
 ensuite dans Réglages ou avec le bouton de réglage de chaque onglet.
+
+## Nouveautés de la 1.2.0
+
+- **Widget** : sur une ligne (4 × 1), avec la météo du jour, les vigilances et vos alertes, le lever et le coucher du
+  soleil ; en grand format, des tuiles pour chaque alerte, le bus, le train et la collecte. Transparence réglable.
+- **Déchetteries** : Thorigné-Fouillard et la Plaine de Baud rejoignent Cesson, avec leurs horaires et ce que chacune
+  accepte ; elles se complètent (le verre à Thorigné et à la Plaine de Baud, les pneus et l'amiante seulement à Cesson).
+- **Onglets réorganisés** : collecte des déchets, déchetteries et associations dans Pratique ; pharmacies, urgences et
+  défibrillateurs dans Env. / Santé.
+- **Rappel de collecte** mis en avant dans le guide de démarrage, avec la météo du matin.
+- **Défilement** plus fluide : les cartes ne font plus sauter la liste en remontant.
+- **Handball** : carte plus compacte, comme celle du cinéma ; **Agenda** : le mois s'affiche au-delà de la semaine ;
+  **Équipements** : en compact, le nom en entier.
+- **Pistes cyclables** sur toute la carte, au-delà de Cesson.
+
+<details>
+<summary>Versions 1.0 à 1.1.0</summary>
+
+## Nouveautés de la 1.1.0
+
+- **Balades** : onze circuits à pied et à vélo dans Sortir, avec la distance, la durée, le départ, le tracé sur la carte
+  de Cesson et l'export GPX.
+- **À vélo** : parkings, stations de gonflage et pistes cyclables dans Se déplacer ; le guide de démarrage propose aussi
+  le vélo parmi vos déplacements.
+- **Food trucks** : les camions absents ne s'affichent plus, la date du prochain passage est indiquée.
+- **Travaux** : carte plus courte, qui commence par les secteurs à éviter.
+- **Grands écrans** : cartes en colonnes sur tablette, téléphone pliable et écran couché.
 
 ## Nouveautés de la 1.0.8
 
@@ -131,6 +168,8 @@ ensuite dans Réglages ou avec le bouton de réglage de chaque onglet.
 Première version publique, proposée sur Google Play après le test fermé. Elle reprend tout le contenu de la 0.8.16
 (infos du portail familles, carte de Cesson étendue au nord) : accueil personnalisable, Se déplacer (bus STAR,
 trains, circulation, travaux), Sortir (cinéma, agenda, médiathèque, handball), Écoles, Environnement et Pratique.
+
+</details>
 
 Toutes les versions : [notes de version](https://github.com/GuillaumeCHR/cesson-quotidien/releases).
 

@@ -168,6 +168,8 @@ class TravailAlertesAir(context: Context, params: WorkerParameters) : CoroutineW
         app.depot.chargerCache()
         runCatching { app.depot.rafraichir() } // hors connexion : rien de neuf, rien d'envoyé (données périmées ignorées)
         AlertesAir.verifier(applicationContext)
+        // Le widget montre l'alerte en même temps. Avant planifier(), qui remplace (donc annule) le travail en cours.
+        com.yogistudio.cesson.widget.actualiserWidgets(applicationContext)
         AlertesAir.planifier(applicationContext)
         return Result.success()
     }

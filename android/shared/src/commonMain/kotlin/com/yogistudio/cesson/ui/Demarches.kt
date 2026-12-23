@@ -51,7 +51,7 @@ private class Rubrique(val id: String, val titre: String, val icone: ImageVector
  */
 @Composable
 fun CarteDemarches(app: ServicesCesson) {
-    val etat by remember(app) { app.depot.equipements() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.equipements() }.collectAsStateWithLifecycle()
     var ouverte by rememberSaveable { mutableStateOf<String?>(null) }
     val rubriques = listOf(
         Rubrique("identite", "Carte d'identité et passeport", Icons.Rounded.Badge) { ContenuIdentite() },

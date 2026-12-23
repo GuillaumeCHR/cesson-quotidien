@@ -92,6 +92,10 @@ private val JEUX_DETAILLES = listOf(
         "https://data.rennesmetropole.fr/explore/dataset/stations-reparation-velo/", "ODbL"),
     JeuDetaille("velo", "Rennes Métropole", "Aménagements cyclables sur Rennes Métropole",
         "https://data.rennesmetropole.fr/explore/dataset/amenagement_cyclable/", "ODbL"),
+    JeuDetaille("balades", "Contributeurs d'OpenStreetMap", "Tracés des balades à pied et à vélo",
+        "https://www.openstreetmap.org/copyright", "ODbL"),
+    JeuDetaille("balades", "Ville de Cesson-Sévigné", "Randonnée pédestre et course à pied : départs et distances",
+        "https://www.ville-cesson-sevigne.fr/transitions/randonnee-pedestre-et-course-a-pieds/", "Informations publiques de la Ville"),
 )
 
 private class LigneSource(

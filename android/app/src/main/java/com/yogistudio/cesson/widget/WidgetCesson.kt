@@ -5,21 +5,31 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
+import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
+import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
@@ -27,85 +37,307 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.material3.ColorProviders
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
 import com.yogistudio.cesson.CessonApp
 import com.yogistudio.cesson.MainActivity
-import com.yogistudio.cesson.core.donnees.EtatModule
+import com.yogistudio.cesson.R
+import com.yogistudio.cesson.core.preferences.AFFICHAGE_CLAIR
+import com.yogistudio.cesson.core.preferences.AFFICHAGE_SOMBRE
 import com.yogistudio.cesson.core.ui.CouleursClaires
 import com.yogistudio.cesson.core.ui.CouleursSombres
-import com.yogistudio.cesson.eau.vigicrues
-import com.yogistudio.cesson.eau.vilaine
-import com.yogistudio.cesson.environnement.meteo
-import com.yogistudio.cesson.pratique.collecte
-import com.yogistudio.cesson.transport.POLE_VIASILVA
-import com.yogistudio.cesson.transport.trains
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
-private val Couleurs = ColorProviders(light = CouleursClaires, dark = CouleursSombres)
+/** En dessous, une seule ligne ; au-dessus (deux cases de haut), la ligne et des tuiles. */
+private val HAUTEUR_GRAND = 150.dp
+
+/** À partir de cette largeur, il y a la place d'écrire les alertes et de mettre deux colonnes. */
+private val LARGEUR_CONFORT = 290.dp
+
+/** Une case de haut fait jusqu'à 140 dp sur un écran allongé : la ligne garde une hauteur soignée, centrée. */
+private val HAUTEUR_LIGNE_MAX = 84.dp
+
+/** La mention de Météo-France sous la ligne. */
+private val HAUTEUR_SOURCE = 14.dp
 
 /**
- * Widget « Aujourd'hui à Cesson » : météo, vigilance crues, collecte, prochains bus et trains, Vilaine.
- * Android le rafraîchit toutes les 30 min (et l'app à chaque actualisation) ; un appui ouvre l'app.
- * Comme l'app, il ne lit que des données publiques et n'envoie rien.
+ * Widget de l'écran d'accueil. Sur une ligne (4 × 1) : météo du jour, alertes, lever et coucher du soleil. Plus haut :
+ * la même ligne en tête, puis des tuiles (alertes, puis bus, train, collecte). Android le rafraîchit toutes les 30 min
+ * (et l'app à chaque actualisation) ; un appui ouvre l'app. Il ne lit que des données publiques et n'envoie rien.
+ *
+ * [exemple] : contenu d'aperçu pour les Réglages, sans réseau.
  */
-class WidgetCesson : GlanceAppWidget() {
+class WidgetCesson(private val exemple: ContenuWidget? = null) : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val resume = charger(context)
-        provideContent { GlanceTheme(colors = Couleurs) { Contenu(resume) } }
-    }
-
-    private suspend fun charger(context: Context): ResumeWidget {
         val app = context.applicationContext as CessonApp
-        app.depot.chargerCache()
-        withTimeoutOrNull(10_000) { runCatching { app.depot.rafraichir() } } // hors connexion : le cache suffit
-        suspend fun <T> donnees(f: Flow<EtatModule<T>>): T? = (f.first() as? EtatModule.Disponible)?.fichier?.donnees
-        val arret = app.preferences.arretSuivi.first() ?: POLE_VIASILVA
-        val departs = withTimeoutOrNull(8_000) { runCatching { app.star.departs(arret) }.getOrNull() }
-        return resumer(
-            Clock.System.now(), donnees(app.depot.meteo()), donnees(app.depot.vigicrues()), donnees(app.depot.vilaine()),
-            donnees(app.depot.collecte()), arret, departs, donnees(app.depot.trains()),
-        )
-    }
-}
-
-@Composable
-private fun Contenu(r: ResumeWidget) {
-    // Petit widget : l'essentiel seulement (alertes d'abord, l'ordre de resumer() s'en charge).
-    val place = ((LocalSize.current.height.value - 48f) / 22f).toInt().coerceIn(2, 8)
-    Column(
-        modifier = GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(20.dp)
-            .padding(horizontal = 14.dp, vertical = 10.dp).clickable(actionStartActivity<MainActivity>()),
-    ) {
-        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(r.titre, style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 15.sp, color = GlanceTheme.colors.primary),
-                modifier = GlanceModifier.defaultWeight())
-            Text(r.misAJour, style = TextStyle(fontSize = 11.sp, color = GlanceTheme.colors.onSurfaceVariant))
+        val p = app.preferences
+        val transparence = p.transparenceWidget.first()
+        val teinte = p.teinteWidget.first()
+        val version = versionWidget.value
+        val premier = exemple ?: run {
+            app.depot.chargerCache()
+            withTimeoutOrNull(10_000) { runCatching { app.depot.rafraichir() } } // hors connexion : le cache suffit
+            lireContenu(app)
         }
-        Spacer(GlanceModifier.height(6.dp))
-        if (r.lignes.isEmpty()) {
-            Text("Ouvrez Cesson'App pour charger les données.", style = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.onSurface))
-        }
-        r.lignes.take(place).forEach { l ->
-            Row(modifier = GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(l.etiquette, style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                    color = if (l.alerte) GlanceTheme.colors.error else GlanceTheme.colors.onSurfaceVariant),
-                    modifier = GlanceModifier.width(64.dp), maxLines = 1)
-                Text(l.texte, style = TextStyle(fontSize = 13.sp,
-                    fontWeight = if (l.alerte) FontWeight.Bold else FontWeight.Normal,
-                    color = if (l.alerte) GlanceTheme.colors.error else GlanceTheme.colors.onSurface), maxLines = 1)
+        provideContent {
+            // Glance ne relance pas provideGlance() pour un widget déjà en cours d'affichage : on suit donc ici les
+            // réglages et les demandes d'actualisation.
+            val t by p.transparenceWidget.collectAsState(transparence)
+            val couleurs by p.teinteWidget.collectAsState(teinte)
+            val v by versionWidget.collectAsState(version)
+            val contenu by produceState(premier, v) { if (exemple == null && v != version) value = lireContenu(app) }
+            GlanceTheme(colors = palette(couleurs)) {
+                if (LocalSize.current.height < HAUTEUR_GRAND) Ligne(contenu.bandeau, fond(couleurs, t))
+                else Grand(contenu, fond(couleurs, t))
             }
         }
     }
 }
 
+private fun palette(teinte: String) = when (teinte) {
+    AFFICHAGE_CLAIR -> ColorProviders(light = CouleursClaires, dark = CouleursClaires)
+    AFFICHAGE_SOMBRE -> ColorProviders(light = CouleursSombres, dark = CouleursSombres)
+    else -> ColorProviders(light = CouleursClaires, dark = CouleursSombres)
+}
+
+private fun fond(teinte: String, transparence: Int): ColorProvider {
+    val opacite = 1f - transparence / 100f
+    val clair = CouleursClaires.surface.copy(alpha = opacite)
+    val sombre = CouleursSombres.surface.copy(alpha = opacite)
+    return ColorProvider(day = if (teinte == AFFICHAGE_SOMBRE) sombre else clair, night = if (teinte == AFFICHAGE_CLAIR) clair else sombre)
+}
+
+/** Icône en couleurs selon le code météo WMO : les mêmes familles que la carte Météo. */
+internal fun iconeMeteo(code: Int, jour: Boolean): Int = when (code) {
+    0, 1 -> if (jour) R.drawable.ic_meteo_soleil else R.drawable.ic_meteo_lune
+    2 -> if (jour) R.drawable.ic_meteo_soleil_nuage else R.drawable.ic_meteo_lune_nuage
+    45, 48 -> R.drawable.ic_meteo_brouillard
+    51, 53, 55, 56, 57 -> R.drawable.ic_meteo_bruine
+    61, 63, 65, 66, 67, 80, 81, 82 -> R.drawable.ic_meteo_pluie
+    71, 73, 75, 77, 85, 86 -> R.drawable.ic_meteo_neige
+    95, 96, 99 -> R.drawable.ic_meteo_orage
+    else -> R.drawable.ic_meteo_nuage
+}
+
+private fun Picto.image(): Int = when (this) {
+    Picto.VENT -> R.drawable.ic_alerte_vent
+    Picto.PLUIE -> R.drawable.ic_alerte_pluie
+    Picto.ORAGES -> R.drawable.ic_alerte_orages
+    Picto.CRUES -> R.drawable.ic_alerte_crues
+    Picto.NEIGE -> R.drawable.ic_alerte_neige
+    Picto.CANICULE -> R.drawable.ic_alerte_canicule
+    Picto.FROID -> R.drawable.ic_alerte_froid
+    Picto.AVALANCHES -> R.drawable.ic_alerte_avalanches
+    Picto.VAGUES -> R.drawable.ic_alerte_vagues
+    Picto.POLLUTION -> R.drawable.ic_alerte_pollution
+    Picto.POLLENS -> R.drawable.ic_alerte_pollens
+    Picto.MALADIE -> R.drawable.ic_alerte_maladie
+    Picto.COLLECTE -> R.drawable.ic_alerte_collecte
+    Picto.TRAIN -> R.drawable.ic_alerte_train
+    Picto.FAVORI -> R.drawable.ic_alerte_favori
+    Picto.BUS -> R.drawable.ic_alerte_bus
+    Picto.METRO -> R.drawable.ic_alerte_metro
+}
+
+@Composable
+private fun Ligne(b: BandeauWidget, fond: ColorProvider) {
+    val taille = LocalSize.current
+    val large = taille.width >= LARGEUR_CONFORT
+    Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val hauteur = minOf(taille.height, HAUTEUR_LIGNE_MAX)
+        Column(
+            GlanceModifier.fillMaxWidth().height(hauteur).background(fond).cornerRadius(24.dp)
+                .padding(horizontal = if (large) 16.dp else 10.dp).clickable(actionStartActivity<MainActivity>()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val place = if (b.source == null) hauteur else hauteur - HAUTEUR_SOURCE
+            Tete(b, large, place, GlanceModifier.fillMaxWidth().defaultWeight())
+            // Tout en bas et très petite : la licence de Météo-France l'exige, même sur une ligne.
+            b.source?.let {
+                Box(GlanceModifier.height(HAUTEUR_SOURCE), contentAlignment = Alignment.TopCenter) {
+                    Text(it, style = style(8, GlanceTheme.colors.onSurfaceVariant), maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+/** Météo à gauche, alertes au milieu (ou le temps qu'il fait, quand tout va bien), soleil à droite. */
+@Composable
+private fun Tete(b: BandeauWidget, large: Boolean, hauteur: Dp, modifier: GlanceModifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        val m = b.meteo
+        if (m == null) {
+            Text("Ouvrez Cesson'App pour charger la météo.", style = style(13, GlanceTheme.colors.onSurface), maxLines = 2,
+                modifier = GlanceModifier.defaultWeight())
+        } else {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(ImageProvider(iconeMeteo(m.code, m.jour)), contentDescription = m.libelle,
+                    modifier = GlanceModifier.size(if (m.vent == null) 38.dp else if (hauteur < 54.dp) 26.dp else 32.dp))
+                m.vent?.let {
+                    Row(GlanceModifier.semantics { contentDescription = "Vent : $it kilomètres par heure" },
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Image(ImageProvider(R.drawable.ic_alerte_vent), contentDescription = null, modifier = GlanceModifier.size(12.dp),
+                            colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant))
+                        Spacer(GlanceModifier.width(3.dp))
+                        Text("$it km/h", style = style(11, GlanceTheme.colors.onSurfaceVariant), maxLines = 1)
+                    }
+                }
+            }
+            Spacer(GlanceModifier.width(8.dp))
+            Text("${m.temperature}°", style = style(26, GlanceTheme.colors.onSurface, FontWeight.Medium), maxLines = 1)
+            Spacer(GlanceModifier.width(8.dp))
+            Column(GlanceModifier.semantics { contentDescription = "Maximum ${m.max} degrés, minimum ${m.min} degrés" }) {
+                Text("${m.max}°", style = style(13, GlanceTheme.colors.onSurface, FontWeight.Bold), maxLines = 1)
+                Text("${m.min}°", style = style(13, GlanceTheme.colors.onSurfaceVariant), maxLines = 1)
+            }
+            Spacer(GlanceModifier.width(if (large) 14.dp else 8.dp))
+            Row(GlanceModifier.defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
+                if (b.alertes.isEmpty()) Text(m.libelle, style = style(14, GlanceTheme.colors.onSurface), maxLines = 2)
+                else Alertes(b.alertes, large, hauteur)
+            }
+        }
+        Spacer(GlanceModifier.width(8.dp))
+        Column {
+            b.lever?.let { Soleil(R.drawable.ic_soleil_lever, "Lever du soleil", it) }
+            Spacer(GlanceModifier.height(3.dp))
+            b.coucher?.let { Soleil(R.drawable.ic_soleil_coucher, "Coucher du soleil", it) }
+        }
+    }
+}
+
+/**
+ * Deux cases de haut et plus : la ligne en tête, sans ses alertes, qui prennent ici chacune une tuile avec leur
+ * niveau écrit. Puis les informations pratiques, sur deux colonnes (une seule si le widget est étroit).
+ */
+@Composable
+private fun Grand(c: ContenuWidget, fond: ColorProvider) {
+    val taille = LocalSize.current
+    val large = taille.width >= LARGEUR_CONFORT
+    val colonnes = if (large) 2 else 1
+    val source = c.bandeau.source
+    // Avec la mention de la source, les tuiles se serrent un peu : deux rangées tiennent encore sur deux cases.
+    val rangees = (if (source == null) (taille.height.value - 94f) / 42f else (taille.height.value - 108f) / 38f).toInt().coerceIn(1, if (large) 3 else 6)
+    val t = choisirTuiles(c.bandeau.alertes, c.informations, rangees * colonnes)
+    val cases: List<TuileWidget?> = if (t.alertesCachees > 0) t.visibles + null else t.visibles // null : l'invitation
+    Column(
+        GlanceModifier.fillMaxSize().background(fond).cornerRadius(24.dp).padding(horizontal = if (large) 16.dp else 10.dp, vertical = 8.dp)
+            .clickable(actionStartActivity<MainActivity>()),
+    ) {
+        Tete(c.bandeau.copy(alertes = emptyList()), large, 68.dp, GlanceModifier.fillMaxWidth().height(68.dp))
+        if (cases.isNotEmpty()) {
+            Box(GlanceModifier.fillMaxWidth().height(1.dp).background(GlanceTheme.colors.surfaceVariant)) {}
+            Spacer(GlanceModifier.height(4.dp))
+        }
+        cases.chunked(colonnes).forEach { rangee ->
+            Row(GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
+                rangee.forEachIndexed { i, tuile ->
+                    if (i > 0) Spacer(GlanceModifier.width(10.dp))
+                    Row(GlanceModifier.defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
+                        if (tuile != null) Tuile(tuile) else Invitation("+${t.alertesCachees} dans l'app")
+                    }
+                }
+                if (rangee.size < colonnes) {
+                    Spacer(GlanceModifier.width(10.dp))
+                    Spacer(GlanceModifier.defaultWeight())
+                }
+            }
+        }
+        source?.let { Text(it, style = style(10, GlanceTheme.colors.onSurfaceVariant), maxLines = 1) }
+    }
+}
+
+/** Le pictogramme et ses deux lignes. */
+@Composable
+private fun Tuile(a: TuileWidget) {
+    Badge(a, 30.dp)
+    Spacer(GlanceModifier.width(8.dp))
+    Column {
+        Text(a.titre, style = style(13, GlanceTheme.colors.onSurface, FontWeight.Bold), maxLines = 1)
+        Text(a.detail, style = style(12, GlanceTheme.colors.onSurfaceVariant), maxLines = 1)
+    }
+}
+
+/**
+ * Une alerte : son pictogramme et deux lignes. À plusieurs : les deux premières, une par ligne, puis l'invitation à
+ * ouvrir l'app pour le reste (tout le widget l'ouvre). Faute de hauteur ou de largeur, une seule est montrée.
+ */
+@Composable
+private fun Alertes(alertes: List<TuileWidget>, large: Boolean, hauteur: Dp) {
+    val premiere = alertes.first()
+    if (!large) {
+        Badge(premiere, 30.dp)
+        invitation(alertes.size, 1)?.let {
+            Spacer(GlanceModifier.width(4.dp))
+            Text(it.substringBefore(" "), style = style(13, GlanceTheme.colors.primary, FontWeight.Bold), maxLines = 1)
+        }
+        return
+    }
+    if (alertes.size == 1 || hauteur < 62.dp) {
+        Badge(premiere, 32.dp)
+        Spacer(GlanceModifier.width(8.dp))
+        Column {
+            Text(premiere.titre, style = style(13, GlanceTheme.colors.onSurface, FontWeight.Bold), maxLines = 1)
+            val suite = invitation(alertes.size, 1)
+            if (suite != null) Invitation(suite) else Text(premiere.detail, style = style(12, GlanceTheme.colors.onSurfaceVariant), maxLines = 1)
+        }
+        return
+    }
+    Column {
+        alertes.take(ALERTES_VISIBLES).forEachIndexed { i, a ->
+            if (i > 0) Spacer(GlanceModifier.height(3.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Badge(a, 20.dp)
+                Spacer(GlanceModifier.width(6.dp))
+                Text(a.titre, style = style(12, GlanceTheme.colors.onSurface, FontWeight.Bold), maxLines = 1)
+            }
+        }
+        invitation(alertes.size, ALERTES_VISIBLES)?.let { Invitation(it) }
+    }
+}
+
+@Composable
+private fun Invitation(texte: String) =
+    Text("$texte ›", style = style(12, GlanceTheme.colors.primary, FontWeight.Bold), maxLines = 1)
+
+@Composable
+private fun Badge(a: TuileWidget, cote: Dp) {
+    Box(GlanceModifier.size(cote).semantics { contentDescription = "${a.titre}, ${a.detail}" }, contentAlignment = Alignment.Center) {
+        Image(ImageProvider(R.drawable.fond_badge), contentDescription = null, modifier = GlanceModifier.size(cote),
+            colorFilter = ColorFilter.tint(ColorProvider(Color(a.fond))))
+        Image(ImageProvider(a.picto.image()), contentDescription = null, modifier = GlanceModifier.size(cote * 0.66f),
+            colorFilter = ColorFilter.tint(ColorProvider(if (a.glypheClair) Color.White else Color(0xFF2B1F08))))
+    }
+}
+
+@Composable
+private fun Soleil(icone: Int, description: String, heure: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Image(ImageProvider(icone), contentDescription = description, modifier = GlanceModifier.size(17.dp))
+        Spacer(GlanceModifier.width(5.dp))
+        Text(heure, style = style(13, GlanceTheme.colors.onSurface), maxLines = 1)
+    }
+}
+
+private fun style(taille: Int, couleur: ColorProvider, graisse: FontWeight = FontWeight.Normal) =
+    TextStyle(fontSize = taille.sp, color = couleur, fontWeight = graisse)
+
+/** Entrée « 4 × 1 » du menu des widgets d'Android. */
 class RecepteurWidget : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = WidgetCesson()
+}
+
+/** Entrée « 4 × 2 » : le même widget, seule la taille de départ change (la présentation suit la hauteur). */
+class RecepteurGrandWidget : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = WidgetCesson()
 }

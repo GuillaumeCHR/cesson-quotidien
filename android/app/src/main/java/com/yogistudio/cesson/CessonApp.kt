@@ -47,6 +47,7 @@ class CessonApp : Application() {
         ServicesCesson(
             depot, preferences, star, envoiSignalement, RappelsAndroid(this),
             InfosApp(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, BuildConfig.DEBUG, BuildConfig.CONTACT, BuildConfig.DONNEES_URL),
+            reglageWidget = { com.yogistudio.cesson.widget.ReglageWidget(this) },
         )
     }
 }

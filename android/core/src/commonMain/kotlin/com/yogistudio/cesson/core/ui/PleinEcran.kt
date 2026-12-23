@@ -66,16 +66,10 @@ internal expect fun proprietesPleinEcran(): DialogProperties
 @Composable
 internal expect fun BarresDuDialogue(sombre: Boolean)
 
-/** L'écran plein d'une carte : son titre, son contenu en entier (mode détaillé), le retour ferme. */
+/** Un dialogue plein écran : une barre de titre, puis [contenu] dans la place qui reste ; le retour ferme. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PleinEcranCarte(
-    titre: String,
-    fraicheur: com.yogistudio.cesson.core.donnees.Fraicheur?,
-    maintenant: Instant,
-    onFermer: () -> Unit,
-    contenu: @Composable () -> Unit,
-) {
+fun DialoguePleinEcran(titre: String, onFermer: () -> Unit, contenu: @Composable () -> Unit) {
     Dialog(onDismissRequest = onFermer, properties = proprietesPleinEcran()) {
         BarresDuDialogue(LocalSombre.current)
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -88,20 +82,34 @@ internal fun PleinEcranCarte(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                     windowInsets = androidx.compose.foundation.layout.WindowInsets(0),
                 )
-                // Grand écran : le contenu reste à une largeur lisible, au centre.
-                Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-                Box(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 24.dp)) {
-                    CompositionLocalProvider(LocalCompact provides false, LocalPleinEcran provides true, LocalToutVoir provides null) {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            contenu()
-                            // La source et la date des données, comme sur la carte (exigence de Google Play).
-                            fraicheur?.let {
-                                androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                LigneFraicheur(it, maintenant)
-                            }
+                contenu()
+            }
+        }
+    }
+}
+
+/** L'écran plein d'une carte : son titre et son contenu en entier (mode détaillé). */
+@Composable
+internal fun PleinEcranCarte(
+    titre: String,
+    fraicheur: com.yogistudio.cesson.core.donnees.Fraicheur?,
+    maintenant: Instant,
+    onFermer: () -> Unit,
+    contenu: @Composable () -> Unit,
+) {
+    DialoguePleinEcran(titre, onFermer) {
+        // Grand écran : le contenu reste à une largeur lisible, au centre.
+        Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 24.dp)) {
+                CompositionLocalProvider(LocalCompact provides false, LocalPleinEcran provides true, LocalToutVoir provides null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        contenu()
+                        // La source et la date des données, comme sur la carte (exigence de Google Play).
+                        fraicheur?.let {
+                            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            LigneFraicheur(it, maintenant)
                         }
                     }
-                }
                 }
             }
         }

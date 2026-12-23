@@ -58,7 +58,7 @@ fun ReglageTrainsFavoris(app: ServicesCesson) {
     val portee = rememberCoroutineScope()
     val json by app.preferences.trainsFavoris.collectAsStateWithLifecycle(null)
     val favoris = lireTrainsFavoris(json)
-    val etat by remember(app) { app.depot.trains() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.trains() }.collectAsStateWithLifecycle()
     val donnees = (etat as? EtatModule.Disponible)?.fichier?.donnees
     var edition by remember { mutableStateOf<TrainFavori?>(null) } // favori en cours de modification
     var ajout by rememberSaveable { mutableStateOf(false) }
@@ -180,7 +180,7 @@ private fun EditeurTrain(
 @Composable
 fun ReglageGareDestination(app: ServicesCesson) {
     val portee = rememberCoroutineScope()
-    val retour by remember(app) { app.depot.trainsRetour() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val retour by remember(app) { app.depot.trainsRetour() }.collectAsStateWithLifecycle()
     val donnees = (retour as? EtatModule.Disponible)?.fichier?.donnees
     val gare by app.preferences.gareDestination.collectAsStateWithLifecycle(null)
     var choix by remember { mutableStateOf(false) }

@@ -83,6 +83,23 @@ def test_reponse_inattendue(brut):
         CollecteurFoodTrucks().valider(peu)
 
 
+def test_absences_et_prochaine_date(brut):
+    semaine = {"startDate": "2026-12-22", "endDate": "2026-12-28"}
+    brut["companies"][1]["absences"] = [semaine | {"slotIds": ["id3"]}, {"startDate": "2027-02-01", "endDate": None, "slotIds": []},
+                                        {"startDate": "bientôt", "slotIds": []}]
+    brut["slots"][2]["nextDate"] = "2026-12-16"  # mercredi, aujourd'hui
+    brut["slots"][3] |= {"nextDate": "2026-12-17", "periodicity": {"code": "week-odd", "label": "en semaine impaire"}}
+    brut["slots"][4]["nextDate"] = "2026-12-17"  # un jeudi, pour un passage du vendredi : ignorée
+    brut["slots"][0]["nextDate"] = "2026-12-28"  # au-delà de la semaine affichée : retiré
+    p = {x.lieu.id.split(":")[1]: x for x in convertir(brut).passages}
+    assert "id0" not in p and len(p) == 25
+    assert p["id2"].prochain == date(2026, 12, 16) and p["id2"].periodicite is None
+    assert p["id3"].prochain == date(2026, 12, 17) and p["id3"].periodicite == "en semaine impaire"
+    assert [(a.debut, a.fin) for a in p["id3"].absences] == [(date(2026, 12, 22), date(2026, 12, 28)), (date(2027, 2, 1), None)]
+    assert len(p["id2"].absences) == 1 and p["id25"].absences == []
+    assert p["id4"].prochain is None
+
+
 def test_jours_feries():
     assert [f.jour for f in feries_a_venir(date(2026, 12, 16))] == [date(2026, 12, 25), date(2027, 1, 1)]
 

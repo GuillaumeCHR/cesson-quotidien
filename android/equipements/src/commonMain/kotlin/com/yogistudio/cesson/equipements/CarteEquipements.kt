@@ -131,19 +131,23 @@ private fun LigneEquipementCompacte(e: Equipement, maintenant: Instant, onOuvrir
     Row(
         Modifier.fillMaxWidth()
             .clickable(role = Role.Button, onClickLabel = "Voir les horaires de la semaine", onClick = onOuvrir)
-            .padding(vertical = 8.dp)
+            .padding(vertical = 6.dp)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(e.lieu.nom, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1,
-            overflow = TextOverflow.Ellipsis)
-        if (o != null) {
-            val (pastille, precision) = etiquetteOuverture(o, maintenant)
-            precision?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                Spacer(Modifier.width(8.dp))
+        // Deux lignes : le nom en entier, la précision (« ouvre demain à 9h00 ») dessous ; sur une seule, un nom long
+        // (« Déchetterie de Thorigné-Fouillard ») était coupé après quelques lettres.
+        val etiquette = o?.let { etiquetteOuverture(it, maintenant) }
+        Column(Modifier.weight(1f)) {
+            Text(e.lieu.nom, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            etiquette?.second?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis)
             }
-            Pastille(pastille, when (o) { is Ouverture.Ouvert -> Ton.OUVERT; is Ouverture.Ferme -> Ton.FERME; else -> Ton.NEUTRE })
+        }
+        if (o != null && etiquette != null) {
+            Spacer(Modifier.width(8.dp))
+            Pastille(etiquette.first, when (o) { is Ouverture.Ouvert -> Ton.OUVERT; is Ouverture.Ferme -> Ton.FERME; else -> Ton.NEUTRE })
         }
     }
 }

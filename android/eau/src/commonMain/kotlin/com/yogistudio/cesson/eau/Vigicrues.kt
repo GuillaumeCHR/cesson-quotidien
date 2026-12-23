@@ -1,11 +1,11 @@
 package com.yogistudio.cesson.eau
 
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Alerte
 import com.yogistudio.cesson.core.modele.Horodatage
 import com.yogistudio.cesson.core.modele.Lieu
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -30,7 +30,7 @@ enum class Vigilance {
 
 const val MODULE_VIGICRUES = "vigicrues"
 
-fun DepotModules.vigicrues(): Flow<EtatModule<DonneesVigicrues>> =
+fun DepotModules.vigicrues(): StateFlow<EtatModule<DonneesVigicrues>> =
     suivre(MODULE_VIGICRUES, DonneesVigicrues.serializer())
 
 /** Jaune et au-delà : bandeau en tête de l'accueil, que l'utilisateur ne peut pas masquer. */

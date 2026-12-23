@@ -2,8 +2,7 @@ package com.yogistudio.cesson
 
 import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Clock
-import androidx.glance.appwidget.updateAll
-import com.yogistudio.cesson.widget.WidgetCesson
+import com.yogistudio.cesson.widget.actualiserWidgets
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -63,9 +62,15 @@ class MainActivity : ComponentActivity() {
             com.yogistudio.cesson.rappels.RappelsSpectacles.planifier(app)
             com.yogistudio.cesson.rappels.RappelsSpectacles.verifier(app)
             // Données fraîches : le widget d'écran d'accueil en profite aussitôt.
-            runCatching { WidgetCesson().updateAll(app) }
+            actualiserWidgets(app)
         }
         setContent { RacineCesson(app.services, Signaleur(::ouvrirMail), ongletDemande) { ongletDemande = null } }
+    }
+
+    /** On quitte l'app : le widget reprend les réglages (alertes, seuils, favoris) et les données du moment. */
+    override fun onStop() {
+        super.onStop()
+        lifecycleScope.launch { actualiserWidgets(application) }
     }
 
     /** Ouvre l'application mail avec un message pré-rempli. Rien ne part sans action de l'utilisateur. */

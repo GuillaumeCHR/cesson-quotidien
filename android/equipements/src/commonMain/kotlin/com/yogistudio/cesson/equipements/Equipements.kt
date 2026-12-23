@@ -4,13 +4,13 @@ import com.yogistudio.cesson.core.texte.deuxChiffres
 import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Horodatage
 import com.yogistudio.cesson.core.modele.JourCalendaire
 import com.yogistudio.cesson.core.modele.Lieu
 import com.yogistudio.cesson.core.ui.FuseauCesson
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 
 /** Miroir de DonneesEquipements (backend/cesson/collecteurs/equipements.py). */
@@ -43,8 +43,10 @@ data class Plage(val debut: Horodatage, val fin: Horodatage)
 
 const val MODULE_EQUIPEMENTS = "equipements"
 const val DECHETERIE = "equipement:decheterie"
+/** Cesson d'abord, puis les deux plus proches (Thorigné-Fouillard, Plaine de Baud à Rennes) : la carte Déchetteries. */
+val DECHETERIES = listOf(DECHETERIE, "equipement:decheterie_thorigne", "equipement:decheterie_baud")
 
-fun DepotModules.equipements(): Flow<EtatModule<DonneesEquipements>> =
+fun DepotModules.equipements(): StateFlow<EtatModule<DonneesEquipements>> =
     suivre(MODULE_EQUIPEMENTS, DonneesEquipements.serializer())
 
 /** Ouvert, fermé ou inconnu à un instant donné. */

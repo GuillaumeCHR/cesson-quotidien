@@ -235,7 +235,7 @@ private fun ChoixDeplacement(titre: String, explication: String, icone: ImageVec
 @Composable
 private fun MonArretGuide(app: ServicesCesson) {
     val portee = rememberCoroutineScope()
-    val lignes by remember { app.depot.lignesStar() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val lignes by remember { app.depot.lignesStar() }.collectAsStateWithLifecycle()
     val donneesLignes = (lignes as? EtatModule.Disponible)?.fichier?.donnees
     val arret by app.preferences.arretSuivi.collectAsStateWithLifecycle(null)
     val destination by app.preferences.destinationSuivie.collectAsStateWithLifecycle(null)
@@ -282,7 +282,7 @@ private fun MonArretGuide(app: ServicesCesson) {
 @Composable
 private fun MonCarburant(app: ServicesCesson) {
     val portee = rememberCoroutineScope()
-    val carburants by remember { app.depot.carburants() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val carburants by remember { app.depot.carburants() }.collectAsStateWithLifecycle()
     val proposes = (carburants as? EtatModule.Disponible)?.fichier?.donnees?.let(::carburantsProposes).orEmpty()
     val suivi by app.preferences.carburantSuivi.collectAsStateWithLifecycle(null)
     if (proposes.isNotEmpty()) {
@@ -367,6 +367,12 @@ private fun EtapeAccueil(app: ServicesCesson) {
     Text("Facultative. Chaque matin, une notification pour savoir quoi mettre : températures, pluie, vent et vigilance du jour.",
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     com.yogistudio.cesson.rappels.ReglageMeteoMatin(app)
+
+    // Mis en avant ici, avec la météo du matin : c'est la notification la plus utile au quotidien.
+    SousTitre("Rappel de collecte")
+    Text("Facultatif. La veille au soir, une notification vous dit quel bac sortir pour la collecte du lendemain, jours " +
+        "fériés compris.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    ReglageRappelCollecte(app)
 }
 
 /** Cartes de l'onglet Sortir, rappels par l'étoile, et équipements suivis (carte Équipements du même onglet). */
@@ -392,7 +398,7 @@ private fun EtapeSorties(app: ServicesCesson) {
 @Composable
 private fun EtapeSpectacles(app: ServicesCesson) {
     val portee = rememberCoroutineScope()
-    val agenda by remember(app) { app.depot.agenda() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val agenda by remember(app) { app.depot.agenda() }.collectAsStateWithLifecycle()
     val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle(emptySet())
     val aujourdhui = LocalDate.now(FuseauCesson)
     TitreEtape("Vos spectacles réservés")
@@ -449,14 +455,13 @@ private fun ChoixTuiles(app: ServicesCesson, onglet: OngletTuiles) {
 @Composable
 private fun EtapeEnvironnement(app: ServicesCesson) {
     TitreEtape("Votre environnement et votre santé")
-    Text("Les cartes de l'onglet Env. / Santé : air, pollens, maladies virales, eau et déchets. Gardez celles qui " +
+    Text("Les cartes de l'onglet Env. / Santé : air, pollens, maladies virales, pharmacies, urgences et eau. Gardez celles qui " +
         "vous intéressent.", style = MaterialTheme.typography.bodyLarge)
     ChoixTuiles(app, ONGLET_ENVIRONNEMENT)
 
     SousTitre("Vos alertes")
     Text("Facultatives. Elles sont calculées sur votre téléphone, sans compte.",
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    ReglageRappelCollecte(app)
     ReglageAlerteVigilance(app)
     ReglageAlerteQualiteAir(app)
     ReglageAlertePollens(app)

@@ -2,10 +2,10 @@ package com.yogistudio.cesson.actus
 
 import com.yogistudio.cesson.core.temps.*
 import kotlinx.datetime.LocalDate
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.JourCalendaire
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -35,7 +35,7 @@ data class Evenement(
 
 const val MODULE_AGENDA = "agenda"
 
-fun DepotModules.agenda(): Flow<EtatModule<DonneesAgenda>> = suivre(MODULE_AGENDA, DonneesAgenda.serializer())
+fun DepotModules.agenda(): StateFlow<EtatModule<DonneesAgenda>> = suivre(MODULE_AGENDA, DonneesAgenda.serializer())
 
 /** Filtres de l'agenda (hors saison culturelle, qui a sa carte) : famille (null = tout) et libellé. */
 val FILTRES_AGENDA = listOf(null to "Tout", "associations" to "Associations", "culture" to "Culture libre",

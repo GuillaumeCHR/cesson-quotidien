@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aperçu du widget dans le sélecteur d'Android (12 et plus) : valeurs d'exemple. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/fond_widget_apercu"
+    android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="16dp" tools:ignore="HardcodedText,UseCompoundDrawables">
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp" android:gravity="center_horizontal" android:orientation="vertical">
+        <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_meteo_soleil_nuage" android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+            <ImageView android:layout_width="12dp" android:layout_height="12dp" android:layout_marginEnd="3dp" android:src="@drawable/ic_alerte_vent" android:tint="#48524D" android:importantForAccessibility="no" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="15 km/h" android:textColor="#48524D" android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="18°" android:textSize="26sp" android:textColor="#23302B" android:layout_marginEnd="8dp" />
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="14dp" android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="21°" android:textSize="13sp" android:textColor="#23302B" android:textStyle="bold" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="11°" android:textSize="13sp" android:textColor="#23302B" />
+    </LinearLayout>
+    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="2" android:text="Éclaircies" android:textColor="#23302B" android:textSize="14sp" />
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+            <ImageView android:layout_width="17dp" android:layout_height="17dp" android:layout_marginEnd="5dp" android:src="@drawable/ic_soleil_lever" android:importantForAccessibility="no" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="7h12" android:textSize="13sp" android:textColor="#23302B" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+            <ImageView android:layout_width="17dp" android:layout_height="17dp" android:layout_marginEnd="5dp" android:src="@drawable/ic_soleil_coucher" android:importantForAccessibility="no" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="20h46" android:textSize="13sp" android:textColor="#23302B" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

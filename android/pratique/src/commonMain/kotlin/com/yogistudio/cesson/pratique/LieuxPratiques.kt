@@ -2,11 +2,11 @@ package com.yogistudio.cesson.pratique
 
 import kotlin.math.PI
 import com.yogistudio.cesson.core.texte.decimales
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Coord
 import com.yogistudio.cesson.core.modele.Lieu
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.math.cos
@@ -46,10 +46,10 @@ data class StationRecharge(
 const val MODULE_DEFIBRILLATEURS = "defibrillateurs"
 const val MODULE_BORNES = "bornes"
 
-fun DepotModules.defibrillateurs(): Flow<EtatModule<DonneesDefibrillateurs>> =
+fun DepotModules.defibrillateurs(): StateFlow<EtatModule<DonneesDefibrillateurs>> =
     suivre(MODULE_DEFIBRILLATEURS, DonneesDefibrillateurs.serializer())
 
-fun DepotModules.bornes(): Flow<EtatModule<DonneesBornes>> = suivre(MODULE_BORNES, DonneesBornes.serializer())
+fun DepotModules.bornes(): StateFlow<EtatModule<DonneesBornes>> = suivre(MODULE_BORNES, DonneesBornes.serializer())
 
 /** Distance à vol d'oiseau en mètres (assez précise à l'échelle d'une commune). */
 fun distanceM(a: Coord, b: Coord): Double =

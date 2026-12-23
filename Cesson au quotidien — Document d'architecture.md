@@ -10,7 +10,7 @@ Périmètre fonctionnel, en 6 domaines :
 
 - **Se déplacer** : bus et métro STAR, trains à la halte de Cesson-Sévigné, travaux et rues fermées, à vélo (parkings, gonflage, pistes cyclables), parcs-relais, carburants, bornes de recharge.
 - **Équipements** : piscine, médiathèque, Pont des Arts, golf municipal, Base Sports Nature, déchetterie.
-- **Sortir** : spectacles du Carré Sévigné, cinéma Le Sévigné, agenda de la ville, matchs à domicile du Cesson Rennes Métropole Handball (Glaz Arena).
+- **Sortir** : spectacles du Carré Sévigné, cinéma Le Sévigné, agenda de la ville, matchs à domicile du Cesson Rennes Métropole Handball (Glaz Arena), balades à pied et à vélo.
 - **Environnement et risques** : météo, niveau de la Vilaine, vigilance crues, vigilance météo, qualité de l'air.
 - **Pratique** : collecte des déchets, défibrillateurs, accessibilité des lieux publics.
 - **Actualités** : fil de la ville. Les liens vers la chaîne WhatsApp municipale et le groupe Facebook Cesson Entraide (non officiel) sont dans l'écran À propos.
@@ -155,7 +155,7 @@ L'app est écrite en Kotlin avec Jetpack Compose, et organisée en un module Gra
 | Cache hors connexion | JSON bruts sur disque, préférences en DataStore | Dernière version de chaque module disponible sans réseau, utile pendant une crue |
 | Tâches de fond | WorkManager | Rafraîchissement périodique et rappels locaux, compatibles avec la mise en veille d'Android |
 | Carte | MapLibre, fonds OpenStreetMap | Pas de clé Google Maps, cohérent avec les données OSM |
-| Widget d'accueil | Jetpack Glance | Widget « Aujourd'hui à Cesson » : collecte, Vilaine, prochain bus ou train |
+| Widget d'accueil | Jetpack Glance | Une ligne (4 × 1) : météo, alertes, soleil ; agrandi : alertes détaillées, prochains bus et trains, collecte |
 | Push | Firebase Cloud Messaging, par sujets | Seul moyen fiable de réveiller un téléphone en veille |
 | Architecture | MVVM, un module Gradle par domaine | Ajouter ou retirer un module sans toucher au reste |
 
@@ -229,7 +229,7 @@ L'app compte 6 onglets et un widget d'accueil. L'onglet Aujourd'hui répond seul
 | Environnement | Qualité de l'air ; indice pollen ; épisodes de pollution ; Vilaine et vigilance crues ; usage de l'eau ; collecte par secteur ; déchetterie | Atmo, Hub'Eau, Vigicrues, VigiEau, YAML collecte, Rennes Métropole |
 | Pratique | Démarches (identité, signalement, urbanisme, police municipale) ; pharmacies ; urgences ; défibrillateurs ; accessibilité des lieux | Ville, Géo'DAE, acceslibre |
 | Actus | Fil de la ville (WhatsApp et Cesson Entraide : écran À propos) | RSS de la ville |
-| Widget | Prochaine collecte, niveau de la Vilaine, prochain métro b ou train | Cache local |
+| Widget | Une ligne : météo du jour, vigilances et alertes activées (2 au plus : Aujourd'hui, puis Sortir, puis le reste), lever et coucher du soleil. Agrandi : alertes détaillées, bus, trains et collecte | Cache local |
 
 **Accueil personnalisable.** Comme l'app de Nantes, l'utilisateur ordonne et masque ses tuiles, ce qui répond à la diversité des usages. Le réordonnancement passe par des boutons « monter / descendre » compatibles TalkBack. Un appui long sur une carte propose « Masquer cette carte » (avec Annuler) ou « Personnaliser l'accueil » ; ces actions sont aussi offertes à TalkBack. Une tuile ajoutée par une mise à jour apparaît en fin d'accueil sans effacer l'ordre choisi.
 
@@ -284,7 +284,7 @@ Le projet avance en 9 étapes, des données les plus sûres vers celles qui dema
 **Food trucks** (15/12/2026, `food_trucks.py`, carte de l'onglet Aujourd'hui, app et web). Passages des camions à Cesson, par l'API partenaires de HelloTrucks, avec son accord (reçu le 14/12/2026).
 
 - **Accès.** `GET https://api-partners.hellotrucks.app/v1/slots/35/cesson-sevigne`, en-tête `X-API-Key`, clé dans `/srv/cesson/secrets/hellotrucks.env`, jamais dans l'app ni dans git. Deux collectes par jour (5 h 20 et 10 h 40), la limite demandée par HelloTrucks. Ce n'est pas une donnée ouverte : HelloTrucks est cité, les liens gardent `utm_source=cesson-app`, un camion est retiré sur demande.
-- **Contenu.** Une semaine type (jour, heures, lieu, coordonnées), sans dates ni absences : la carte dit « horaires habituels », et un avertissement remplace la liste les jours fériés (calculés par le serveur).
+- **Contenu.** Une semaine type (jour, heures, lieu, coordonnées), avec depuis le 16/12/2026 la date du prochain service, les absences saisies par les camions et leur rythme (« en semaine paire »). Un camion absent n'est pas affiché ; un passage sans service dans les sept jours est retiré par le serveur, ce qui vaut aussi pour les anciennes versions de l'app. Les absences sont souvent oubliées : la carte dit toujours « horaires habituels », et un avertissement remplace la liste les jours fériés (calculés par le serveur).
 - **Photos.** Réduites et publiées par le Pi (`public/food-trucks/`) : les téléphones ne contactent pas HelloTrucks avant d'ouvrir une fiche.
 - **Position.** Tri au plus proche, calculé sur le téléphone ou dans le navigateur. Elle est relevée sans appui seulement si l'autorisation est déjà donnée (politique de confidentialité, § 4).
 
@@ -293,7 +293,15 @@ Le projet avance en 9 étapes, des données les plus sûres vers celles qui dema
 - **Accès.** Jeux `parkings_velos_sur_rennes_metropole`, `stations-reparation-velo` et `amenagement_cyclable` de data.rennesmetropole.fr. Une collecte par semaine (lundi à 3 h 30), trois appels.
 - **Contenu.** Les parkings de la commune (122 au 15/12/2026 : arceaux, abris, box, parking sécurisé). Les stations de gonflage en service jusqu'à 3 km du centre, car les plus proches de l'ouest de la commune sont à Rennes ; le jeu ne les nomme pas, leur lieu est noté dans le collecteur. Les pistes en trois sortes : séparées, partagées avec les piétons (voies vertes et trottoirs mixtes), sur la chaussée.
 - **Affichage.** Du plus proche au plus loin si la position est connue (calcul sur le téléphone ou dans le navigateur), sinon les parkings abrités ou sécurisés d'abord. Sur Android, trois filtres de la carte de Cesson, masqués à l'ouverture, et un choix « À vélo » dans le guide ; la carte reste absente de l'accueil tant qu'on ne l'a pas choisie.
-- **Écarté.** Les vélos STAR en libre-service (aucune station à Cesson, la plus proche est Beaulieu Chimie, à 2,3 km), les boucles de balade et le calcul d'itinéraire.
+- **Écarté.** Les vélos STAR en libre-service (aucune station à Cesson, la plus proche est Beaulieu Chimie, à 2,3 km) et le calcul d'itinéraire. Les boucles à vélo sont dans la carte Balades.
+
+**Balades** (18/12/2026, `balades.py`, carte de l'onglet Sortir, app et web). Onze circuits à pied ou à vélo, avec tracé, durée, départ et export GPX.
+
+- **Saisie.** `saisie/balades.yaml` : nom, distance annoncée, départ, balisage et page officielle de chaque circuit.
+- **Tracés.** Quatre circuits viennent de relations d'OpenStreetMap (ODbL), relues le lundi et le jeudi à 3 h 35 en une requête Overpass. Les six parcours de la Ville absents d'OpenStreetMap sont dans `saisie/balades_traces.json`, reportés le 18/12/2026 sur les chemins d'OpenStreetMap d'après les plans de la Ville ; à refaire si elle change un parcours. La Vélo Promenade n° 11 « Vallée de la Vilaine amont » y est aussi, redessinée d'après la fiche du Pays de Rennes (tracé de 2016, 250 m contournés).
+- **Contrôle.** Un tracé qui s'écarte de plus de 15 % de la distance annoncée est refusé : la dernière version valide reste en ligne.
+- **Affichage.** « Voir le tracé » ouvre la carte de Cesson par-dessus la liste ; la fermer ramène au même endroit. La durée est celle de la Ville, sinon calculée sans pause (4 km/h à pied, 12 km/h à vélo).
+- **Écarté.** Les parcours publics de Garmin Connect, Komoot et autres (compte demandé, pas de licence de réutilisation) ; la Vélo Promenade n° 10 « Entre Vilaine et châteaux », qui sort du fond de carte.
 
 **Version web** (17/11/2026) : https://guillaumechr.github.io/cesson-quotidien/ (dossier `web/`, GitHub Pages, déployée à chaque envoi). Pour l'iPhone et les ordinateurs : mêmes JSON (le Pi les sert avec `Access-Control-Allow-Origin: *`), prochains passages demandés à STAR depuis le navigateur. HTML, CSS et JavaScript sans framework ni compilation, installable (PWA) et lisible hors connexion. Sans rappels, alertes ni widget : ils supposeraient un serveur de notifications.
 

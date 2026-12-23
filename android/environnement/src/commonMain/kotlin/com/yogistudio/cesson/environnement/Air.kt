@@ -2,12 +2,12 @@ package com.yogistudio.cesson.environnement
 
 import com.yogistudio.cesson.core.temps.*
 import kotlinx.datetime.LocalDate
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Alerte
 import com.yogistudio.cesson.core.modele.Horodatage
 import com.yogistudio.cesson.core.modele.JourCalendaire
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -40,7 +40,7 @@ data class JourAtmo(
 @Serializable
 data class SousIndice(val polluant: String, val nom: String, val code: Int)
 
-fun DepotModules.qualiteAir(): Flow<EtatModule<DonneesQualiteAir>> =
+fun DepotModules.qualiteAir(): StateFlow<EtatModule<DonneesQualiteAir>> =
     suivre(MODULE_QUALITE_AIR, DonneesQualiteAir.serializer())
 
 /** Libellés officiels de l'indice ATMO (arrêté du 10 juillet 2020). */
@@ -107,7 +107,7 @@ data class JourPollen(
 @Serializable
 data class IndiceEspece(val espece: String, val nom: String, val code: Int)
 
-fun DepotModules.pollens(): Flow<EtatModule<DonneesPollens>> = suivre(MODULE_POLLENS, DonneesPollens.serializer())
+fun DepotModules.pollens(): StateFlow<EtatModule<DonneesPollens>> = suivre(MODULE_POLLENS, DonneesPollens.serializer())
 
 fun libellePollen(code: Int): String = when (code) {
     0 -> "Indisponible"
@@ -156,7 +156,7 @@ data class JourEpisodes(
 @Serializable
 data class EpisodePolluant(val polluant: String, val nom: String, val etat: EtatEpisode = EtatEpisode.INCONNU)
 
-fun DepotModules.episodesPollution(): Flow<EtatModule<DonneesEpisodes>> =
+fun DepotModules.episodesPollution(): StateFlow<EtatModule<DonneesEpisodes>> =
     suivre(MODULE_EPISODES, DonneesEpisodes.serializer())
 
 val EtatEpisode.enCours: Boolean get() = this != EtatEpisode.AUCUN

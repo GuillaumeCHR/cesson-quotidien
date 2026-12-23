@@ -1,9 +1,9 @@
 package com.yogistudio.cesson.eau
 
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Horodatage
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -36,7 +36,7 @@ data class ConsigneEau(val titre: String, val date: Horodatage, val lien: String
 
 const val MODULE_USAGES_EAU = "usages_eau"
 
-fun DepotModules.usagesEau(): Flow<EtatModule<DonneesUsagesEau>> = suivre(MODULE_USAGES_EAU, DonneesUsagesEau.serializer())
+fun DepotModules.usagesEau(): StateFlow<EtatModule<DonneesUsagesEau>> = suivre(MODULE_USAGES_EAU, DonneesUsagesEau.serializer())
 
 fun NiveauSecheresse.libelle(): String = when (this) {
     NiveauSecheresse.AUCUNE -> "Aucune restriction"

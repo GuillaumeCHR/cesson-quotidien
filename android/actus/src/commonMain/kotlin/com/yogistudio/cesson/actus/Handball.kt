@@ -3,11 +3,11 @@ package com.yogistudio.cesson.actus
 import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Duration
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Horodatage
 import com.yogistudio.cesson.core.ui.FuseauCesson
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -41,7 +41,7 @@ const val PREFIXE_FAVORI_MATCH = "handball:"
 
 fun Match.cleFavori() = PREFIXE_FAVORI_MATCH + id
 
-fun DepotModules.handball(): Flow<EtatModule<DonneesHandball>> = suivre(MODULE_HANDBALL, DonneesHandball.serializer())
+fun DepotModules.handball(): StateFlow<EtatModule<DonneesHandball>> = suivre(MODULE_HANDBALL, DonneesHandball.serializer())
 
 /** Un match reste affiché jusqu'à 2 h après le coup d'envoi (la fiche du serveur peut dater de quelques heures). */
 private val DUREE_MATCH = Duration.ofHours(2)

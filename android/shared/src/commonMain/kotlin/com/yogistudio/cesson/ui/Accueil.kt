@@ -18,7 +18,10 @@ import com.yogistudio.cesson.environnement.epidemies
 import com.yogistudio.cesson.pratique.CarteDeliberations
 import com.yogistudio.cesson.pratique.CarteFoodTrucks
 import com.yogistudio.cesson.pratique.foodTrucks
+import com.yogistudio.cesson.pratique.CarteBalades
 import com.yogistudio.cesson.pratique.CarteVelo
+import com.yogistudio.cesson.pratique.balades
+import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import com.yogistudio.cesson.pratique.velo
 import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
 import androidx.compose.material.icons.rounded.LunchDining
@@ -103,6 +106,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import com.yogistudio.cesson.actus.associations
 import com.yogistudio.cesson.actus.CarteAssociations
+import androidx.compose.material.icons.rounded.Diversity3
 import androidx.compose.material.icons.rounded.Groups
 import com.yogistudio.cesson.pratique.elections
 import com.yogistudio.cesson.pratique.CarteElections
@@ -155,7 +159,7 @@ import androidx.compose.material.icons.rounded.LocalFlorist
 import androidx.compose.material.icons.rounded.Masks
 import com.yogistudio.cesson.environnement.meteo
 import com.yogistudio.cesson.equipements.CarteEquipements
-import com.yogistudio.cesson.equipements.DECHETERIE
+import com.yogistudio.cesson.equipements.DECHETERIES
 import com.yogistudio.cesson.equipements.Equipement
 import com.yogistudio.cesson.equipements.equipements
 import com.yogistudio.cesson.pratique.CarteCarburants
@@ -177,15 +181,15 @@ import kotlinx.coroutines.launch
 // --- Cartes, partagées entre les onglets -----------------------------------------------------
 
 private val METEO = Tuile("meteo", "Météo", Icons.Rounded.WbCloudy) { app ->
-    val etat by remember(app) { app.depot.meteo() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val vigilance by remember(app) { app.depot.vigilanceMeteo() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.meteo() }.collectAsStateWithLifecycle()
+    val vigilance by remember(app) { app.depot.vigilanceMeteo() }.collectAsStateWithLifecycle()
     CarteMeteo(etat, vigilance = vigilance, reglageAlerte = { ReglageAlerteVigilance(app) })
 }
 // Calculée sur le téléphone : aucune donnée du serveur.
 private val EPHEMERIDE = Tuile("ephemeride", "Éphéméride", Icons.Rounded.Today) { CarteEphemeride() }
 private val VILAINE = Tuile("vilaine", "La Vilaine et les crues", Icons.Rounded.Water) { app ->
-    val etat by remember(app) { app.depot.vilaine() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val vigilance by remember(app) { app.depot.vigicrues() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.vilaine() }.collectAsStateWithLifecycle()
+    val vigilance by remember(app) { app.depot.vigicrues() }.collectAsStateWithLifecycle()
     CarteVilaine(etat, vigilance)
 }
 private val VIASILVA = Tuile("arrets", "Métro et bus ViaSilva", Icons.Rounded.DirectionsBus) { DepartsViaSilva(it) }
@@ -195,61 +199,62 @@ private val TRAINS = Tuile("trains", "Mon trajet en train", Icons.Rounded.Train)
 private val COLLECTE = Tuile("collecte", "Ma collecte de déchets", Icons.Rounded.DeleteOutline) { CollecteCesson(it) }
 private val CARBURANTS = Tuile("carburants", "Prix des carburants", Icons.Rounded.LocalGasStation) { CarburantsCesson(it) }
 private val CIRCULATION = Tuile("circulation", "Circulation", Icons.Rounded.DirectionsCar) { app ->
-    val etat by remember(app) { app.depot.circulation() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.circulation() }.collectAsStateWithLifecycle()
     CarteCirculation(etat)
 }
 private val TRAVAUX = Tuile("travaux", "Travaux et rues fermées", Icons.Rounded.Construction) { app ->
-    val etat by remember(app) { app.depot.travaux() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.travaux() }.collectAsStateWithLifecycle()
     CarteTravaux(etat)
 }
 private val AIR = Tuile("air", "Qualité de l'air", Icons.Rounded.Air) { app ->
-    val etat by remember(app) { app.depot.qualiteAir() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.qualiteAir() }.collectAsStateWithLifecycle()
     CarteQualiteAir(etat, reglageAlerte = { ReglageAlerteQualiteAir(app) })
 }
 private val MALADIES_VIRALES = Tuile("maladies_virales", "Maladies virales", Icons.Rounded.Coronavirus) { app ->
-    val etat by remember(app) { app.depot.epidemies() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.epidemies() }.collectAsStateWithLifecycle()
     CarteEpidemies(etat, reglageAlerte = { com.yogistudio.cesson.rappels.ReglageAlerteMaladiesVirales(app) })
 }
 private val DELIBERATIONS = Tuile("deliberations", "Délibérations du conseil municipal", Icons.Rounded.Groups) { app ->
-    val etat by remember(app) { app.depot.deliberations() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.deliberations() }.collectAsStateWithLifecycle()
     CarteDeliberations(etat)
 }
 private val POLLENS = Tuile("pollens", "Indice pollen", Icons.Rounded.LocalFlorist) { app ->
-    val etat by remember(app) { app.depot.pollens() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.pollens() }.collectAsStateWithLifecycle()
     CartePollens(etat, reglageAlerte = { ReglageAlertePollens(app) })
 }
 private val EPISODES = Tuile("episodes_pollution", "Épisodes de pollution", Icons.Rounded.Masks) { app ->
-    val etat by remember(app) { app.depot.episodesPollution() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.episodesPollution() }.collectAsStateWithLifecycle()
     CarteEpisodes(etat, reglageAlerte = { ReglageAlerteEpisodes(app) })
 }
 private val EQUIPEMENTS_LOISIRS = Tuile("equipements", "Équipements", Icons.Rounded.Pool) { MesEquipements(it) }
-private val DECHETERIE_TUILE = Tuile("decheterie", "Déchetterie", Icons.Rounded.Recycling) { app ->
-    val dechets by remember(app) { app.depot.decheterie() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    EquipementsCesson(app, titre = "Déchetterie", icone = Icons.Rounded.Recycling, garder = { it.lieu.id == DECHETERIE },
+// Cesson et les deux déchetteries voisines, ouvertes ou fermées maintenant ; les déchets acceptés à Cesson en pied.
+private val DECHETERIE_TUILE = Tuile("decheterie", "Déchetteries", Icons.Rounded.Recycling) { app ->
+    val dechets by remember(app) { app.depot.decheterie() }.collectAsStateWithLifecycle()
+    EquipementsCesson(app, titre = "Déchetteries", icone = Icons.Rounded.Recycling, garder = { it.lieu.id in DECHETERIES },
         pied = (dechets as? EtatModule.Disponible)?.let { d -> { InfosDecheterie(d.fichier.donnees) } })
 }
 
 private val DEFIBRILLATEURS = Tuile("defibrillateurs", "Défibrillateurs", Icons.Rounded.Favorite) { app ->
-    val etat by remember(app) { app.depot.defibrillateurs() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.defibrillateurs() }.collectAsStateWithLifecycle()
     val position by Position.actuelle.collectAsStateWithLifecycle()
     val demande = rememberDemandePosition()
     CarteDefibrillateurs(etat, position, demande.enCours, demande.demander)
 }
 private val BORNES = Tuile("bornes", "Bornes de recharge", Icons.Rounded.ElectricCar) { app ->
-    val etat by remember(app) { app.depot.bornes() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.bornes() }.collectAsStateWithLifecycle()
     val position by Position.actuelle.collectAsStateWithLifecycle()
     val demande = rememberDemandePosition()
     CarteBornes(etat, position, demande.enCours, demande.demander)
 }
 private val VELO = Tuile("velo", "À vélo", Icons.AutoMirrored.Rounded.DirectionsBike) { app ->
-    val etat by remember(app) { app.depot.velo() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.velo() }.collectAsStateWithLifecycle()
     val position by Position.actuelle.collectAsStateWithLifecycle()
     val demande = rememberDemandePosition()
     CarteVelo(etat, position, demande.enCours, demande.demander)
 }
 private val ACTUS_VILLE = Tuile("actus_ville", "Actualités de la ville", Icons.Rounded.Newspaper) { ActusCesson(it, FLUX_VILLE) }
 private val FOOD_TRUCKS = Tuile("food_trucks", "Food trucks", Icons.Rounded.LunchDining) { app ->
-    val etat by remember(app) { app.depot.foodTrucks() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.foodTrucks() }.collectAsStateWithLifecycle()
     val position by Position.actuelle.collectAsStateWithLifecycle()
     val demande = rememberDemandePosition()
     LocaliserSiAutorise()
@@ -262,95 +267,101 @@ val ONGLET_ACCUEIL = OngletTuiles(ACCUEIL, "l'accueil",
     masqueesParDefaut = setOf(VELO.id))  // à l'accueil, seulement pour qui se déplace à vélo
 val ONGLET_BOUGER = OngletTuiles("bouger", "l'onglet Se déplacer", listOf(VIASILVA, PARC_RELAIS, TRAINS, MON_ARRET, VELO, CIRCULATION, TRAVAUX, CARBURANTS, BORNES))
 private val AGENDA = Tuile("agenda", "Agenda", Icons.Rounded.Event) { app ->
-    val etat by remember(app) { app.depot.agenda() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val mediatheque by remember(app) { app.depot.mediatheque() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.agenda() }.collectAsStateWithLifecycle()
+    val mediatheque by remember(app) { app.depot.mediatheque() }.collectAsStateWithLifecycle()
     CarteAgenda(etat, animations = (mediatheque as? EtatModule.Disponible)?.fichier?.donnees?.animations.orEmpty())
 }
 private val CINEMA = Tuile("cinema", "Cinéma Le Sévigné", Icons.Rounded.Movie) { app ->
-    val etat by remember(app) { app.depot.cinema() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle(emptySet())
+    val etat by remember(app) { app.depot.cinema() }.collectAsStateWithLifecycle()
+    val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle()
     val portee = androidx.compose.runtime.rememberCoroutineScope()
     CarteCinema(etat, affiche = { app.depot.image(it) }, favoris = favoris,
         basculerFavori = { id -> portee.launch { app.rappels.basculerSpectacleFavori(id) } })
 }
 private val SAISON = Tuile("saison", "Saison culturelle", Icons.Rounded.TheaterComedy) { app ->
-    val etat by remember(app) { app.depot.agenda() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle(emptySet())
+    val etat by remember(app) { app.depot.agenda() }.collectAsStateWithLifecycle()
+    val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle()
     val portee = androidx.compose.runtime.rememberCoroutineScope()
     CarteSaison(etat, image = { app.depot.image(it) }, favoris = favoris,
         basculerFavori = { id -> portee.launch { app.rappels.basculerSpectacleFavori(id) } })
 }
 private val HANDBALL = Tuile("handball", "Handball à la Glaz Arena", Icons.Rounded.SportsHandball) { app ->
-    val etat by remember(app) { app.depot.handball() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle(emptySet())
+    val etat by remember(app) { app.depot.handball() }.collectAsStateWithLifecycle()
+    val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle()
     val portee = androidx.compose.runtime.rememberCoroutineScope()
     CarteHandball(etat, favoris = favoris,
         basculerFavori = { id -> portee.launch { app.rappels.basculerSpectacleFavori(id) } })
 }
 private val MEDIATHEQUE = Tuile("mediatheque", "Animations de la médiathèque", Icons.Rounded.LocalLibrary) { app ->
-    val etat by remember(app) { app.depot.mediatheque() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle(emptySet())
+    val etat by remember(app) { app.depot.mediatheque() }.collectAsStateWithLifecycle()
+    val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle()
     val portee = androidx.compose.runtime.rememberCoroutineScope()
     CarteMediatheque(etat, image = { app.depot.image(it) }, favoris = favoris,
         basculerFavori = { id -> portee.launch { app.rappels.basculerSpectacleFavori(id) } })
 }
-private val ASSOCIATIONS = Tuile("associations", "Associations", Icons.Rounded.Groups) { app ->
-    val etat by remember(app) { app.depot.associations() }.collectAsStateWithLifecycle(EtatModule.Absent)
+private val ASSOCIATIONS = Tuile("associations", "Associations", Icons.Rounded.Diversity3) { app ->
+    val etat by remember(app) { app.depot.associations() }.collectAsStateWithLifecycle()
     CarteAssociations(etat, logo = { app.depot.image(it) })
 }
-val ONGLET_SORTIR = OngletTuiles("sortir", "l'onglet Sortir", listOf(SAISON, AGENDA, MEDIATHEQUE, HANDBALL, CINEMA, EQUIPEMENTS_LOISIRS, ASSOCIATIONS))
+private val BALADES = Tuile("balades", "Balades", Icons.AutoMirrored.Rounded.DirectionsWalk) { app ->
+    val etat by remember(app) { app.depot.balades() }.collectAsStateWithLifecycle()
+    CarteBalades(etat)
+}
+val ONGLET_SORTIR = OngletTuiles("sortir", "l'onglet Sortir", listOf(SAISON, AGENDA, MEDIATHEQUE, HANDBALL, CINEMA, BALADES, EQUIPEMENTS_LOISIRS))
 private val USAGES_EAU = Tuile("usages_eau", "Usage de l'eau", Icons.Rounded.WaterDrop) { app ->
-    val etat by remember(app) { app.depot.usagesEau() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.usagesEau() }.collectAsStateWithLifecycle()
     CarteUsagesEau(etat)
 }
 private val EAU_POTABLE = Tuile("eau_potable", "Eau du robinet", Icons.Rounded.LocalDrink) { app ->
-    val etat by remember(app) { app.depot.eauPotable() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.eauPotable() }.collectAsStateWithLifecycle()
     CarteEauPotable(etat)
 }
 private val DEMARCHES = Tuile("demarches", "Démarches", Icons.Rounded.AccountBalance) { CarteDemarches(it) }
 private val ELECTIONS = Tuile("elections", "Élections", Icons.Rounded.HowToVote) { app ->
-    val etat by remember(app) { app.depot.elections() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.elections() }.collectAsStateWithLifecycle()
     CarteElections(etat)
 }
 private val PHARMACIE_GARDE = Tuile("pharmacie_garde", "Pharmacies", Icons.Rounded.LocalPharmacy) { app ->
-    val etat by remember(app) { app.depot.pharmacies() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.pharmacies() }.collectAsStateWithLifecycle()
     CartePharmacieGarde(etat)
 }
 private val SIGNALEMENT = Tuile("signalement", "Signaler un problème", Icons.Rounded.ReportProblem) { app ->
     val position by Position.actuelle.collectAsStateWithLifecycle()
     val demande = rememberDemandePosition()
-    val coordonnees by app.preferences.coordonneesSignalement.collectAsStateWithLifecycle(null)
+    val coordonnees by app.preferences.coordonneesSignalement.collectAsStateWithLifecycle()
     CarteSignalement(position, demande.enCours, demande.demander, app.envoiSignalement, coordonnees,
         retenirCoordonnees = app.preferences::enregistrerCoordonneesSignalement)
 }
 private val URGENCES = Tuile("urgences", "Urgences", Icons.Rounded.LocalHospital) { CarteUrgences() }
 private val ACCESSIBILITE = Tuile("accessibilite", "Accessibilité des lieux", Icons.Rounded.Accessible) { app ->
-    val etat by remember(app) { app.depot.accessibilite() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.accessibilite() }.collectAsStateWithLifecycle()
     val position by Position.actuelle.collectAsStateWithLifecycle()
     val demande = rememberDemandePosition()
     CarteAccessibilite(etat, position, demande.enCours, demande.demander)
 }
 val ONGLET_PRATIQUE = OngletTuiles("pratique", "l'onglet Pratique",
-    listOf(DEMARCHES, ELECTIONS, DELIBERATIONS, SIGNALEMENT, PHARMACIE_GARDE, URGENCES, DEFIBRILLATEURS, ACCESSIBILITE))
-// Le cadre de vie et la santé : air, pollens, pollution, maladies virales, Vilaine, eau et déchets. Après les cartes qu'il réunit (ordre d'initialisation).
+    listOf(DEMARCHES, ELECTIONS, DELIBERATIONS, SIGNALEMENT, COLLECTE, DECHETERIE_TUILE, ACCESSIBILITE, ASSOCIATIONS))
+// L'environnement et la santé : air, pollens, pollution, maladies virales, pharmacies, urgences, défibrillateurs, Vilaine
+// et eau ; la collecte des déchets et les déchetteries sont des services, dans Pratique. Après les cartes qu'il réunit
+// (ordre d'initialisation).
 val ONGLET_ENVIRONNEMENT = OngletTuiles("environnement", "l'onglet Env. / Santé",
-    listOf(AIR, POLLENS, EPISODES, MALADIES_VIRALES, VILAINE, USAGES_EAU, EAU_POTABLE, COLLECTE, DECHETERIE_TUILE))
+    listOf(AIR, POLLENS, EPISODES, MALADIES_VIRALES, PHARMACIE_GARDE, URGENCES, DEFIBRILLATEURS, VILAINE, USAGES_EAU, EAU_POTABLE))
 private val VACANCES = Tuile("vacances", "Vacances scolaires", Icons.Rounded.BeachAccess) { app ->
-    val etat by remember(app) { app.depot.vacancesScolaires() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.vacancesScolaires() }.collectAsStateWithLifecycle()
     CarteVacances(etat)
 }
 private val MEDIATIONS = Tuile("mediations", "Sorties au Pont des Arts", Icons.Rounded.LocalLibrary) { app ->
-    val etat by remember(app) { app.depot.mediations() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.mediations() }.collectAsStateWithLifecycle()
     CarteMediations(etat)
 }
 private val PORTAIL_FAMILLES = Tuile("portail_familles", "Portail familles", Icons.Rounded.FamilyRestroom) { CartePortailFamilles() }
 private val MENUS = Tuile("menus", "Menus de la cantine", Icons.Rounded.Restaurant) { app ->
-    val etat by remember(app) { app.depot.familles() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val vacances by remember(app) { app.depot.vacancesScolaires() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.familles() }.collectAsStateWithLifecycle()
+    val vacances by remember(app) { app.depot.vacancesScolaires() }.collectAsStateWithLifecycle()
     CarteMenus(etat, vacances = (vacances as? EtatModule.Disponible)?.fichier?.donnees)
 }
 private val ACTUS_FAMILLES = Tuile("actus_familles", "Infos familles", Icons.Rounded.Campaign) { app ->
-    val etat by remember(app) { app.depot.familles() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.familles() }.collectAsStateWithLifecycle()
     CarteActusFamilles(etat)
 }
 val ONGLET_FAMILLES = OngletTuiles("familles", "l'onglet Écoles", listOf(MENUS, VACANCES, ACTUS_FAMILLES, PORTAIL_FAMILLES, MEDIATIONS))
@@ -359,7 +370,7 @@ val ONGLETS_PERSONNALISABLES = listOf(ONGLET_ACCUEIL, ONGLET_BOUGER, ONGLET_SORT
 
 @Composable
 fun ActusCesson(app: ServicesCesson, flux: String) {
-    val etat by remember(app) { app.depot.actus() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.actus() }.collectAsStateWithLifecycle()
     CarteActus(etat, flux)
 }
 
@@ -368,7 +379,7 @@ fun ActusCesson(app: ServicesCesson, flux: String) {
 /** Carte des prochains départs, avec les couleurs des lignes publiées par notre backend. */
 @Composable
 fun DepartsViaSilva(app: ServicesCesson) {
-    val lignes by remember(app) { app.depot.lignesStar() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val lignes by remember(app) { app.depot.lignesStar() }.collectAsStateWithLifecycle()
     CarteDeparts(app.star, (lignes as? EtatModule.Disponible)?.fichier?.donnees)
 }
 
@@ -380,7 +391,7 @@ fun EquipementsCesson(
     garder: (Equipement) -> Boolean = { true },
     pied: (@Composable () -> Unit)? = null,
 ) {
-    val etat by remember(app) { app.depot.equipements() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.equipements() }.collectAsStateWithLifecycle()
     CarteEquipements(etat, titre = titre, icone = icone, garder = garder, pied = pied)
 }
 
@@ -390,7 +401,7 @@ fun EquipementsCesson(
  */
 @Composable
 fun MesEquipements(app: ServicesCesson, titre: String = "Équipements") {
-    val masques by app.preferences.equipementsMasques.collectAsStateWithLifecycle(emptySet())
+    val masques by app.preferences.equipementsMasques.collectAsStateWithLifecycle()
     EquipementsCesson(app, titre = titre, garder = { it.lieu.id !in masques && it.lieu.id !in SERVICES_A_PART })
 }
 
@@ -398,10 +409,10 @@ fun MesEquipements(app: ServicesCesson, titre: String = "Équipements") {
 @Composable
 fun ReglageEquipements(app: ServicesCesson) {
     val portee = rememberCoroutineScope()
-    val equipements by remember(app) { app.depot.equipements() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val equipements by remember(app) { app.depot.equipements() }.collectAsStateWithLifecycle()
     val liste = (equipements as? EtatModule.Disponible)?.fichier?.donnees?.equipements.orEmpty()
         .filter { it.lieu.id !in SERVICES_A_PART }
-    val masques by app.preferences.equipementsMasques.collectAsStateWithLifecycle(emptySet())
+    val masques by app.preferences.equipementsMasques.collectAsStateWithLifecycle()
     if (liste.isEmpty()) {
         Text("Liste des équipements pas encore reçue.", style = MaterialTheme.typography.bodyMedium)
         return
@@ -424,14 +435,14 @@ fun ReglageEquipements(app: ServicesCesson) {
 
 @Composable
 fun CollecteCesson(app: ServicesCesson) {
-    val etat by remember(app) { app.depot.collecte() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val etat by remember(app) { app.depot.collecte() }.collectAsStateWithLifecycle()
     CarteCollecte(etat, reglageRappel = { ReglageRappelCollecte(app) })
 }
 
 @Composable
 fun CarburantsCesson(app: ServicesCesson) {
-    val etat by remember(app) { app.depot.carburants() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val suivi by app.preferences.carburantSuivi.collectAsStateWithLifecycle(null)
+    val etat by remember(app) { app.depot.carburants() }.collectAsStateWithLifecycle()
+    val suivi by app.preferences.carburantSuivi.collectAsStateWithLifecycle()
     val portee = rememberCoroutineScope()
     CarteCarburants(etat, suivi, onChoisir = { portee.launch { app.preferences.enregistrerCarburant(it) } })
 }
@@ -442,10 +453,10 @@ fun CarburantsCesson(app: ServicesCesson) {
  */
 @Composable
 fun TrainsHalte(app: ServicesCesson) {
-    val etat by remember(app) { app.depot.trains() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val retour by remember(app) { app.depot.trainsRetour() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val favoris by app.preferences.trainsFavoris.collectAsStateWithLifecycle(null)
-    val gare by app.preferences.gareDestination.collectAsStateWithLifecycle(null)
+    val etat by remember(app) { app.depot.trains() }.collectAsStateWithLifecycle()
+    val retour by remember(app) { app.depot.trainsRetour() }.collectAsStateWithLifecycle()
+    val favoris by app.preferences.trainsFavoris.collectAsStateWithLifecycle()
+    val gare by app.preferences.gareDestination.collectAsStateWithLifecycle()
     val portee = rememberCoroutineScope()
     CarteTrains(etat, rafraichir = { app.depot.rafraichir() }, favoris = com.yogistudio.cesson.transport.lireTrainsFavoris(favoris),
         reglageFavoris = { com.yogistudio.cesson.rappels.ReglageTrainsFavoris(app) },
@@ -459,13 +470,13 @@ fun TrainsHalte(app: ServicesCesson) {
  */
 @Composable
 fun MonArret(app: ServicesCesson) {
-    val lignes by remember(app) { app.depot.lignesStar() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val arret by app.preferences.arretSuivi.collectAsStateWithLifecycle(null)
-    val alerteJson by app.preferences.alerteBus.collectAsStateWithLifecycle(null)
+    val lignes by remember(app) { app.depot.lignesStar() }.collectAsStateWithLifecycle()
+    val arret by app.preferences.arretSuivi.collectAsStateWithLifecycle()
+    val alerteJson by app.preferences.alerteBus.collectAsStateWithLifecycle()
     val alerte = remember(alerteJson) { alerteJson?.let { runCatching { JsonCesson.decodeFromString(AlerteBus.serializer(), it) }.getOrNull() } }
-    val delai by app.preferences.delaiAlerteBus.collectAsStateWithLifecycle(DELAI_ALERTE_DEFAUT)
-    val lignePreferee by app.preferences.lignePreferee.collectAsStateWithLifecycle(null)
-    val destination by app.preferences.destinationSuivie.collectAsStateWithLifecycle(null)
+    val delai by app.preferences.delaiAlerteBus.collectAsStateWithLifecycle()
+    val lignePreferee by app.preferences.lignePreferee.collectAsStateWithLifecycle()
+    val destination by app.preferences.destinationSuivie.collectAsStateWithLifecycle()
     val portee = rememberCoroutineScope()
     val messages = LocalMessages.current
     var enAttente by remember { mutableStateOf<Direction?>(null) }
@@ -523,9 +534,9 @@ fun EcranFamilles(app: ServicesCesson, onPersonnaliser: () -> Unit) =
 
 @Composable
 fun EcranAujourdhui(app: ServicesCesson, onPersonnaliser: () -> Unit) {
-    val vigilance by remember(app) { app.depot.vigicrues() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val pollution by remember(app) { app.depot.episodesPollution() }.collectAsStateWithLifecycle(EtatModule.Absent)
-    val meteo by remember(app) { app.depot.vigilanceMeteo() }.collectAsStateWithLifecycle(EtatModule.Absent)
+    val vigilance by remember(app) { app.depot.vigicrues() }.collectAsStateWithLifecycle()
+    val pollution by remember(app) { app.depot.episodesPollution() }.collectAsStateWithLifecycle()
+    val meteo by remember(app) { app.depot.vigilanceMeteo() }.collectAsStateWithLifecycle()
     val maintenant = rememberMaintenant()
     val aujourdhui = maintenant.atZone(FuseauCesson).toLocalDate()
     val crue = vigilance.enAlerte()

@@ -36,6 +36,38 @@
           ],
           "default": null,
           "title": "Fermeture Exceptionnelle"
+        },
+        "sites": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SiteDecheterie"
+          },
+          "title": "Sites",
+          "type": "array"
+        },
+        "partout": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Partout",
+          "type": "array"
+        },
+        "repartition": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Repartition"
+          },
+          "title": "Repartition",
+          "type": "array"
+        },
+        "nulle_part": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Nulle Part",
+          "type": "array"
         }
       },
       "required": [
@@ -102,6 +134,76 @@
         "valide_jusqu_a"
       ],
       "title": "Meta",
+      "type": "object"
+    },
+    "Repartition": {
+      "additionalProperties": false,
+      "description": "Déchets acceptés par ces déchetteries seulement (identifiants des sites, dans l'ordre de [sites]).",
+      "properties": {
+        "sites": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sites",
+          "type": "array"
+        },
+        "dechets": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Dechets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sites",
+        "dechets"
+      ],
+      "title": "Repartition",
+      "type": "object"
+    },
+    "SiteDecheterie": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "nom": {
+          "title": "Nom",
+          "type": "string"
+        },
+        "acceptes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Acceptes",
+          "type": "array"
+        },
+        "reemploi": {
+          "title": "Reemploi",
+          "type": "boolean"
+        },
+        "fermeture_exceptionnelle": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fermeture Exceptionnelle"
+        }
+      },
+      "required": [
+        "id",
+        "nom",
+        "acceptes",
+        "reemploi"
+      ],
+      "title": "SiteDecheterie",
       "type": "object"
     }
   },

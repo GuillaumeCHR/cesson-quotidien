@@ -8,6 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.yogistudio.cesson.InfosApp
 import com.yogistudio.cesson.core.modele.Coord
+import com.yogistudio.cesson.pratique.Balade
 import com.yogistudio.cesson.pratique.Piste
 
 // Provisoire : MapKit arrive à l'étape 6 du portage.
@@ -15,6 +16,7 @@ import com.yogistudio.cesson.pratique.Piste
 actual fun VueCarte(
     epingles: List<Epingle>,
     pistes: List<Piste>,
+    balade: Balade?,
     position: Coord?,
     centrage: DemandeCentrage?,
     infos: InfosApp,

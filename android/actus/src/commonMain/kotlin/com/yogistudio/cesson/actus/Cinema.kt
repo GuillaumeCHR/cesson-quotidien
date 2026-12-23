@@ -4,11 +4,11 @@ import com.yogistudio.cesson.core.texte.deuxChiffres
 import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
+import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.modele.Horodatage
 import com.yogistudio.cesson.core.ui.FuseauCesson
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -72,7 +72,7 @@ data class Seance(
 
 const val MODULE_CINEMA = "cinema"
 
-fun DepotModules.cinema(): Flow<EtatModule<DonneesCinema>> = suivre(MODULE_CINEMA, DonneesCinema.serializer())
+fun DepotModules.cinema(): StateFlow<EtatModule<DonneesCinema>> = suivre(MODULE_CINEMA, DonneesCinema.serializer())
 
 /** Séances d'un jour, film par film, dans l'ordre de l'horaire. */
 fun seancesDuJour(d: DonneesCinema, jour: LocalDate, maintenant: Instant): List<Pair<Film, List<Seance>>> =
