@@ -18,6 +18,7 @@ import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
@@ -62,8 +63,17 @@ private val HAUTEUR_GRAND = 150.dp
 /** À partir de cette largeur, il y a la place d'écrire les alertes et de mettre deux colonnes. */
 private val LARGEUR_CONFORT = 290.dp
 
+/** En dessous, une alerte prend la place du maximum et du minimum : son niveau doit rester lisible en entier. */
+private val LARGEUR_MIN_MAX = 330.dp
+
 /** Une case de haut fait jusqu'à 140 dp sur un écran allongé : la ligne garde une hauteur soignée, centrée. */
 private val HAUTEUR_LIGNE_MAX = 84.dp
+
+/** Une ligne de texte de 12 sp, interligne compris. */
+private val HAUTEUR_TEXTE = 15.5.dp
+
+/** Au-delà, le titre d'une alerte ne tient pas sur une ligne, à côté de son pictogramme. */
+private const val TITRE_UNE_LIGNE = 16
 
 /** La mention de Météo-France sous la ligne. */
 private val HAUTEUR_SOURCE = 14.dp
@@ -195,14 +205,18 @@ private fun Tete(b: BandeauWidget, large: Boolean, hauteur: Dp, modifier: Glance
                     }
                 }
             }
-            Spacer(GlanceModifier.width(8.dp))
+            val alerte = b.alertes.isNotEmpty()
+            val ecart = if (alerte) 6.dp else 8.dp
+            Spacer(GlanceModifier.width(ecart))
             Text("${m.temperature}°", style = style(26, GlanceTheme.colors.onSurface, FontWeight.Medium), maxLines = 1)
-            Spacer(GlanceModifier.width(8.dp))
-            Column(GlanceModifier.semantics { contentDescription = "Maximum ${m.max} degrés, minimum ${m.min} degrés" }) {
-                Text("${m.max}°", style = style(13, GlanceTheme.colors.onSurface, FontWeight.Bold), maxLines = 1)
-                Text("${m.min}°", style = style(13, GlanceTheme.colors.onSurfaceVariant), maxLines = 1)
+            if (!alerte || LocalSize.current.width >= LARGEUR_MIN_MAX * agrandissement()) {
+                Spacer(GlanceModifier.width(ecart))
+                Column(GlanceModifier.semantics { contentDescription = "Maximum ${m.max} degrés, minimum ${m.min} degrés" }) {
+                    Text("${m.max}°", style = style(13, GlanceTheme.colors.onSurface, FontWeight.Bold), maxLines = 1)
+                    Text("${m.min}°", style = style(13, GlanceTheme.colors.onSurfaceVariant), maxLines = 1)
+                }
             }
-            Spacer(GlanceModifier.width(if (large) 14.dp else 8.dp))
+            Spacer(GlanceModifier.width(if (!large) 8.dp else if (alerte) 10.dp else 14.dp))
             Row(GlanceModifier.defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
                 if (b.alertes.isEmpty()) Text(m.libelle, style = style(14, GlanceTheme.colors.onSurface), maxLines = 2)
                 else Alertes(b.alertes, large, hauteur)
@@ -284,28 +298,54 @@ private fun Alertes(alertes: List<TuileWidget>, large: Boolean, hauteur: Dp) {
         }
         return
     }
-    if (alertes.size == 1 || hauteur < 62.dp) {
-        Badge(premiere, 32.dp)
-        Spacer(GlanceModifier.width(8.dp))
+    // Le niveau sous le pictogramme, sur toute la largeur, et des retours à la ligne : à côté, il était coupé.
+    val lignes = (hauteur / (HAUTEUR_TEXTE * agrandissement())).toInt()
+    if (alertes.size == 1 || lignes < 4) {
+        val suite = invitation(alertes.size, 1)
+        // Faute de place pour les deux, le niveau passe avant la fin du titre.
+        val deuxLignes = lignes >= 4 || (lignes == 3 && titreLong(premiere) && LocalSize.current.width >= LARGEUR_MIN_MAX * agrandissement())
         Column {
-            Text(premiere.titre, style = style(13, GlanceTheme.colors.onSurface, FontWeight.Bold), maxLines = 1)
-            val suite = invitation(alertes.size, 1)
-            if (suite != null) Invitation(suite) else Text(premiere.detail, style = style(12, GlanceTheme.colors.onSurfaceVariant), maxLines = 1)
+            LigneAlerte(premiere, if (deuxLignes) 2 else 1)
+            if (suite != null) Invitation(suite) else Niveau(premiere, if (lignes >= 4 || (lignes == 3 && !deuxLignes)) 2 else 1)
         }
         return
     }
+    val suite = invitation(alertes.size, ALERTES_VISIBLES)
     Column {
         alertes.take(ALERTES_VISIBLES).forEachIndexed { i, a ->
             if (i > 0) Spacer(GlanceModifier.height(3.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Badge(a, 20.dp)
-                Spacer(GlanceModifier.width(6.dp))
-                Text(a.titre, style = style(12, GlanceTheme.colors.onSurface, FontWeight.Bold), maxLines = 1)
-            }
+            LigneAlerte(a)
+            if (suite == null && lignes >= 5) Niveau(a, 1)
         }
-        invitation(alertes.size, ALERTES_VISIBLES)?.let { Invitation(it) }
+        suite?.let { Invitation(it) }
     }
 }
+
+/** Taille du texte choisie dans les réglages d'Android : 1 par défaut. */
+@Composable
+private fun agrandissement() = LocalContext.current.resources.configuration.fontScale
+
+private fun titreLong(a: TuileWidget) = "-" in a.titre && a.picto != Picto.MALADIE || a.titre.length > TITRE_UNE_LIGNE
+
+/** Sur une seule ligne, « Pluie-inondation » devient « Pluie » : le pictogramme dit le reste. */
+@Composable
+private fun LigneAlerte(a: TuileWidget, lignes: Int = 1) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Badge(a, 20.dp)
+        Spacer(GlanceModifier.width(5.dp))
+        val titre = when {
+            !titreLong(a) || "-" !in a.titre || a.picto == Picto.FAVORI -> a.titre
+            lignes == 1 -> a.titre.substringBefore("-")
+            else -> a.titre.replace("-", "-\u200B") // Android ne coupe pas de lui-même après un trait d'union
+        }
+        Text(titre,
+            style = style(12, GlanceTheme.colors.onSurface, FontWeight.Bold), maxLines = lignes)
+    }
+}
+
+@Composable
+private fun Niveau(a: TuileWidget, lignes: Int) =
+    Text(a.detail, style = style(12, GlanceTheme.colors.onSurfaceVariant), maxLines = lignes)
 
 @Composable
 private fun Invitation(texte: String) =
