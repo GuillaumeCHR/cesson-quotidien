@@ -29,3 +29,8 @@ upload-key.properties
 
 # Rapports du test fermé Play (Testers Community) : gardés en local, hors du dépôt public
 docs/cessonapp_*.pdf
+
+# iOS : projet Xcode et Info.plist générés par XcodeGen (iosApp/project.yml)
+iosApp/*.xcodeproj/
+iosApp/iosApp/Info.plist
+iosApp/build/

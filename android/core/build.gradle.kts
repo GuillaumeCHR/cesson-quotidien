@@ -56,6 +56,7 @@ kotlin {
             api(libs.androidx.compose.material.icons)
             api(libs.androidx.compose.ui.tooling.preview)
         }
+        iosMain.dependencies { api(libs.ktor.client.darwin) }
         // Code JVM commun à Android et au desktop (cache sur disque, client OkHttp, verrou), compilé dans les deux.
         androidMain { kotlin.srcDir("src/jvmCommun/kotlin") }
         val desktopMain by getting {

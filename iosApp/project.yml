@@ -1,0 +1,61 @@
+# Projet Xcode de l'app iOS, généré par XcodeGen (« xcodegen generate » dans ce dossier) : le .xcodeproj n'est pas versé
+# au dépôt. Les écrans et les données viennent du framework Shared, compilé par Gradle depuis ../android.
+name: iosApp
+options:
+  bundleIdPrefix: com.yogistudio
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: fr
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    # Gradle écrit hors du dossier de compilation d'Xcode.
+    ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+    # Clé d'API STAR : passée à xcodebuild (STAR_CLE=…), jamais dans le dépôt.
+    STAR_CLE: ""
+targets:
+  iosApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: iosApp
+      # Les mêmes polices que l'app Android.
+      - path: ../android/core/src/androidMain/res/font
+        name: Polices
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yogistudio.cesson
+        PRODUCT_NAME: CessonApp
+        MARKETING_VERSION: "1.2.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Le module partagé n'est pas compilé pour les Mac Intel.
+        ARCHS: arm64
+        FRAMEWORK_SEARCH_PATHS: "$(inherited) $(SRCROOT)/../android/shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+        OTHER_LDFLAGS: "$(inherited) -framework Shared"
+    preBuildScripts:
+      - name: Compiler le module partagé
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT/../android"
+          ./gradlew :shared:embedAndSignAppleFrameworkForXcode --console=plain
+    info:
+      path: iosApp/Info.plist
+      properties:
+        CFBundleDisplayName: Cesson'App
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleLocalizations: [fr]
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        # Compose l'exige pour les écrans à 120 Hz.
+        CADisableMinimumFrameDurationOnPhone: true
+        UILaunchScreen:
+          UIColorName: Fond
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        # Mêmes valeurs que android/gradle.properties.
+        CessonDonneesUrl: https://cesson-pi.tail7e6f0d.ts.net/
+        CessonContact: yogistudiofr@gmail.com
+        CessonStarCle: "$(STAR_CLE)"

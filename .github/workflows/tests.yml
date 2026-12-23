@@ -4,7 +4,7 @@ name: Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, ios-port]
   pull_request:
   workflow_dispatch:
 
@@ -38,4 +38,5 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Tests de l'app
         working-directory: android
-        run: ./gradlew --no-configuration-cache testDebugUnitTest
+        # Les modules partagés ont leurs tests dans testAndroidHostTest, l'app dans testDebugUnitTest.
+        run: ./gradlew --no-configuration-cache testDebugUnitTest testAndroidHostTest
