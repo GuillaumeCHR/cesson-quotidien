@@ -4,6 +4,8 @@
   schemas [--dossier schemas]                           régénère les JSON Schema
   sante [--etat etat]                                   affiche le tableau de santé
   annonce-trains "texte" --jusqu-au AAAA-MM-JJ [--etat etat]   message de la carte des trains (--effacer pour l'ôter)
+  reveils servir [--registre dossier] [--port 8081]     inscription des iPhone aux réveils (voir cesson/reveils)
+  reveils envoyer [--public public] [--registre dossier]   réveille les iPhone si une alerte est possible
 """
 
 from __future__ import annotations
@@ -93,6 +95,48 @@ def annonce_trains(args: argparse.Namespace) -> int:
     return 0
 
 
+def reveils_servir(args: argparse.Namespace) -> int:
+    from .reveils.registre import Registre
+    from .reveils.serveur import creer_serveur
+    creer_serveur(Registre(Path(args.registre)), args.port).serve_forever()
+    return 0
+
+
+def reveils_envoyer(args: argparse.Namespace) -> int:
+    import httpx
+    from .commun.collecteur import ErreurSource
+    from .commun.secrets import lire_secrets
+    from .reveils import apns, faits
+    from .reveils.registre import Registre
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # il écrit chaque adresse appelée, jeton compris
+    dossier, maintenant = Path(args.registre), datetime.now(timezone.utc)
+    registre, fichier = Registre(dossier), dossier / "memoire.json"
+    registre.oublier_les_anciens(maintenant.astimezone(faits.PARIS).date())
+    try:
+        memoire = faits.Memoire.model_validate_json(fichier.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        memoire = faits.Memoire()
+    actuels = faits.faits(Path(args.public), maintenant)
+    jetons = registre.lire()
+    if not jetons or not faits.faut_reveiller(actuels, memoire, maintenant):
+        return 0
+    try:
+        secrets = lire_secrets("APNs", "CESSON_APNS", "apns.env", ("equipe", "cle_id", "fichier"))
+        autorisation = apns.signer(secrets, int(maintenant.timestamp()))
+        with httpx.Client(http2=True, timeout=20) as client:
+            acceptes, morts = apns.reveiller(client, jetons.items(), autorisation, int(maintenant.timestamp()))
+    except ErreurSource as e:
+        print(f"réveils: {e}", file=sys.stderr)
+        return 1
+    registre.retirer(*morts)
+    # Apple injoignable pour tous : on garde les faits comme nouveaux, le passage suivant réessaiera.
+    if acceptes or morts:
+        memoire = faits.Memoire(faits=sorted(actuels), dernier_envoi=maintenant)
+        ecrire_atomique(fichier, memoire.model_dump_json() + "\n")
+    print(f"réveils: {acceptes} envoyé(s), {len(morts)} oublié(s)")
+    return 0 if acceptes or morts else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     p = argparse.ArgumentParser(prog="cesson")
@@ -114,6 +158,15 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--effacer", action="store_true")
     a.add_argument("--etat", default="etat")
     a.set_defaults(f=annonce_trains)
+    r = sp.add_parser("reveils").add_subparsers(dest="action", required=True)
+    rs = r.add_parser("servir")
+    rs.add_argument("--port", type=int, default=8081)
+    rs.set_defaults(f=reveils_servir)
+    re_ = r.add_parser("envoyer")
+    re_.add_argument("--public", default="public")
+    re_.set_defaults(f=reveils_envoyer)
+    for commande in (rs, re_):
+        commande.add_argument("--registre", default="reveils")
     args = p.parse_args(argv)
     return args.f(args)
 

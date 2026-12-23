@@ -1,0 +1,23 @@
+[Unit]
+Description=Cesson'App : inscription des iPhone aux réveils silencieux
+After=network.target
+
+[Service]
+User=cesson
+WorkingDirectory=/srv/cesson/backend
+ExecStart=/srv/cesson/backend/.venv/bin/python -m cesson reveils servir --registre /srv/cesson/reveils
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/cesson/reveils
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+MemoryMax=100M
+
+[Install]
+WantedBy=multi-user.target

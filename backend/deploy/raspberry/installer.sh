@@ -58,6 +58,9 @@ id cesson &>/dev/null || useradd --system --create-home --home-dir "$RACINE" --s
 chmod 755 "$RACINE"
 install -d -o cesson -g cesson -m 755 "$RACINE/public"
 install -d -o cesson -g cesson -m 750 "$RACINE/etat" "$RACINE/log"
+# Jetons des iPhone (cesson/reveils) : à part, et volontairement hors de la sauvegarde. Un jeton effacé l'est partout ;
+# en cas de panne, les iPhone se réinscrivent d'eux-mêmes dans la semaine.
+install -d -o cesson -g cesson -m 700 "$RACINE/reveils"
 # Identifiants des API à compte (Atmo Data) : saisis à la main par le mainteneur, jamais dans le dépôt.
 # root les possède, l'utilisateur cesson peut seulement les lire (fichiers en 640 root:cesson).
 install -d -o root -g cesson -m 750 "$RACINE/secrets"
@@ -88,6 +91,13 @@ rm -f /etc/nginx/sites-enabled/default
 nginx -t
 systemctl enable --now nginx
 systemctl reload nginx
+
+etape "Réveils des iPhone (inscription, port 8081 local)"
+[[ -s $RACINE/secrets/apns.env ]] || echo "Remarque : $RACINE/secrets/apns.env manque, les iPhone ne seront pas réveillés (alertes à l'ouverture de l'app seulement)."
+install -m 644 "$ICI/cesson-reveils.service" /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable cesson-reveils
+systemctl restart cesson-reveils
 
 etape "Rotation des journaux"
 install -m 644 "$ICI/logrotate" /etc/logrotate.d/cesson

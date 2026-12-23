@@ -109,5 +109,9 @@ PATH=/usr/bin:/bin
 40 6,12,18 * * * cd $CESSON && .venv/bin/python -m cesson collecter familles --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
 50 5 * * *    cd $CESSON && .venv/bin/python -m cesson collecter vacances_scolaires --sortie /srv/cesson/public --etat /srv/cesson/etat >> /srv/cesson/log/collecte.log 2>&1
 
+# Toutes les 2 min : réveil silencieux des iPhone, seulement si une information susceptible d'alerter a changé (voir
+# cesson/reveils ; clé d'Apple dans /srv/cesson/secrets/apns.env, sans elle rien ne part).
+*/2 * * * *   cd $CESSON && [ -s /srv/cesson/secrets/apns.env ] && .venv/bin/python -m cesson reveils envoyer --public /srv/cesson/public --registre /srv/cesson/reveils >> /srv/cesson/log/reveils.log 2>&1
+
 # Contrôle de santé toutes les heures : sort en erreur (et cron envoie un mail) si une source est en retard.
 17 * * * *    cd $CESSON && .venv/bin/python -m cesson sante --etat /srv/cesson/etat > /dev/null

@@ -4,10 +4,12 @@ Version: 0.1.0
 Summary: Collecteurs de données publiques de Cesson au quotidien
 Requires-Python: >=3.12
 Requires-Dist: pydantic>=2.10
-Requires-Dist: httpx>=0.28
+Requires-Dist: httpx[http2]>=0.28
+Requires-Dist: cryptography>=43
 Requires-Dist: pyyaml>=6
 Requires-Dist: gtfs-realtime-bindings>=1.0
 Requires-Dist: pdfminer.six>=20231228
+Requires-Dist: pillow>=10
 Provides-Extra: dev
 Requires-Dist: pytest>=8; extra == "dev"
 Requires-Dist: respx>=0.22; extra == "dev"
