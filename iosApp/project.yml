@@ -16,7 +16,6 @@ settings:
     # Une seule version pour l'app et son widget : l'App Store l'exige. Le numéro de build est donné par la CI.
     MARKETING_VERSION: "1.2.1"
     CURRENT_PROJECT_VERSION: "1"
-    TARGETED_DEVICE_FAMILY: "1"
     ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     CODE_SIGN_STYLE: Automatic
 targets:
@@ -33,6 +32,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yogistudio.cesson
+        # iPhone seulement. À régler sur chaque cible : XcodeGen y met « 1,2 » (iPad compris), qui l'emporte sur le réglage commun.
+        TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_NAME: CessonApp
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Le module partagé n'est pas compilé pour les Mac Intel.
@@ -87,6 +88,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yogistudio.cesson.widget
+        TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_NAME: CessonWidget
         ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME: FondWidget
     entitlements:

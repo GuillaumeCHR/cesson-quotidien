@@ -72,6 +72,8 @@ jobs:
         run: |
           which xcodegen || brew install xcodegen
           cd iosApp && xcodegen generate
+          # Avec l'iPad, Apple exige toutes les orientations et refuse l'envoi.
+          ! grep -E 'TARGETED_DEVICE_FAMILY = .*2' iosApp.xcodeproj/project.pbxproj || { echo "::error::L'iPad est visé"; exit 1; }
       # L'archive est faite sans signature, puis reçoit une signature locale qui porte les droits (notifications, groupe) :
       # l'export les lit et signe pour la distribution.
       - name: Archiver
