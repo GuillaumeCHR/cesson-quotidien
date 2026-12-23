@@ -16,6 +16,8 @@ class InfosApp(
     val debug: Boolean,
     val contact: String,
     val donneesUrl: String,
+    /** Ce que notre serveur garde pour les alertes, dit dans « À propos » (iOS) ; null s'il ne garde rien. */
+    val mentionAlertes: String? = null,
 )
 
 /** Infos de version pour les écrans (À propos, Générique), fournies par [com.yogistudio.cesson.ui.RacineCesson]. */
@@ -23,7 +25,7 @@ val LocalInfosApp = staticCompositionLocalOf<InfosApp> { error("InfosApp non fou
 
 /**
  * Notifications calculées sur l'appareil, que les écrans recalent quand un réglage change. Sur Android, WorkManager
- * (module app) ; sur iOS, à venir (étape 9 du portage).
+ * (module app) ; sur iOS, notifications programmées et réveils silencieux (RappelsIos).
  */
 interface Rappels {
     suspend fun planifierCollecte()
@@ -47,6 +49,6 @@ class ServicesCesson(
     val envoiSignalement: EnvoiSignalement,
     val rappels: Rappels,
     val infos: InfosApp,
-    /** Réglage du widget d'écran d'accueil, null sans widget (iOS pour l'instant, desktop). */
+    /** Réglage du widget d'écran d'accueil, null sans widget (desktop). */
     val reglageWidget: (@Composable () -> Unit)? = null,
 )

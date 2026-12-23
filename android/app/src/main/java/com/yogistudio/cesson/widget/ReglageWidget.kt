@@ -85,8 +85,8 @@ fun ReglageWidget(app: CessonApp) {
     val transparence by app.preferences.transparenceWidget.collectAsStateWithLifecycle(0)
     val teinte by app.preferences.teinteWidget.collectAsStateWithLifecycle(AFFICHAGE_TELEPHONE)
     val reel by produceState<ContenuWidget?>(null) {
-        value = ContenuWidget(lireBandeau(app)) // tout de suite, avec le cache
-        value = lireContenu(app) // puis les prochains bus (réseau)
+        value = ContenuWidget(lireBandeau(app.services)) // tout de suite, avec le cache
+        value = lireContenu(app.services) // puis les prochains bus (réseau)
     }
     val discret = MaterialTheme.typography.bodySmall
     val couleurDiscrete = MaterialTheme.colorScheme.onSurfaceVariant

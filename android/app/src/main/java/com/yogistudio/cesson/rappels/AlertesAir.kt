@@ -19,25 +19,11 @@ import androidx.work.WorkerParameters
 import com.yogistudio.cesson.CessonApp
 import com.yogistudio.cesson.MainActivity
 import com.yogistudio.cesson.R
-import com.yogistudio.cesson.core.donnees.EtatModule
-import com.yogistudio.cesson.core.ui.FuseauCesson
 import com.yogistudio.cesson.environnement.CONTROLES_AIR
 import com.yogistudio.cesson.environnement.CONTROLES_VIGILANCE
-import com.yogistudio.cesson.environnement.CouleurVigilance
 import com.yogistudio.cesson.environnement.NotificationAir
-import com.yogistudio.cesson.environnement.notificationsVigilance
-import com.yogistudio.cesson.environnement.vigilanceMeteo
-import com.yogistudio.cesson.environnement.clesAirAGarder
-import com.yogistudio.cesson.environnement.episodesPollution
-import com.yogistudio.cesson.environnement.notificationsEpisodes
-import com.yogistudio.cesson.environnement.notificationsPollens
-import com.yogistudio.cesson.environnement.notificationsQualiteAir
-import com.yogistudio.cesson.environnement.qualiteAir
 import com.yogistudio.cesson.environnement.pollens
 import com.yogistudio.cesson.environnement.prochainControleAir
-import com.yogistudio.cesson.environnement.NiveauEpidemie
-import com.yogistudio.cesson.environnement.epidemies
-import com.yogistudio.cesson.environnement.notificationsEpidemies
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
@@ -86,50 +72,10 @@ object AlertesAir {
     }
 
     /** Vérifie tout de suite, avec les données en cache (à l'activation d'une alerte, par exemple). */
-    suspend fun verifier(context: Context, maintenant: Instant = Clock.System.now()) {
-        val app = context.applicationContext as CessonApp
-        val p = app.preferences
-        val aujourdhui = maintenant.atZone(FuseauCesson).toLocalDate()
-        val deja = p.alertesAirEnvoyees.first()
-        val aEnvoyer = buildList {
-            if (p.alerteQualiteAirActive.first()) {
-                (app.depot.qualiteAir().first() as? EtatModule.Disponible)?.takeIf { !it.fraicheur.estPerimee(maintenant) }?.let {
-                    addAll(notificationsQualiteAir(it.fichier.donnees, aujourdhui, p.seuilQualiteAir.first(), deja))
-                }
-            }
-            if (p.alertePollensActive.first()) {
-                (app.depot.pollens().first() as? EtatModule.Disponible)?.takeIf { !it.fraicheur.estPerimee(maintenant) }?.let {
-                    addAll(notificationsPollens(it.fichier.donnees, aujourdhui, p.seuilPollens.first(), deja))
-                }
-            }
-            if (p.alerteEpisodesActive.first()) {
-                (app.depot.episodesPollution().first() as? EtatModule.Disponible)?.takeIf { !it.fraicheur.estPerimee(maintenant) }?.let {
-                    addAll(notificationsEpisodes(it.fichier.donnees, aujourdhui, deja))
-                }
-            }
-            if (p.alerteVigilanceActive.first()) {
-                val seuil = runCatching { CouleurVigilance.valueOf(p.seuilVigilance.first()) }.getOrDefault(CouleurVigilance.JAUNE)
-                (app.depot.vigilanceMeteo().first() as? EtatModule.Disponible)?.takeIf { !it.fraicheur.estPerimee(maintenant) }?.let {
-                    addAll(notificationsVigilance(it.fichier.donnees, maintenant, seuil, deja))
-                }
-            }
+    suspend fun verifier(context: Context, maintenant: Instant = Clock.System.now()) =
+        verifierAlertesAir((context.applicationContext as CessonApp).services, maintenant, RappelsCollecte.notificationsAutorisees(context)) {
+            envoyer(context, it)
         }
-        // Maladies virales (grippe, Covid-19) : données hebdomadaires, contrôlées aux mêmes heures ; état à part.
-        val maladies = p.alertesMaladiesVirales.first()
-        var etatMaladies: Set<String>? = null
-        if (maladies.isNotEmpty() && RappelsCollecte.notificationsAutorisees(context)) {
-            (app.depot.epidemies().first() as? EtatModule.Disponible)?.takeIf { !it.fraicheur.estPerimee(maintenant) }?.let {
-                val seuil = runCatching { NiveauEpidemie.valueOf(p.seuilMaladiesVirales.first()) }.getOrDefault(NiveauEpidemie.TRES_ELEVE)
-                val decision = notificationsEpidemies(it.fichier.donnees, maladies, seuil, p.etatMaladiesVirales.first())
-                decision.notifications.forEach { n -> envoyer(context, n) }
-                etatMaladies = decision.etat
-            }
-        }
-        etatMaladies?.let { p.enregistrerEtatMaladiesVirales(it) }
-        if (aEnvoyer.isEmpty() || !RappelsCollecte.notificationsAutorisees(context)) return
-        val envoyees = aEnvoyer.filter { envoyer(context, it) }.map { it.cle }
-        p.enregistrerAlertesAirEnvoyees(clesAirAGarder(deja + envoyees, aujourdhui))
-    }
 
     private fun envoyer(context: Context, n: NotificationAir): Boolean {
         val maladie = n.cle.startsWith("epidemie:")

@@ -121,10 +121,10 @@ private val ONGLETS = listOf(
 @Composable
 fun AppCesson(app: ServicesCesson, ongletDemande: String? = null, onOngletOuvert: () -> Unit = {}) {
     val nav = rememberNavController()
-    // Ouverte depuis une alerte maladies virales : on va à l'onglet « Env. / Santé ».
+    // Ouverte depuis une alerte maladies virales : on va à l'onglet « Env. / Santé » (les autres servent aux captures iOS).
     LaunchedEffect(ongletDemande) {
-        if (ongletDemande == ONGLET_DEMANDE_ENVIRONNEMENT) {
-            nav.navigate(RouteEnvironnement) {
+        ONGLETS.firstOrNull { it.tuiles?.id == ongletDemande }?.let { voulu ->
+            nav.navigate(voulu.route) {
                 popUpTo(nav.graph.findStartDestination().id) { saveState = true }
                 launchSingleTop = true
             }

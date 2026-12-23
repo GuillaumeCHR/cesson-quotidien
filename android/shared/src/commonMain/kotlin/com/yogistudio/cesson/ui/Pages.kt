@@ -218,6 +218,7 @@ fun EcranAPropos(onVosIdees: () -> Unit) {
         Text("Cesson-Sévigné, au quotidien · version ${LocalInfosApp.current.version}", style = MaterialTheme.typography.bodyMedium)
         YogiStudioLogo(markSize = 48.dp)
         Text(PROMESSE, style = MaterialTheme.typography.titleMedium)
+        LocalInfosApp.current.mentionAlertes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         OutlinedButton(onClick = { runCatching { uri.openUri(URL_CONFIDENTIALITE) } }, modifier = Modifier.fillMaxWidth()) {
             Text("Politique de confidentialité", Modifier.weight(1f))
             Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null)

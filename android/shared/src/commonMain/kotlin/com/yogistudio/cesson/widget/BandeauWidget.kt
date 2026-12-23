@@ -31,7 +31,7 @@ import com.yogistudio.cesson.transport.AlerteTrain
 import com.yogistudio.cesson.core.temps.*
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
-import java.util.Locale
+import com.yogistudio.cesson.core.texte.deuxChiffres
 import kotlin.math.roundToInt
 
 /*
@@ -40,7 +40,7 @@ import kotlin.math.roundToInt
  * elles restent affichées tant qu'elles valent, au lieu de n'être envoyées qu'une fois.
  */
 
-/** Pictogramme d'une tuile (res/drawable/ic_alerte_*). */
+/** Pictogramme d'une tuile (ic_alerte_* : res/drawable sur Android, Pictos.xcassets sur iOS). */
 enum class Picto { VENT, PLUIE, ORAGES, CRUES, NEIGE, CANICULE, FROID, AVALANCHES, VAGUES, POLLUTION, POLLENS, MALADIE, COLLECTE, TRAIN, FAVORI, BUS, METRO }
 
 /**
@@ -77,8 +77,8 @@ fun invitation(total: Int, visibles: Int): String? = (total - visibles).takeIf {
 private const val JAUNE = 0xFFF2C94C
 private const val ORANGE = 0xFFF2994A
 private const val ROUGE = 0xFFC93636
-internal const val VERT_BOCAGE = 0xFF2F6B4F
-internal const val BLEU_VILAINE = 0xFF1F5F8B
+const val VERT_BOCAGE = 0xFF2F6B4F
+const val BLEU_VILAINE = 0xFF1F5F8B
 
 private fun majuscule(s: String) = s.replaceFirstChar { it.uppercase() }
 
@@ -103,6 +103,21 @@ fun meteoWidget(d: DonneesMeteo, maintenant: Instant): MeteoWidget? {
         // Les prévisions par heure ne donnent que les rafales : le vent vient du dernier relevé (un par heure).
         vent = a.ventKmh.roundToInt().takeIf { a.horodatage.isAfter(maintenant.minusSeconds(3 * 3600)) },
     )
+}
+
+/** Icône météo en couleurs (ic_meteo_* sur Android, meteo_* sur iOS). */
+enum class IconeMeteo { SOLEIL, LUNE, SOLEIL_NUAGE, LUNE_NUAGE, NUAGE, BROUILLARD, BRUINE, PLUIE, NEIGE, ORAGE }
+
+/** Selon le code météo WMO : les mêmes familles que la carte Météo. */
+fun iconeMeteo(code: Int, jour: Boolean): IconeMeteo = when (code) {
+    0, 1 -> if (jour) IconeMeteo.SOLEIL else IconeMeteo.LUNE
+    2 -> if (jour) IconeMeteo.SOLEIL_NUAGE else IconeMeteo.LUNE_NUAGE
+    45, 48 -> IconeMeteo.BROUILLARD
+    51, 53, 55, 56, 57 -> IconeMeteo.BRUINE
+    61, 63, 65, 66, 67, 80, 81, 82 -> IconeMeteo.PLUIE
+    71, 73, 75, 77, 85, 86 -> IconeMeteo.NEIGE
+    95, 96, 99 -> IconeMeteo.ORAGE
+    else -> IconeMeteo.NUAGE
 }
 
 private fun pictoVigilance(id: String): Picto = when (id) {
@@ -157,13 +172,13 @@ fun alerteEpisode(d: DonneesEpisodes, aujourdhui: LocalDate): TuileWidget? {
 
 fun alerteAir(d: DonneesQualiteAir, aujourdhui: LocalDate, seuil: Int): TuileWidget? =
     d.jours.filter { it.date == aujourdhui || it.date == aujourdhui.plusDays(1) }.filter { it.code in seuil..6 }.minByOrNull { it.date }?.let { j ->
-        TuileWidget(Picto.VENT, "Qualité de l'air", niveauEtJour(libelleAtmo(j.code).lowercase(Locale.FRANCE), j.date, aujourdhui),
+        TuileWidget(Picto.VENT, "Qualité de l'air", niveauEtJour(libelleAtmo(j.code).lowercase(), j.date, aujourdhui),
             fond = couleurAtmo(j.code), glypheClair = texteClairSurAtmo(j.code) && j.code > 4, rang = 40)
     }
 
 fun alertePollens(d: DonneesPollens, aujourdhui: LocalDate, seuil: Int): TuileWidget? =
     d.jours.filter { it.date == aujourdhui || it.date == aujourdhui.plusDays(1) }.filter { it.code in seuil..6 || it.alerte }.minByOrNull { it.date }?.let { j ->
-        TuileWidget(Picto.POLLENS, "Pollens", niveauEtJour(if (j.alerte) "alerte" else libellePollen(j.code).lowercase(Locale.FRANCE), j.date, aujourdhui),
+        TuileWidget(Picto.POLLENS, "Pollens", niveauEtJour(if (j.alerte) "alerte" else libellePollen(j.code).lowercase(), j.date, aujourdhui),
             fond = if (j.code >= 5 || j.alerte) ORANGE else JAUNE, glypheClair = false, rang = 70)
     }
 
@@ -172,7 +187,7 @@ fun alertesMaladies(d: DonneesEpidemies, suivies: Set<String>, seuil: NiveauEpid
     val cles = notificationsEpidemies(d, suivies, seuil, emptySet()).notifications.map { it.cle }.toSet()
     return d.indicateurs.filter { "epidemie:${it.id}:${it.semaine}" in cles }.map { i ->
         val tresEleve = i.niveau == NiveauEpidemie.TRES_ELEVE
-        TuileWidget(Picto.MALADIE, i.maladie, "Niveau ${libelleNiveau(i.niveau).lowercase(Locale.FRANCE)}",
+        TuileWidget(Picto.MALADIE, i.maladie, "Niveau ${libelleNiveau(i.niveau).lowercase()}",
             fond = if (tresEleve) ORANGE else JAUNE, glypheClair = false, rang = 80)
     }
 }
@@ -197,7 +212,7 @@ fun alerteFavori(r: RappelSpectacle): TuileWidget {
     return TuileWidget(Picto.FAVORI, titre, majuscule(detail), VERT_BOCAGE, glypheClair = true, rang = if ("|1h|" in r.cle) 50 else 55)
 }
 
-private fun heure(i: Instant) = i.atZone(FuseauCesson).let { "${it.hour}h%02d".format(it.minute) }
+private fun heure(i: Instant) = i.atZone(FuseauCesson).let { "${it.hour}h${deuxChiffres(it.minute)}" }
 
 /** Les alertes par importance ; le soleil est calculé sur le téléphone, comme la carte Éphéméride. */
 fun bandeau(maintenant: Instant, meteo: DonneesMeteo?, alertes: List<TuileWidget>, source: String? = null): BandeauWidget {

@@ -4,7 +4,6 @@ import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant
-import kotlinx.datetime.LocalDate
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -21,17 +20,11 @@ import com.yogistudio.cesson.CessonApp
 import com.yogistudio.cesson.MainActivity
 import com.yogistudio.cesson.R
 import com.yogistudio.cesson.core.donnees.EtatModule
-import com.yogistudio.cesson.core.ui.FuseauCesson
 import com.yogistudio.cesson.pratique.estFerie
 import com.yogistudio.cesson.transport.AlerteTrain
-import com.yogistudio.cesson.transport.DonneesTrains
 import com.yogistudio.cesson.transport.TrainFavori
-import com.yogistudio.cesson.transport.alerteTrain
 import com.yogistudio.cesson.transport.ecrireTrainsFavoris
-import com.yogistudio.cesson.transport.departSurveille
-import com.yogistudio.cesson.transport.lireTrainsFavoris
 import com.yogistudio.cesson.transport.prochainReveil
-import com.yogistudio.cesson.transport.suivreGrille
 import com.yogistudio.cesson.transport.trains
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
@@ -49,7 +42,7 @@ object AlertesTrains {
     private const val TRAVAIL = "alertes_trains"
     const val CANAL = "trains"
 
-    suspend fun favoris(context: Context): List<TrainFavori> = lireTrainsFavoris(app(context).preferences.trainsFavoris.first())
+    suspend fun favoris(context: Context): List<TrainFavori> = trainsFavoris(app(context).services)
 
     suspend fun enregistrer(context: Context, favoris: List<TrainFavori>) {
         app(context).preferences.enregistrerTrainsFavoris(ecrireTrainsFavoris(favoris.distinctBy { it.heure to it.direction }))
@@ -81,56 +74,9 @@ object AlertesTrains {
     }
 
     /** Compare les trains favoris du jour (dans l'heure qui précède leur départ) aux trains publiés. */
-    suspend fun verifier(context: Context, maintenant: Instant = Clock.System.now()) {
-        val app = app(context)
-        if (favoris(context).isEmpty()) return
-        suivreLaGrille(context, maintenant)
-        val favoris = favoris(context)
-        val donnees = (app.depot.trains().first() as? EtatModule.Disponible)
-            ?.takeIf { !it.fraicheur.estPerimee(maintenant) }?.fichier?.donnees ?: return // info ancienne : on se tait
-        val aujourdhui = maintenant.atZone(FuseauCesson).toLocalDate()
-        val deja = app.preferences.alertesTrainsEnvoyees.first()
-        val alertes = alertes(favoris, donnees, maintenant, deja)
-        if (alertes.isEmpty() || !RappelsCollecte.notificationsAutorisees(context)) return
-        val envoyees = alertes.filter { envoyer(context, it) }.map { it.cle }
-        // On garde les clés des trois derniers jours.
-        val limite = aujourdhui.minusDays(3)
-        app.preferences.enregistrerAlertesTrainsEnvoyees((deja + envoyees).filter {
-            runCatching { !LocalDate.parse(it.substringBefore("|")).isBefore(limite) }.getOrDefault(false)
-        }.toSet())
-    }
-
-    private fun alertes(favoris: List<TrainFavori>, donnees: DonneesTrains, maintenant: Instant, deja: Set<String>): List<AlerteTrain> =
-        favoris.mapNotNull { f ->
-            val suivi = f.departSurveille(maintenant, donnees.horaires, donnees.departs, ::estFerie) ?: return@mapNotNull null
-            suivi.publie?.let { alerteTrain(f, suivi.prevu.toLocalDate(), it, deja) }
-        }
-
-    /** Trains favoris supprimés ou en retard en ce moment, déjà notifiés ou non (widget). */
-    suspend fun enCours(context: Context, maintenant: Instant): List<AlerteTrain> {
-        val favoris = favoris(context).ifEmpty { return emptyList() }
-        val donnees = (app(context).depot.trains().first() as? EtatModule.Disponible)
-            ?.takeIf { !it.fraicheur.estPerimee(maintenant) }?.fichier?.donnees ?: return emptyList()
-        return alertes(favoris, donnees, maintenant, emptySet())
-    }
-
-    /** Changements de grille SNCF : met à jour les favoris concernés et prévient (une fois par changement). */
-    private suspend fun suivreLaGrille(context: Context, maintenant: Instant) {
-        val app = app(context)
-        val donnees = trains(context) ?: return // la grille change rarement : des données un peu anciennes suffisent
-        val favoris = favoris(context)
-        val aujourdhui = maintenant.atZone(FuseauCesson).toLocalDate()
-        val deja = app.preferences.alertesTrainsEnvoyees.first()
-        val suivis = favoris.map { it.suivreGrille(aujourdhui, donnees, deja) }
-        if (suivis.map { it.favori } != favoris) {
-            app.preferences.enregistrerTrainsFavoris(ecrireTrainsFavoris(suivis.map { it.favori }.distinctBy { it.heure to it.direction }))
-            planifier(context, maintenant)
-        }
-        val alertes = suivis.mapNotNull { it.alerte }
-        if (alertes.isEmpty() || !RappelsCollecte.notificationsAutorisees(context)) return
-        val envoyees = alertes.filter { envoyer(context, it) }.map { it.cle }
-        app.preferences.enregistrerAlertesTrainsEnvoyees(deja + envoyees)
-    }
+    suspend fun verifier(context: Context, maintenant: Instant = Clock.System.now()) =
+        verifierTrainsFavoris(app(context).services, maintenant, RappelsCollecte.notificationsAutorisees(context),
+            grilleSuivie = { planifier(context, maintenant) }) { envoyer(context, it) }
 
     private suspend fun trains(context: Context) =
         (app(context).depot.trains().first() as? EtatModule.Disponible)?.fichier?.donnees

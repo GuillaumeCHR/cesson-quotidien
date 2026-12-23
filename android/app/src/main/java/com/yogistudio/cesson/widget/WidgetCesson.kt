@@ -87,7 +87,7 @@ class WidgetCesson(private val exemple: ContenuWidget? = null) : GlanceAppWidget
         val premier = exemple ?: run {
             app.depot.chargerCache()
             withTimeoutOrNull(10_000) { runCatching { app.depot.rafraichir() } } // hors connexion : le cache suffit
-            lireContenu(app)
+            lireContenu(app.services)
         }
         provideContent {
             // Glance ne relance pas provideGlance() pour un widget déjà en cours d'affichage : on suit donc ici les
@@ -95,7 +95,7 @@ class WidgetCesson(private val exemple: ContenuWidget? = null) : GlanceAppWidget
             val t by p.transparenceWidget.collectAsState(transparence)
             val couleurs by p.teinteWidget.collectAsState(teinte)
             val v by versionWidget.collectAsState(version)
-            val contenu by produceState(premier, v) { if (exemple == null && v != version) value = lireContenu(app) }
+            val contenu by produceState(premier, v) { if (exemple == null && v != version) value = lireContenu(app.services) }
             GlanceTheme(colors = palette(couleurs)) {
                 if (LocalSize.current.height < HAUTEUR_GRAND) Ligne(contenu.bandeau, fond(couleurs, t))
                 else Grand(contenu, fond(couleurs, t))
@@ -117,16 +117,17 @@ private fun fond(teinte: String, transparence: Int): ColorProvider {
     return ColorProvider(day = if (teinte == AFFICHAGE_SOMBRE) sombre else clair, night = if (teinte == AFFICHAGE_CLAIR) clair else sombre)
 }
 
-/** Icône en couleurs selon le code météo WMO : les mêmes familles que la carte Météo. */
-internal fun iconeMeteo(code: Int, jour: Boolean): Int = when (code) {
-    0, 1 -> if (jour) R.drawable.ic_meteo_soleil else R.drawable.ic_meteo_lune
-    2 -> if (jour) R.drawable.ic_meteo_soleil_nuage else R.drawable.ic_meteo_lune_nuage
-    45, 48 -> R.drawable.ic_meteo_brouillard
-    51, 53, 55, 56, 57 -> R.drawable.ic_meteo_bruine
-    61, 63, 65, 66, 67, 80, 81, 82 -> R.drawable.ic_meteo_pluie
-    71, 73, 75, 77, 85, 86 -> R.drawable.ic_meteo_neige
-    95, 96, 99 -> R.drawable.ic_meteo_orage
-    else -> R.drawable.ic_meteo_nuage
+private fun IconeMeteo.image(): Int = when (this) {
+    IconeMeteo.SOLEIL -> R.drawable.ic_meteo_soleil
+    IconeMeteo.LUNE -> R.drawable.ic_meteo_lune
+    IconeMeteo.SOLEIL_NUAGE -> R.drawable.ic_meteo_soleil_nuage
+    IconeMeteo.LUNE_NUAGE -> R.drawable.ic_meteo_lune_nuage
+    IconeMeteo.NUAGE -> R.drawable.ic_meteo_nuage
+    IconeMeteo.BROUILLARD -> R.drawable.ic_meteo_brouillard
+    IconeMeteo.BRUINE -> R.drawable.ic_meteo_bruine
+    IconeMeteo.PLUIE -> R.drawable.ic_meteo_pluie
+    IconeMeteo.NEIGE -> R.drawable.ic_meteo_neige
+    IconeMeteo.ORAGE -> R.drawable.ic_meteo_orage
 }
 
 private fun Picto.image(): Int = when (this) {
@@ -182,7 +183,7 @@ private fun Tete(b: BandeauWidget, large: Boolean, hauteur: Dp, modifier: Glance
                 modifier = GlanceModifier.defaultWeight())
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Image(ImageProvider(iconeMeteo(m.code, m.jour)), contentDescription = m.libelle,
+                Image(ImageProvider(iconeMeteo(m.code, m.jour).image()), contentDescription = m.libelle,
                     modifier = GlanceModifier.size(if (m.vent == null) 38.dp else if (hauteur < 54.dp) 26.dp else 32.dp))
                 m.vent?.let {
                     Row(GlanceModifier.semantics { contentDescription = "Vent : $it kilomètres par heure" },

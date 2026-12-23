@@ -64,14 +64,16 @@ private fun kmh(v: Double) = "${(v / 5).roundToInt() * 5} km/h"
  * Résumé du jour, ou null si la prévision du jour manque (téléphone resté hors connexion) : mieux vaut pas de
  * notification qu'une prévision de la veille.
  */
-fun resumeMatin(meteo: DonneesMeteo, vigilance: DonneesVigilanceMeteo?, maintenant: Instant): ResumeMatin? {
+fun resumeMatin(
+    meteo: DonneesMeteo, vigilance: DonneesVigilanceMeteo?, maintenant: Instant, ageMax: Duration = AGE_MAX_PREVISION,
+): ResumeMatin? {
     val aujourdhui = maintenant.atZone(Paris).toLocalDate()
     val heures = meteo.heures.filter {
         val z = it.horodatage.atZone(Paris)
         z.toLocalDate() == aujourdhui && z.hour <= HEURE_FIN && !it.horodatage.isBefore(maintenant.minus(Duration.ofHours(1)))
     }
     val premiere = meteo.heures.firstOrNull() ?: return null
-    if (heures.isEmpty() || Duration.between(premiere.horodatage, maintenant) > AGE_MAX_PREVISION) return null
+    if (heures.isEmpty() || Duration.between(premiere.horodatage, maintenant) > ageMax) return null
     val jour = meteo.jours.firstOrNull { it.date == aujourdhui }
 
     // Matin : 8 h, ou la première heure disponible si la notification part plus tard.
