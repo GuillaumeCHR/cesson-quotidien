@@ -147,7 +147,7 @@ private fun EtapeBienvenue() {
         "données publiques : transports, collecte des déchets, équipements, Vilaine, météo…",
         style = MaterialTheme.typography.bodyLarge)
     Text("Elle n'est éditée ni par la Ville ni par Rennes Métropole.", style = MaterialTheme.typography.bodyLarge)
-    Text(PROMESSE, style = MaterialTheme.typography.titleMedium)
+    Promesse()
     Text("En deux minutes, choisissez ce que vous voulez voir. Tout se change ensuite à tout moment.",
         style = MaterialTheme.typography.bodyLarge)
 }

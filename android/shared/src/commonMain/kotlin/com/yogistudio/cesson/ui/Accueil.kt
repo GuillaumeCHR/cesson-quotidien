@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.ui
 
+import com.yogistudio.cesson.LocalInfosApp
 import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -570,4 +571,15 @@ fun EcranEnvironnement(app: ServicesCesson, onPersonnaliser: () -> Unit) =
 fun EcranPratique(app: ServicesCesson, onPersonnaliser: () -> Unit) =
     EcranTuiles(app, ONGLET_PRATIQUE, onPersonnaliser)
 
-const val PROMESSE = "Aucun compte, aucune publicité, aucune donnée collectée."
+private const val PROMESSE = "Aucun compte, aucune publicité, aucune donnée collectée."
+
+/** Sur iPhone, notre serveur garde un numéro anonyme pour les alertes : la promesse ne dit que ce qui reste vrai. */
+private const val PROMESSE_AVEC_ALERTES = "Aucun compte, aucune publicité, aucun suivi."
+
+/** La promesse et, s'il y a lieu, ce que notre serveur garde. Au début du guide et de « À propos ». */
+@Composable
+fun Promesse() {
+    val mention = LocalInfosApp.current.mentionAlertes
+    Text(if (mention == null) PROMESSE else PROMESSE_AVEC_ALERTES, style = MaterialTheme.typography.titleMedium)
+    if (mention != null) Text(mention, style = MaterialTheme.typography.bodyMedium)
+}

@@ -16,7 +16,7 @@ class InfosApp(
     val debug: Boolean,
     val contact: String,
     val donneesUrl: String,
-    /** Ce que notre serveur garde pour les alertes, dit dans « À propos » (iOS) ; null s'il ne garde rien. */
+    /** Ce que notre serveur garde pour les alertes, dit dans le guide et « À propos » (iOS) ; null s'il ne garde rien. */
     val mentionAlertes: String? = null,
 )
 
