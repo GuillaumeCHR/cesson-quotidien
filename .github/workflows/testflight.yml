@@ -59,6 +59,9 @@ jobs:
         run: |
           which xcodegen || brew install xcodegen
           cd iosApp && xcodegen generate
+      # Signer dès l'archivage demanderait un profil de développement, donc un iPhone déclaré chez Apple. L'archive est
+      # faite sans signature, puis reçoit une signature locale qui porte les droits (notifications, groupe) : l'export
+      # les lit et signe pour la distribution.
       - name: Archiver
         env:
           STAR_CLE: ${{ secrets.STAR_CLE }}
@@ -66,26 +69,50 @@ jobs:
           set -o pipefail
           cle=$(printf '%s' "$STAR_CLE" | tr -cd 'A-Za-z0-9')
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Release \
-            -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/CessonApp.xcarchive" \
-            -allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" DEVELOPMENT_TEAM="$EQUIPE" \
+            -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/CessonApp.xcarchive" CODE_SIGNING_ALLOWED=NO \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" STAR_CLE="$cle" archive \
             | grep -vE '^(    (cd|export|builtin)|$)'
-      - name: Envoyer à TestFlight
+          app="$RUNNER_TEMP/CessonApp.xcarchive/Products/Applications/CessonApp.app"
+          codesign --force --sign - --entitlements iosApp/Widget/Widget.entitlements "$app/PlugIns/CessonWidget.appex"
+          codesign --force --sign - --entitlements iosApp/iosApp/iosApp.entitlements "$app"
+      - name: Signer
         run: |
-          cat > "$RUNNER_TEMP/export.plist" <<FIN
+          for destination in export upload; do
+            cat > "$RUNNER_TEMP/$destination.plist" <<FIN
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            <key>destination</key><string>$destination</string>
             <key>signingStyle</key><string>automatic</string>
             <key>teamID</key><string>$EQUIPE</string>
             <key>manageAppVersionAndBuildNumber</key><false/>
           </dict></plist>
           FIN
+          done
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/CessonApp.xcarchive" -exportPath "$RUNNER_TEMP/export" \
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+      - name: Contrôler les droits signés
+        run: |
+          mkdir "$RUNNER_TEMP/ipa" && unzip -q "$RUNNER_TEMP"/export/*.ipa -d "$RUNNER_TEMP/ipa"
+          app="$RUNNER_TEMP/ipa/Payload/CessonApp.app"
+          codesign -d --entitlements - --xml "$app" > "$RUNNER_TEMP/app.plist"
+          codesign -d --entitlements - --xml "$app/PlugIns/CessonWidget.appex" > "$RUNNER_TEMP/widget.plist"
+          python3 - "$RUNNER_TEMP/app.plist" "$RUNNER_TEMP/widget.plist" <<'FIN'
+          import plistlib, sys
+          app, widget = (plistlib.load(open(f, "rb")) for f in sys.argv[1:])
+          groupe = ["group.com.yogistudio.cesson"]
+          for nom, droits in (("app", app), ("widget", widget)):
+              print(nom, sorted(droits))
+              assert droits.get("com.apple.security.application-groups") == groupe, f"{nom} : groupe partagé absent"
+              assert not droits.get("get-task-allow"), f"{nom} : signature de développement"
+          assert app.get("aps-environment") == "production", "app : notifications absentes ou en bac à sable"
+          FIN
+      - name: Envoyer à TestFlight
+        run: |
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/CessonApp.xcarchive" -exportPath "$RUNNER_TEMP/envoi" \
+            -exportOptionsPlist "$RUNNER_TEMP/upload.plist" -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
       - name: Effacer la clé
         if: always()
