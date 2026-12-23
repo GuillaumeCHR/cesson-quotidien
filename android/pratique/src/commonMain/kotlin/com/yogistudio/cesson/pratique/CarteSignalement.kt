@@ -1,12 +1,5 @@
 package com.yogistudio.cesson.pratique
 
-import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.graphics.Bitmap
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,10 +34,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -54,8 +46,6 @@ import com.yogistudio.cesson.core.ui.CarteDonnee
 import com.yogistudio.cesson.core.ui.LocalPleinEcran
 import com.yogistudio.cesson.core.ui.LocalToutVoir
 import com.yogistudio.cesson.core.ui.LocalCompact
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.toggleable
@@ -76,24 +66,28 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.yogistudio.cesson.core.preferences.CoordonneesSignalement
 import kotlinx.coroutines.launch
 
-/** Carte de signalement sur Android (voir la déclaration commune) : appareil photo, MediaStore, presse-papiers. */
+/**
+ * Signaler un problème sur l'espace public : photo prise depuis l'app, lieu (position GPS ajoutée d'un geste), puis
+ * envoi direct par le formulaire en ligne de la ville, rempli ici. Photo, lieu et coordonnées partent du téléphone
+ * vers le site de la ville seulement, quand la personne appuie sur « Envoyer ». Pour ce qui relève de Rennes Métropole
+ * (voirie, éclairage, eau, déchets), la carte renvoie vers son guichet. L'appareil photo, le presse-papiers et le
+ * partage dépendent de la plateforme (voir [OutilsSignalement]).
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-actual fun CarteSignalement(
+fun CarteSignalement(
     position: Coord?,
     rechercheEnCours: Boolean,
     onDemanderPosition: () -> Unit,
     envoi: EnvoiSignalement,
     coordonnees: CoordonneesSignalement?,
     retenirCoordonnees: suspend (CoordonneesSignalement?) -> Unit,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val compact = LocalCompact.current
     val portee = rememberCoroutineScope()
     var photo by rememberSaveable { mutableStateOf<String?>(null) }
-    var enAttente by rememberSaveable { mutableStateOf<String?>(null) }
-    var vignette by remember { mutableStateOf<Bitmap?>(null) }
+    var vignette by remember { mutableStateOf<ImageBitmap?>(null) }
     var positionDemandee by rememberSaveable { mutableStateOf(false) }
     var sansAppareil by remember { mutableStateOf(false) }
 
@@ -119,25 +113,12 @@ actual fun CarteSignalement(
         if (telephone.isBlank()) telephone = c.telephone
     }
 
-    val prendre = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { reussie ->
-        val uri = enAttente?.let(Uri::parse)
-        if (reussie && uri != null) photo = uri.toString()
-        else if (uri != null) PhotoSignalement.abandonner(context, uri)
-        enAttente = null
-    }
+    val outils = rememberOutilsSignalement(onPhoto = { photo = it }, onSansAppareil = { sansAppareil = true })
     fun photographier() {
-        val uri = PhotoSignalement.nouvelle(context) ?: return
-        enAttente = uri.toString()
         sansAppareil = false
-        try { prendre.launch(uri) } catch (_: ActivityNotFoundException) {
-            PhotoSignalement.abandonner(context, uri)
-            enAttente = null
-            sansAppareil = true
-        }
+        outils.photographier()
     }
-    LaunchedEffect(photo) {
-        vignette = photo?.let { p -> withContext(Dispatchers.IO) { PhotoSignalement.miniature(context, Uri.parse(p)) } }
-    }
+    LaunchedEffect(photo) { vignette = photo?.let { outils.vignette(it) } }
     // Position arrivée après « Ajouter ma position » : elle s'ajoute au lieu, sans effacer ce qui y est écrit.
     val gps = position?.takeIf { positionDemandee }?.let(::texteLieu)
     LaunchedEffect(gps) {
@@ -157,9 +138,7 @@ actual fun CarteSignalement(
         envoiEnCours = true
         resultat = null
         portee.launch {
-            val octets = photo?.let { p ->
-                withContext(Dispatchers.IO) { PhotoSignalement.lire(context, Uri.parse(p)) }
-            }
+            val octets = photo?.let { outils.lire(it) }
             val r = envoi.envoyer(s, octets)
             if (r is ResultatEnvoi.Envoye) {
                 retenirCoordonnees(if (retenir) CoordonneesSignalement(s.prenom, s.nom, s.courriel, s.telephone) else null)
@@ -218,7 +197,7 @@ actual fun CarteSignalement(
             val image = vignette
             if (photo != null && image != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Image(image.asImageBitmap(), contentDescription = "Photo du signalement",
+                    Image(image, contentDescription = "Photo du signalement",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.size(96.dp).clip(RoundedCornerShape(12.dp)))
                     Spacer(Modifier.width(12.dp))
@@ -313,7 +292,7 @@ actual fun CarteSignalement(
                         "votre texte et le lieu sont copiés, à coller.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                     Lien("Formulaire de la ville", principal = false) {
-                        copier(context, "Signalement", "${description.trim()}\n\nLieu : ${lieu.trim()}")
+                        outils.copier("Signalement", "${description.trim()}\n\nLieu : ${lieu.trim()}")
                         runCatching { uri.openUri(URL_SIGNALEMENT_VILLE) }
                     }
                 }
@@ -323,7 +302,7 @@ actual fun CarteSignalement(
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            ContenuMetropole(photo?.let(Uri::parse), lieu.takeIf { it.isNotBlank() })
+            ContenuMetropole(outils, photo, lieu.takeIf { it.isNotBlank() })
         }
     }
 }
@@ -331,10 +310,6 @@ actual fun CarteSignalement(
 private val HAUTEUR_REPLIEE_SIGNALEMENT = 120.dp
 
 private fun courrielValide(c: String) = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$").matches(c.trim())
-
-private fun copier(context: android.content.Context, titre: String, texte: String) {
-    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(titre, texte))
-}
 
 /** Liste des objets du formulaire de la ville. */
 @Composable
@@ -380,9 +355,8 @@ private fun IconeTexte(icone: ImageVector, texte: String) {
 /** Voirie, éclairage, eau, déchets : Rennes Métropole, par son guichet en ligne, son téléphone ou en partageant la photo. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ContenuMetropole(photo: Uri?, lieu: String?) {
+private fun ContenuMetropole(outils: OutilsSignalement, photo: String?, lieu: String?) {
     val uri = LocalUriHandler.current
-    val context = LocalContext.current
     val compact = LocalCompact.current
     fun ouvrir(lien: String) { runCatching { uri.openUri(lien) } }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -391,11 +365,11 @@ private fun ContenuMetropole(photo: Uri?, lieu: String?) {
         Text(if (compact) "C'est Rennes Métropole, par son propre guichet." else
             "Un trou dans la chaussée, une barrière, un lampadaire éteint, une fuite, un bac de collecte : c'est Rennes " +
                 "Métropole, par son propre guichet." +
-                if (photo != null && PhotoSignalement.dansLesPhotos()) " Votre photo est dans vos photos, dossier CessonApp." else "",
+                if (photo != null) outils.ouEstLaPhoto else "",
             style = MaterialTheme.typography.bodySmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Lien("Guichet de la Métropole", principal = false) {
-                if (lieu != null) copier(context, "Lieu du signalement", lieu)
+                if (lieu != null) outils.copier("Lieu du signalement", lieu)
                 ouvrir(URL_SIGNALEMENT_METROPOLE)
             }
             TextButton(onClick = { ouvrir("tel:0223621010") }) {
@@ -403,7 +377,7 @@ private fun ContenuMetropole(photo: Uri?, lieu: String?) {
                 Spacer(Modifier.width(4.dp))
                 Text("02 23 62 10 10")
             }
-            if (photo != null) TextButton(onClick = { PhotoSignalement.partager(context, photo, lieu) }) {
+            if (photo != null) TextButton(onClick = { outils.partager(photo, lieu) }) {
                 IconeTexte(Icons.Rounded.Share, "Partager la photo")
             }
         }

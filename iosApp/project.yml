@@ -50,7 +50,8 @@ targets:
         CFBundleLocalizations: [fr]
         LSRequiresIPhoneOS: true
         ITSAppUsesNonExemptEncryption: false
-        NSLocationWhenInUseUsageDescription: Pour trier les lieux du plus proche au plus loin et vous situer sur la carte. Votre position reste sur votre iPhone.
+        NSLocationWhenInUseUsageDescription: Pour trier les lieux par distance, vous situer sur la carte ou, si vous le demandez, indiquer le lieu d'un signalement à la ville.
+        NSCameraUsageDescription: Pour joindre une photo à un signalement envoyé à la ville.
         # Compose l'exige pour les écrans à 120 Hz.
         CADisableMinimumFrameDurationOnPhone: true
         UILaunchScreen:

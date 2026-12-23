@@ -1,24 +1,28 @@
 package com.yogistudio.cesson.pratique
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import com.yogistudio.cesson.core.modele.Coord
-import com.yogistudio.cesson.core.preferences.CoordonneesSignalement
+import androidx.compose.ui.graphics.ImageBitmap
 
-/**
- * Signaler un problème sur l'espace public : photo prise depuis l'app, lieu (position GPS ajoutée d'un geste), puis
- * envoi direct par le formulaire en ligne de la ville, rempli ici. Photo, lieu et coordonnées partent du téléphone
- * vers le site de la ville seulement, quand la personne appuie sur « Envoyer ». Pour ce qui relève de Rennes Métropole
- * (voirie, éclairage, eau, déchets), la carte renvoie vers son guichet. L'appareil photo, le presse-papiers et le
- * partage dépendent de la plateforme.
- */
+/** Ce que la carte Signaler demande à la plateforme. Une photo est désignée par son adresse (URI ou chemin). */
+interface OutilsSignalement {
+    /** Suite de la phrase sur la Métropole quand la photo se retrouve dans les photos du téléphone, sinon vide. */
+    val ouEstLaPhoto: String
+
+    /** Ouvre l'appareil photo ; la réponse arrive dans les fonctions de [rememberOutilsSignalement]. */
+    fun photographier()
+
+    /** Vignette pour la carte, ou null si la photo est illisible. */
+    suspend fun vignette(photo: String): ImageBitmap?
+
+    /** Contenu JPEG de la photo, pour l'envoi à la ville ; null si elle est illisible. */
+    suspend fun lire(photo: String): ByteArray?
+
+    /** Partage de la photo, avec le lieu en texte s'il est connu. */
+    fun partager(photo: String, lieu: String?)
+
+    fun copier(titre: String, texte: String)
+}
+
+/** [onPhoto] : photo prise ; [onSansAppareil] : pas d'appareil photo utilisable. */
 @Composable
-expect fun CarteSignalement(
-    position: Coord?,
-    rechercheEnCours: Boolean,
-    onDemanderPosition: () -> Unit,
-    envoi: EnvoiSignalement,
-    coordonnees: CoordonneesSignalement?,
-    retenirCoordonnees: suspend (CoordonneesSignalement?) -> Unit,
-    modifier: Modifier = Modifier,
-)
+expect fun rememberOutilsSignalement(onPhoto: (String) -> Unit, onSansAppareil: () -> Unit): OutilsSignalement
