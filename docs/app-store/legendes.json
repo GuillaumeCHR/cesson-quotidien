@@ -1,0 +1,42 @@
+[
+  {
+    "capture": "1-aujourdhui.png",
+    "titre": "Votre journée à Cesson",
+    "texte": "Météo et vigilance, éphéméride, vos trajets en bus et en train"
+  },
+  {
+    "capture": "2-se-deplacer.png",
+    "titre": "Partir à l'heure",
+    "texte": "Métro et bus en temps réel, votre trajet aller et retour, trains, parc relais"
+  },
+  {
+    "capture": "3-sortir.png",
+    "titre": "Sortir à Cesson",
+    "texte": "Saison culturelle, cinéma Le Sévigné, médiathèque et handball"
+  },
+  {
+    "capture": "4-ecoles.png",
+    "titre": "Côté écoles",
+    "texte": "Menus de la cantine, vacances scolaires, portail familles"
+  },
+  {
+    "capture": "5-environnement.png",
+    "titre": "Environnement et santé",
+    "texte": "Qualité de l'air, pollens, maladies virales, Vilaine, eau du robinet"
+  },
+  {
+    "capture": "6-pratique.png",
+    "titre": "Côté pratique",
+    "texte": "Démarches, élections, délibérations, collecte et déchetteries"
+  },
+  {
+    "capture": "7-carte.png",
+    "titre": "Cesson sur une carte",
+    "texte": "Équipements, défibrillateurs, carburants et bornes de recharge"
+  },
+  {
+    "capture": "8-balade.png",
+    "titre": "Balades à pied et à vélo",
+    "texte": "Onze circuits avec leur tracé"
+  }
+]

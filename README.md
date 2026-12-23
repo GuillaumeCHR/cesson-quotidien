@@ -57,7 +57,7 @@ long sur une carte la masque aussi).
 
 ## Notifications et widget
 
-Toutes calculées sur le téléphone, sans compte ni serveur de notification, et chacune facultative :
+Toutes calculées sur le téléphone, sans compte, et chacune facultative (sur iPhone, voir « App iOS ») :
 
 - **Météo du matin** : températures, pluie, vent et ce qu'il faut prévoir, à l'heure choisie.
 - **Sortir la poubelle** : la veille de la collecte.
@@ -216,6 +216,25 @@ debug lit `http://127.0.0.1:8000/` ; pour tester ainsi sur un téléphone branch
 Release : `./gradlew :app:assembleRelease :app:bundleRelease`. L'adresse des données et le contact sont dans
 `android/gradle.properties` ; la clé d'envoi Play Store est lue dans `~/.config/cessonapp/upload-key.properties`
 (jamais dans le dépôt ; sans elle, la release n'est pas signée).
+
+## App iOS
+
+Même code que l'app Android (Kotlin Multiplatform, écrans en Compose) : `android/shared` et les modules qu'il assemble. Le
+dossier `iosApp/` contient le projet Xcode (généré par XcodeGen), l'entrée Swift et le widget (SwiftUI). Sans Mac, GitHub
+Actions construit l'app : `ios.yml` la compile et prend des captures dans un iPhone simulé ; `testflight.yml` l'envoie à
+TestFlight à chaque étiquette `ios-*`. Sous Linux, `./gradlew :shared:compileKotlinIosArm64` vérifie le Kotlin.
+
+iOS ne laisse pas une app se réveiller à heure fixe :
+
+- collecte, météo du matin et favoris sont des notifications programmées d'avance, refaites à chaque passage de l'app ;
+- pour les autres alertes, le Pi envoie un **réveil silencieux**, le même à tous les iPhone, quand une information change
+  (`backend/cesson/reveils`). L'app relit alors les données et décide seule. Le Pi ne garde que le jeton anonyme d'Apple,
+  effacé quand les alertes sont coupées ou après 90 jours sans nouvelles. iOS limite ces réveils à quelques-uns par
+  heure, et n'en transmet aucun à une app fermée de force : une alerte peut donc arriver en retard.
+
+Clé APNs, à poser sur le Pi dans `/srv/cesson/secrets/` (root:cesson, 640) : le fichier `.p8` et `apns.env` (`equipe=…`,
+`cle_id=…`, `fichier=…`). Sans elle, les alertes sont vérifiées à l'ouverture de l'app et quand iOS le permet.
+Pictogrammes du widget : `python3 iosApp/outils/pictos.py`. Fiche : `docs/app-store/`.
 
 ## Version web
 

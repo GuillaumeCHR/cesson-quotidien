@@ -1,8 +1,8 @@
-"""Captures de la fiche Play Store : une légende en haut, l'écran du téléphone encadré en dessous.
+"""Captures des fiches Play Store et App Store : une légende en haut, l'écran du téléphone encadré en dessous.
 
-    python3 docs/store/composer-captures.py DOSSIER_DES_CAPTURES [--sortie docs/store/captures]
+    python3 docs/store/composer-captures.py DOSSIER_DES_CAPTURES [--sortie docs/store/captures] [--legendes FICHIER] [--taille 1440x2560]
 
-Lit `legendes.json` (capture, titre, texte) ; les captures absentes du dossier sont ignorées. Chaque image fait
+Lit `legendes.json` (capture, titre, texte) ; les captures absentes du dossier sont ignorées. Par défaut, chaque image fait
 1440 x 2560 (9:16, accepté par Google Play et au-dessus du minimum de 1080 px pour la mise en avant), aux couleurs
 de l'app. Rendu par Chrome sans interface (google-chrome --headless).
 """
@@ -14,7 +14,6 @@ import tempfile
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
-L, H = 1440, 2560
 
 GABARIT = """<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>
 html,body{{margin:0;width:{l}px;height:{h}px;overflow:hidden}}
@@ -36,10 +35,13 @@ p{{margin:34px 120px 0;font-size:50px;line-height:1.3;text-align:center;color:#D
 p = argparse.ArgumentParser()
 p.add_argument("dossier", type=Path)
 p.add_argument("--sortie", type=Path, default=ICI / "captures")
+p.add_argument("--legendes", type=Path, default=ICI / "legendes.json")
+p.add_argument("--taille", default="1440x2560", help="App Store, 6,9 pouces : 1320x2868")
 a = p.parse_args()
+L, H = map(int, a.taille.split("x"))
 a.sortie.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp:
-    for leg in json.loads((ICI / "legendes.json").read_text()):
+    for leg in json.loads(a.legendes.read_text()):
         src = (a.dossier / leg["capture"]).resolve()
         if not src.is_file():
             print(f"absente : {leg['capture']}")
