@@ -60,6 +60,9 @@ jobs:
           # Premier lancement, comme un nouvel utilisateur : intro puis guide.
           xcrun simctl launch "$SIMU" $app; sleep 15
           xcrun simctl io "$SIMU" screenshot captures/1-premier-lancement.png
+          # Position simulée devant la mairie, autorisée d'avance : le point bleu doit apparaître sur la carte.
+          xcrun simctl privacy "$SIMU" grant location $app
+          xcrun simctl location "$SIMU" set 48.1213,-1.6027
           for e in accueil environnement carte balade:cote-jardin; do
             xcrun simctl terminate "$SIMU" $app || true
             xcrun simctl launch "$SIMU" $app -ecran "$e"; sleep 15

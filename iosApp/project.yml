@@ -50,6 +50,7 @@ targets:
         CFBundleLocalizations: [fr]
         LSRequiresIPhoneOS: true
         ITSAppUsesNonExemptEncryption: false
+        NSLocationWhenInUseUsageDescription: Pour trier les lieux du plus proche au plus loin et vous situer sur la carte. Votre position reste sur votre iPhone.
         # Compose l'exige pour les écrans à 120 Hz.
         CADisableMinimumFrameDurationOnPhone: true
         UILaunchScreen:

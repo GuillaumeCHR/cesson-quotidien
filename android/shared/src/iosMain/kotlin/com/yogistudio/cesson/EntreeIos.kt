@@ -20,6 +20,7 @@ import com.yogistudio.cesson.core.signalement.ContexteSignalement
 import com.yogistudio.cesson.core.signalement.Signaleur
 import com.yogistudio.cesson.core.texte.encoderFormulaire
 import com.yogistudio.cesson.core.ui.CessonTheme
+import com.yogistudio.cesson.position.LocaliserSiAutorise
 import com.yogistudio.cesson.pratique.EnvoiSignalement
 import com.yogistudio.cesson.transport.AlerteBus
 import com.yogistudio.cesson.transport.ClientStar
@@ -66,7 +67,7 @@ fun CessonViewController(): UIViewController {
         val liens = LocalUriHandler.current
         CompositionLocalProvider(LocalUriHandler provides remember(liens) { LiensIos(liens) }) {
             when {
-                capture == "carte" -> CessonTheme(false) { EcranCarte(services) }
+                capture == "carte" -> CessonTheme(false) { LocaliserSiAutorise(); EcranCarte(services) }
                 capture?.startsWith("balade:") == true -> CessonTheme(false) { EcranCarte(services, capture.removePrefix("balade:")) }
                 else -> RacineCesson(services, signaleur, onglet) { onglet = null }
             }
