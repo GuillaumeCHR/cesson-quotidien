@@ -155,6 +155,7 @@ private class CarteMapKit(donneesUrl: String) {
                 annotation = r
                 canShowCallout = false
                 enabled = r.epingle != null
+                zPriority = if (r.halo) 1000f else 500f // « vous êtes ici » passe devant les épingles
                 setFrame(CGRectMake(0.0, 0.0, 2 * r.rayon, 2 * r.rayon))
                 backgroundColor = r.couleur.versUIColor()
                 layer.cornerRadius = r.rayon
