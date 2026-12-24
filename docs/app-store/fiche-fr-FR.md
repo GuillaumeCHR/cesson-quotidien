@@ -15,9 +15,9 @@ Cesson-Sévigné au quotidien
 
 Météo, vigilance, bus et métro en temps réel, cinéma, agenda, cantine, collecte : l'information pratique de Cesson-Sévigné, avec la source et la date de chaque donnée.
 
-## Mots-clés (100 max, sans espace après la virgule)
+## Mots-clés (100 octets max, accents comptés double, sans espace après la virgule)
 
-bus,métro,STAR,Rennes,cinéma,agenda,cantine,météo,vigilance,déchets,TER,sorties,piscine,pharmacie
+bus,métro,STAR,Rennes,cinéma,agenda,cantine,météo,vigilance,déchets,sorties,piscine,pharmacie
 
 ## Description (4 000 max)
 
@@ -99,8 +99,8 @@ Sources (détail et date de chaque donnée dans l'app) :
 - Identifiant : `com.yogistudio.cesson` ; langue principale : français ; prix : gratuit ; pays : France.
 - Catégorie : Utilitaires ; secondaire : Style de vie.
 - Assistance : https://guillaumechr.github.io/cesson-quotidien-site/
-- Confidentialité : https://guillaumechr.github.io/cesson-quotidien-site/confidentialite.html (à compléter avant l'envoi : elle ne
-  parle pas encore du numéro anonyme donné par Apple).
+- Confidentialité : https://guillaumechr.github.io/cesson-quotidien-site/confidentialite.html (à jour pour
+  l'iPhone depuis le 24 décembre 2026).
 - Droits : l'app affiche du contenu tiers, sous licence ouverte ou avec accord (écran Sources et licences).
 - Chiffrement : HTTPS du système seulement, dispensé de déclaration (`ITSAppUsesNonExemptEncryption` vaut faux).
 - Statut de commerçant (règlement européen DSA) et classification par âge : questionnaires à remplir par l'éditeur.
