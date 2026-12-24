@@ -128,3 +128,11 @@ Prises par la CI (`.github/workflows/ios.yml`) sur un iPhone 17 Pro Max simulé,
 
     gh run download NUMERO -n captures -D DOSSIER
     python3 docs/store/composer-captures.py DOSSIER --legendes docs/app-store/legendes.json --taille 1320x2868 --sortie docs/app-store/captures
+
+App Store Connect peut demander une autre taille selon la zone de dépôt : 1206 × 2622 (6,1 et 6,3 pouces, demandée le
+24 décembre 2026) ou 1284 × 2778 (6,5 pouces). Redimensionner alors ces images.
+
+## Image d'en-tête (3840 × 1646, facultative, iOS 27 et plus)
+
+`docs/app-store/entete-3840x1646.png`, dessinée par `python3 docs/app-store/composer-entete.py` (`--reperes` montre la zone
+sûre d'Apple). À déposer avec la prochaine version : la 1.2.1 est partie en examen sans elle.
