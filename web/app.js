@@ -876,7 +876,7 @@ async function carteFootball() {
   const der = f.donnees.dernier;
   const issue = der && (der.score_cesson > der.score_adversaire ? "victoire" : der.score_cesson < der.score_adversaire ? "défaite" : "match nul");
   return carte("Football au stade Roger Belliard", el("div", {},
-    el("p", {}, "Les matchs à domicile de l'OC Cesson, en National 2."),
+    el("p", {}, "OC Cesson, National 2 : matchs à domicile."),
     !matchs.length && el("p", { classe: "vide" }, "Pas de match à domicile annoncé pour l'instant."),
     matchs.length > 0 && el("ul", { classe: "liste" }, matchs.map((m) => el("li", { classe: "ligne film" },
       el("div", { classe: "etire" }, el("strong", {}, `Cesson – ${m.adversaire}`),
@@ -884,8 +884,8 @@ async function carteFootball() {
           m.horaire_a_confirmer ? "horaire à confirmer" : heure(m.debut), m.tour].join(" · ")),
         m.competition?.startsWith("Coupe") && el("div", { classe: "pastilles" }, pastille(m.competition, "neutre"))),
       enVente(m) && lien(m.billetterie, "Réserver", "bouton")))),
-    der && el("p", { classe: "doux petit" }, `Dernier match : ${issue} ${der.score_cesson}-${der.score_adversaire} contre ${der.adversaire}, ` +
-      `${der.domicile ? "à domicile" : "à l'extérieur"}, ${FMT_JOUR_COURT.format(jourCalendaire(der.date))}.`),
+    der && el("p", { classe: "doux petit" }, `Dernier match : ${issue} ${der.score_cesson}-${der.score_adversaire} contre ${der.adversaire} ` +
+      `(${der.domicile ? "" : "à l'extérieur, "}${FMT_JOUR_COURT.format(jourCalendaire(der.date))}).`),
     lien("https://www.occessonfootball.com/wp/", "Le site du club", "bouton")), f);
 }
 

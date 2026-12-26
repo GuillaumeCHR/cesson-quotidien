@@ -35,10 +35,10 @@ const val URL_CLUB_FOOTBALL = "https://www.occessonfootball.com/wp/"
 
 fun DepotModules.football(): StateFlow<EtatModule<DonneesFootball>> = suivre(MODULE_FOOTBALL, DonneesFootball.serializer())
 
-private val JOUR_DERNIER = FormatFr("d MMMM")
+private val JOUR_DERNIER = FormatFr("d MMM")
 
-/** « Dernier match : défaite 1-2 contre Rennes B, à domicile, le 12 décembre. » */
+/** « Dernier match : défaite 1-2 contre Rennes B (12 déc.). » ; à l'extérieur, c'est dit. Une ligne sur un téléphone. */
 fun phraseDernierMatch(m: DernierMatch): String {
     val issue = resultat(m.scoreCesson, m.scoreAdversaire, m.adversaire).replaceFirstChar { it.lowercase() }
-    return "Dernier match : $issue, ${if (m.domicile) "à domicile" else "à l'extérieur"}, le ${JOUR_DERNIER.format(m.date)}."
+    return "Dernier match : $issue (${if (m.domicile) "" else "à l'extérieur, "}${JOUR_DERNIER.format(m.date)})."
 }

@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.ui.LocalPleinEcran
+import com.yogistudio.cesson.core.ui.BoutonToutVoir
 import com.yogistudio.cesson.core.ui.CarteDonnee
 import com.yogistudio.cesson.core.ui.FuseauCesson
 import com.yogistudio.cesson.core.ui.LocalCompact
@@ -40,6 +41,7 @@ import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.rememberMaintenant
 
 private const val SUIVANTS_COMPACT = 2
+private const val SUIVANTS_COMPACT_FOOTBALL = 1 // un match à domicile tous les quinze jours : les deux prochains suffisent
 private const val SUIVANTS_DETAILLE = 2
 private const val SUIVANTS_PLEIN = 12
 private val JOUR_MATCH = FormatFr("EEE d MMM")
@@ -69,9 +71,11 @@ fun CarteFootball(
     favoris: Set<String> = emptySet(),
     basculerFavori: (String) -> Unit = {},
 ) = CarteMatchs(etat, "Football au stade Roger Belliard", Icons.Rounded.SportsSoccer,
-    "Les matchs à domicile de l'OC Cesson, en National 2.", URL_CLUB_FOOTBALL, "Le site du club",
-    dernier = { d -> d.dernier?.let(::phraseDernierMatch) }, modifier, favoris, basculerFavori)
+    "OC Cesson, National 2 : matchs à domicile.", URL_CLUB_FOOTBALL, "Le site du club",
+    dernier = { d -> d.dernier?.let(::phraseDernierMatch) }, modifier, favoris, basculerFavori,
+    suivantsCompact = SUIVANTS_COMPACT_FOOTBALL, toutVoir = true)
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun <T : ProgrammeMatchs> CarteMatchs(
     etat: EtatModule<T>,
@@ -84,6 +88,8 @@ private fun <T : ProgrammeMatchs> CarteMatchs(
     modifier: Modifier,
     favoris: Set<String>,
     basculerFavori: (String) -> Unit,
+    suivantsCompact: Int = SUIVANTS_COMPACT,
+    toutVoir: Boolean = false,
 ) {
     val maintenant = rememberMaintenant()
     val uri = LocalUriHandler.current
@@ -99,16 +105,19 @@ private fun <T : ProgrammeMatchs> CarteMatchs(
             if (!compact) Text(presentation, style = MaterialTheme.typography.bodyMedium)
             if (matchs.isEmpty()) TexteBientot("Pas de match à domicile annoncé pour l'instant.")
             // Comme les films du cinéma : chaque match, son titre puis ses pastilles (date, coupe, Réserver).
-            matchs.take(1 + when { compact -> SUIVANTS_COMPACT; plein -> SUIVANTS_PLEIN; else -> SUIVANTS_DETAILLE })
-                .forEachIndexed { i, m ->
-                    val cle = m.cleFavori(d!!.club)
-                    LigneMatch(m, i == 0, aujourdhui, compact, cle in favoris, { basculerFavori(cle) }, ::ouvrir)
-                }
+            val affiches = matchs.take(1 + when { compact -> suivantsCompact; plein -> SUIVANTS_PLEIN; else -> SUIVANTS_DETAILLE })
+            affiches.forEachIndexed { i, m ->
+                val cle = m.cleFavori(d!!.club)
+                LigneMatch(m, i == 0, aujourdhui, compact, cle in favoris, { basculerFavori(cle) }, ::ouvrir)
+            }
             if (compact) return@Column
             d?.let(dernier)?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            TextButton(onClick = { ouvrir(lienClub) }) { Text(texteLien) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                if (toutVoir && affiches.size < matchs.size) BoutonToutVoir("Tous les matchs (${matchs.size})")
+                TextButton(onClick = { ouvrir(lienClub) }) { Text(texteLien) }
+            }
         }
     }
 }

@@ -28,8 +28,8 @@ class FootballTest {
     @Test
     fun dernierMatchADomicileOuALExterieur() {
         val m = d.dernier!!
-        assertEquals("Dernier match : défaite 1-2 contre Rennes B, à domicile, le 12 décembre.", phraseDernierMatch(m))
-        assertEquals("Dernier match : victoire 3-0 contre Vannes, à l'extérieur, le 12 décembre.",
+        assertEquals("Dernier match : défaite 1-2 contre Rennes B (12 déc.).", phraseDernierMatch(m))
+        assertEquals("Dernier match : victoire 3-0 contre Vannes (à l'extérieur, 12 déc.).",
             phraseDernierMatch(m.copy(domicile = false, adversaire = "Vannes", scoreCesson = 3, scoreAdversaire = 0)))
     }
 
