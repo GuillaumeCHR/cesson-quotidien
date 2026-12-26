@@ -66,7 +66,10 @@ DETAIL = {
                 "cast": [{"name": n, "order": i} for i, n in enumerate(
                     ["Robert De Niro", "Jodie Foster", "Cybill Shepherd", "Harvey Keitel", "Peter Boyle"])]},
     "release_dates": {"results": [{"iso_3166_1": "US", "release_dates": [{"certification": "R"}]},
-                                  {"iso_3166_1": "FR", "release_dates": [{"certification": ""}, {"certification": "12"}]}]},
+                                  {"iso_3166_1": "FR", "release_dates": [
+                                      {"certification": "", "type": 1, "release_date": "1976-05-20T00:00:00.000Z"},
+                                      {"certification": "12", "type": 3, "release_date": "1976-06-02T00:00:00.000Z"},
+                                      {"certification": "", "type": 3, "release_date": "2026-02-04T00:00:00.000Z"}]}]},
     "external_ids": {"wikidata_id": "Q47221"},
 }
 WD = {"entities": {"Q47221": {"sitelinks": {"frwiki": {"title": "Taxi Driver"}},
@@ -96,11 +99,36 @@ def test_fiche_complete_puis_cache(tmp_path, monkeypatch):
     assert "Inconnu" not in fiches
     assert (f.realisateurs, f.duree_min, f.genres, f.classification, f.annee) == (["Martin Scorsese"], 114, ["Crime", "Drame"], "12", 1976)
     assert f.distribution == ["Robert De Niro", "Jodie Foster", "Cybill Shepherd", "Harvey Keitel"]
+    assert f.sortie_france == date(1976, 6, 2)  # en salle : ni l'avant-première, ni la reprise
     assert f.titre_original is None and f.affiche == "affiches/103.jpg"
     assert f.resume == "Vétéran du Vietnam, Travis Bickle est chauffeur de taxi la nuit à New York."
     assert (public / "affiches" / "103.jpg").read_bytes().startswith(b"\xff\xd8")
     assert f.allocine.endswith("cfilm=1405.html") and f.wikipedia.endswith("/Taxi_Driver")
     assert json.loads((etat / "fiches_films.json").read_text())["titres"]["inconnu"]["tmdb"] is None
+
+
+def test_fiche_d_une_ancienne_version_redemandee(tmp_path, monkeypatch):
+    """Une fiche en cache sans date de sortie est redemandée ; TMDB muet, elle sert encore."""
+    jeton = tmp_path / "tmdb.env"
+    jeton.write_text("jeton=eyJessai\n")
+    monkeypatch.setenv("CESSON_TMDB_IDENTIFIANTS", str(jeton))
+    etat, le = tmp_path / "etat", MAINTENANT.isoformat()
+    etat.mkdir()
+    (etat / "fiches_films.json").write_text(json.dumps({
+        "titres": {"taxidriver1976": {"tmdb": 103, "le": le}},
+        "fiches": {"103": {"fiche": {"tmdb": 103, "titre": "Taxi Driver", "page_tmdb": "https://www.themoviedb.org/movie/103"},
+                           "le": le}}}))
+    def lire():
+        with httpx.Client() as client:
+            return FichesFilms(tmp_path / "public", etat).completer(client, [{"titre": "Taxi driver (1976)"}], MAINTENANT)
+    with respx.mock() as mock:
+        mock.get(f"{API}/movie/103").mock(return_value=httpx.Response(404))
+        assert lire()["Taxi driver (1976)"].sortie_france is None
+    with respx.mock() as mock:
+        mock.get(f"{API}/movie/103").mock(return_value=httpx.Response(200, json=DETAIL))
+        mock.get(WIKIDATA).mock(return_value=httpx.Response(200, json=WD))
+        mock.get(IMAGES + "/affiche.jpg").mock(return_value=httpx.Response(200, content=b"\xff\xd8\xff jpeg"))
+        assert lire()["Taxi driver (1976)"].sortie_france == date(1976, 6, 2)
 
 
 def test_sans_jeton_ni_reseau_les_fiches_en_cache_restent(tmp_path, monkeypatch):

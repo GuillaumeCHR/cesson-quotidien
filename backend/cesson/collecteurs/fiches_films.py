@@ -54,6 +54,8 @@ VERIFIER_REALISATEUR = 3  # candidats dont on lit les crédits au plus
 DOSSIER_AFFICHES = "affiches"
 CACHE = "fiches_films.json"
 REVOIR_FICHE = timedelta(days=7)
+VERSION_FICHE = 2  # à augmenter quand une fiche gagne un champ : celles du cache sont alors redemandées
+SORTIE_EN_SALLE = 3  # type de sortie TMDB (1 : avant-première, 2 : sortie limitée, 4 et plus : vidéo, télévision)
 REVOIR_SANS_FILM = timedelta(days=1)
 GARDER_AFFICHE = timedelta(days=60)  # après la dernière séance
 RECENTE = timedelta(days=92)
@@ -67,6 +69,7 @@ class Fiche(Modele):
     titre: str  # titre français de TMDB
     titre_original: str | None = None  # s'il diffère
     annee: int | None = None
+    sortie_france: date | None = None  # sortie en salle en France
     realisateurs: list[str] = []
     distribution: list[str] = []  # quatre premiers rôles
     duree_min: int | None = None
@@ -141,6 +144,7 @@ def fiche_de(detail: dict, liens: dict[str, str], affiche: str | None = None) ->
     classification = next((v["certification"].strip() for v in visas if (v.get("certification") or "").strip()), None)
     if classification in ("U", "TP", "Tous publics"):
         classification = None
+    sorties = [d for v in visas if v.get("type") == SORTIE_EN_SALLE and (d := _date((v.get("release_date") or "")[:10]))]
     titre = detail.get("title") or detail.get("original_title") or ""
     original = detail.get("original_title")
     annee = _date(detail.get("release_date"))
@@ -149,6 +153,7 @@ def fiche_de(detail: dict, liens: dict[str, str], affiche: str | None = None) ->
         titre=titre,
         titre_original=original if original and cle(original) != cle(titre) else None,
         annee=annee.year if annee else None,
+        sortie_france=min(sorties, default=None),
         realisateurs=[p["name"] for p in credits.get("crew", []) if p.get("job") == "Director"][:2],
         distribution=[p["name"] for p in sorted(credits.get("cast", []), key=lambda p: p.get("order", 99))][:4],
         duree_min=detail.get("runtime") or None,
@@ -321,15 +326,20 @@ class FichesFilms:
 
     def _fiche(self, client, entetes, ident: int, maintenant: datetime) -> Fiche | None:
         connue = self.cache["fiches"].get(str(ident))
-        if connue and (entetes is None or maintenant - datetime.fromisoformat(connue["le"]) < REVOIR_FICHE):
-            connue["vue"] = maintenant.isoformat()
-            fiche = Fiche.model_validate(connue["fiche"])
-            # Le résumé est recalculé à chaque fois : une fiche en cache profite des corrections de premiere_phrase.
-            return fiche if not fiche.synopsis else fiche.model_copy(update={"resume": premiere_phrase(fiche.synopsis)})
+        a_jour = connue and connue.get("version") == VERSION_FICHE and (
+            maintenant - datetime.fromisoformat(connue["le"]) < REVOIR_FICHE)
+        if connue and (entetes is None or a_jour):
+            return self._du_cache(connue, maintenant)
         if entetes is None:
             return None
-        detail = obtenir(client, f"{API}/movie/{ident}", headers=entetes, params={
-            "language": "fr-FR", "append_to_response": "credits,release_dates,external_ids"}).json()
+        try:
+            detail = obtenir(client, f"{API}/movie/{ident}", headers=entetes, params={
+                "language": "fr-FR", "append_to_response": "credits,release_dates,external_ids"}).json()
+        except ErreurSource as e:
+            if not connue:
+                raise
+            log.warning("fiche TMDB %s pas revue, celle du cache reste : %s", ident, e)
+            return self._du_cache(connue, maintenant)
         liens: dict[str, str] = {}
         if (qid := (detail.get("external_ids") or {}).get("wikidata_id")):
             try:
@@ -344,8 +354,16 @@ class FichesFilms:
         affiche = self._affiche(client, ident, chemin) if (chemin := detail.get("poster_path")) else None
         fiche = fiche_de(detail, liens, affiche)
         self.cache["fiches"][str(ident)] = {"fiche": fiche.model_dump(mode="json", exclude_none=True),
-                                            "le": maintenant.isoformat(), "vue": maintenant.isoformat()}
+                                            "le": maintenant.isoformat(), "vue": maintenant.isoformat(),
+                                            "version": VERSION_FICHE}
         return fiche
+
+    @staticmethod
+    def _du_cache(connue: dict, maintenant: datetime) -> Fiche:
+        connue["vue"] = maintenant.isoformat()
+        fiche = Fiche.model_validate(connue["fiche"])
+        # Le résumé est recalculé à chaque fois : une fiche en cache profite des corrections de premiere_phrase.
+        return fiche if not fiche.synopsis else fiche.model_copy(update={"resume": premiere_phrase(fiche.synopsis)})
 
     def _affiche(self, client, ident: int, chemin: str) -> str | None:
         relatif = f"{DOSSIER_AFFICHES}/{ident}.jpg"

@@ -27,7 +27,8 @@ data class DonneesCinema(
 data class Film(
     val titre: String,
     val vo: Boolean = false,
-    @SerialName("sortie_nationale") val sortieNationale: Boolean = false,
+    @SerialName("sortie_nationale") val sortieNationale: Boolean = false, // séances du jour de la sortie
+    @SerialName("avant_premiere") val avantPremiere: Boolean = false, // séances d'avant la sortie
     val seances: List<Seance> = emptyList(),
     val fiche: Fiche? = null,
     @SerialName("page_salle") val pageSalle: String? = null, // page du film sur le site du cinéma (réservation)
@@ -80,6 +81,14 @@ fun seancesDuJour(d: DonneesCinema, jour: LocalDate, maintenant: Instant): List<
         f.seances.filter { it.debut.atZone(FuseauCesson).toLocalDate() == jour && !it.debut.isBefore(maintenant.minusSeconds(15 * 60)) }
             .takeIf { it.isNotEmpty() }?.let { f to it }
     }.sortedBy { it.second.first().debut }
+
+/**
+ * Note des séances d'un jour (« Présenté par… »). Le serveur y répète « Avant-première » pour les versions de l'app
+ * sans l'étiquette : seule, elle ferait doublon.
+ */
+fun noteDuJour(film: Film, seances: List<Seance>): String? =
+    seances.mapNotNull { it.note }.firstOrNull()?.let { if (film.avantPremiere) it.removePrefix("Avant-première. ") else it }
+        ?.takeUnless { film.avantPremiere && it == "Avant-première" }
 
 /** Jours qui ont au moins une séance à venir, à partir d'aujourd'hui. */
 fun joursDeSeance(d: DonneesCinema, maintenant: Instant): List<LocalDate> {

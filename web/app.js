@@ -916,6 +916,7 @@ async function carteCinema() {
         el("div", { classe: "etire" }, el("strong", {}, film.titre),
           film.fiche && ligneFiche(film.fiche) && el("div", { classe: "doux petit" }, ligneFiche(film.fiche)),
           film.fiche?.resume && el("div", { classe: "resume" }, film.fiche.resume)),
+        film.avant_premiere && pastille("Avant-première", "ouvert"), film.sortie_nationale && pastille("Sortie nationale", "ouvert"),
         (film.vo || s.version) && pastille(s.version || "VO", "neutre"), s.tarif && el("span", { classe: "doux petit" }, s.tarif),
         // « Réserver » : la page du film sur le site du cinéma (rapide), où l'on choisit sa séance ; pas de lien direct
         // par séance, la billetterie met souvent 10 à 20 s à répondre.

@@ -50,7 +50,7 @@ private fun heure(s: Seance) = s.debut.atZone(FuseauCesson).let { "${it.hour}h${
 
 /**
  * Cinéma Le Sévigné : séances jour par jour (aujourd'hui d'abord), d'après la grille mensuelle de la salle.
- * Étiquettes VO et Sortie nationale ; version (VO/VF), tarif particulier et note de séance quand le programme en donne.
+ * Étiquettes VO, Avant-première et Sortie nationale ; version (VO/VF), tarif particulier et note de séance quand le programme en donne.
  * Fiche du film quand le serveur l'a reconnu (TMDB) : affiche, « réalisateur · durée · genre », résumé d'une ligne,
  * et la bulle « Réserver » vers la page du film sur le site du cinéma. Compact : affiche et ligne seulement.
  */
@@ -94,10 +94,11 @@ fun CarteCinema(
                                     Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics(mergeDescendants = true) {
                                         contentDescription = listOfNotNull(
                                             film.titre, film.fiche?.let(::ligneFiche), film.fiche?.resume.takeIf { !compact },
-                                            "version originale".takeIf { film.vo }, "sortie nationale".takeIf { film.sortieNationale },
+                                            "version originale".takeIf { film.vo }, "avant-première".takeIf { film.avantPremiere },
+                                            "sortie nationale".takeIf { film.sortieNationale },
                                             "séances à " + seances.joinToString(", ") { heure(it) + (it.version?.let { v -> " en $v" } ?: "") },
                                             seances.mapNotNull { it.tarif }.firstOrNull()?.let { "tarif $it" },
-                                            seances.mapNotNull { it.note }.firstOrNull(),
+                                            noteDuJour(film, seances),
                                         ).joinToString(", ")
                                     },
                                     verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -133,9 +134,10 @@ fun CarteCinema(
                                                 })
                                         }
                                         if (film.vo) Pastille("VO", Ton.NEUTRE)
+                                        if (film.avantPremiere) Pastille("Avant-première", Ton.OUVERT)
                                         if (film.sortieNationale) Pastille("Sortie nationale", Ton.OUVERT)
                                     }
-                                    if (!compact) seances.mapNotNull { it.note }.firstOrNull()?.let {
+                                    if (!compact) noteDuJour(film, seances)?.let {
                                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
 

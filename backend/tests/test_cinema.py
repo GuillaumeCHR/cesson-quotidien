@@ -1,5 +1,5 @@
 import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
@@ -197,8 +197,12 @@ def test_publication_depuis_le_journal(tmp_path):
     d = FichierModule[DonneesCinema].model_validate_json(publieur.chemin("cinema").read_text()).donnees
     assert d.films[0].titre == "Demain je tombe amoureux"  # le 10 à 20h30
     assert "Camembert" not in {x.titre for x in d.films}
-    dune = next(x for x in d.films if x.titre == "Dune : Troisième partie")
-    assert dune.sortie_nationale and {s.version for s in dune.seances} == {"VO", "VF"}
+    # « Sortie nationale » : le 16 décembre seulement, pas aux séances suivantes.
+    dune = [x for x in d.films if x.titre == "Dune : Troisième partie"]
+    assert [x.sortie_nationale for x in dune] == [True, False]
+    assert {s.debut.astimezone(PARIS).date() for s in dune[0].seances} == {date(2026, 12, 16)}
+    assert all(s.debut.astimezone(PARIS).date() > date(2026, 12, 16) for s in dune[1].seances)
+    assert {s.version for x in dune for s in x.seances} == {"VO", "VF"}
     # Réservation : chaque séance de décembre en vente a son lien, chaque film sa page sur le site.
     decembre = [s for x in d.films for s in x.seances if s.debut.month == 12]
     assert decembre and all(s.reservation and s.reservation.startswith("https://tickets.allocine.fr/") for s in decembre)
@@ -207,6 +211,78 @@ def test_publication_depuis_le_journal(tmp_path):
     assert en_vente and all(re.fullmatch(r"https://www\.cinesevigne\.fr/movies/\d+-[a-z0-9-]+/", x.page_salle or "")
                             for x in en_vente)
     assert all(x.page_salle is None for x in d.films if x not in en_vente)  # séances de janvier pas encore en vente
+
+
+def test_sortie_nationale_le_jour_meme_seulement():
+    from cesson.collecteurs.cinema import Seance
+    seances = [Seance(debut=datetime(2026, 12, j, 20, 30, tzinfo=PARIS)) for j in (15, 16, 17, 26)]
+
+    def etiquettes(detail, jour, seances=seances):
+        film = {"titre": "Film", "sortie_nationale": True, "seances": seances, "detail": detail}
+        brut = {"grille": {"films": [film], "annonces": [], "tarifs": None}, "lien": URL_SITE}
+        d = CollecteurCinema().convertir(brut, datetime(2026, 12, jour, 9, 0, tzinfo=timezone.utc))
+        return {s.debut.day: x.sortie_nationale for x in d.films for s in x.seances}
+
+    sortie = {"release": "2026-12-16"}
+    assert etiquettes(sortie, 10) == {15: False, 16: True, 17: False, 26: False}  # avant-première comprise
+    assert etiquettes(sortie, 17) == {17: False, 26: False}
+    # Sans date de sortie : la première séance, si c'est un mercredi ; sinon, dans le doute, rien.
+    assert etiquettes(None, 10, seances[1:]) == {16: True, 17: False, 26: False}
+    assert etiquettes(None, 17, seances[1:]) == {17: False, 26: False}
+    assert not any(etiquettes(None, 10).values())  # un mardi : avant-première
+
+
+def test_avant_premiere():
+    from cesson.collecteurs.cinema import Seance
+
+    def lire(detail, notes, fiche=None):
+        seances = [Seance(debut=datetime(2026, 12, j, 20, 30, tzinfo=PARIS), note=n) for j, n in notes.items()]
+        # Rien dans le programme : la date du site suffit pour l'avant-première comme pour le jour de la sortie.
+        site = [{"id": "1", "titre": "Film", "vo": False, "page_salle": None, "seances": seances, "detail": detail}]
+        d = CollecteurCinema().convertir({"grille": reunir(site, None), "lien": URL_SITE, "fiches": {"Film": fiche} if fiche else {}},
+                                         datetime(2026, 12, 10, 9, 0, tzinfo=timezone.utc))
+        return {s.debut.day: (x.avant_premiere, x.sortie_nationale, s.note) for x in d.films for s in x.seances}
+
+    assert lire({"release": "2026-12-16"}, {13: None, 15: "En présence de l'équipe", 16: None, 17: "Débat"}) == {
+        13: (True, False, "Avant-première"), 15: (True, False, "Avant-première. En présence de l'équipe"),
+        16: (False, True, None), 17: (False, False, "Débat")}
+    # Sans date sur le site : celle de TMDB. Avec les deux, celle du site.
+    fiche = Fiche(tmdb=1, titre="Film", sortie_france=date(2026, 12, 16), page_tmdb="https://tmdb/1")
+    assert lire({}, {15: None, 16: None, 17: None}, fiche) == {
+        15: (True, False, "Avant-première"), 16: (False, True, None), 17: (False, False, None)}
+    assert lire({"release": "2026-12-09"}, {15: None, 16: None}, fiche) == {15: (False, False, None), 16: (False, False, None)}
+    # Date de sortie inconnue : seulement si le programme le dit.
+    assert lire({}, {13: "Avant-première suivie d'un débat", 16: None}) == {
+        13: (True, False, "Avant-première suivie d'un débat"), 16: (False, False, None)}
+
+
+def test_sortie_nationale_chaque_jour_avec_chaque_source():
+    """Les vrais programmes de novembre et décembre 2026, rejoués jour par jour, avec le site, les PDF ou les deux :
+    l'étiquette n'apparaît que le jour de la sortie."""
+    import json
+    from cesson.collecteurs.cinema import fusionner
+    journal, grille = lire_journal(JOURNAL, date(2026, 11, 29)), lire_grille(PDF, date(2026, 11, 29))
+    site = lire_site(json.loads(SEANCES_SITE), json.loads(FILMS_SITE), PLAN_SITE)
+    sorties = {"laffairemarieclaire": date(2026, 11, 4), "1518": date(2026, 11, 11), "unbonpetitsoldat": date(2026, 11, 25),
+               "dunetroisiemepartie": date(2026, 12, 16)}
+    vus = set()
+    for avec_site, pdfs in ((True, [journal, grille]), (True, [journal]), (True, []), (False, [journal, grille]),
+                            (False, [journal]), (False, [grille])):
+        for n in range(60):
+            jour = date(2026, 11, 4) + timedelta(days=n)
+            # Le site n'annonce que les séances à venir.
+            a_venir = [f for f in (dict(f, seances=[s for s in f["seances"] if s.debut.date() >= jour]) for f in site)
+                       if f["seances"]] if avec_site else []
+            g = reunir(a_venir, fusionner(pdfs) if pdfs else None)
+            if not any(s.debut.date() >= jour for f in g["films"] for s in f["seances"]):
+                continue
+            maintenant = datetime(jour.year, jour.month, jour.day, 8, tzinfo=PARIS)
+            for f in CollecteurCinema().convertir({"grille": g, "lien": URL_SITE}, maintenant).films:
+                assert not f.avant_premiere  # aucune dans ces deux mois
+                if f.sortie_nationale:
+                    assert {s.debut.astimezone(PARIS).date() for s in f.seances} == {sorties[cle(f.titre)]}, (jour, f.titre)
+                    vus.add(cle(f.titre))
+    assert vus == set(sorties)  # et elle apparaît bien ce jour-là
 
 
 def test_lire_site():
@@ -300,9 +376,9 @@ def test_transition_entre_deux_mois(tmp_path):
     assert jours[0] == date(2026, 11, 29) and date(2026, 12, 1) in jours and jours[-1] == date(2027, 1, 5)
     assert sum(1 for j in jours if j <= date(2026, 12, 6)) >= 7
     assert d.grille.endswith("GRILLE_NOVEMBRE/view")  # le programme du mois en cours
-    # Un film des deux programmes n'apparaît qu'une fois, avec les séances de chacun.
-    titres = [f.titre for f in d.films]
-    assert len(titres) == len({cle(t) for t in titres})
+    # Un film des deux programmes n'apparaît qu'une fois, avec les séances de chacun (le jour d'une sortie nationale à part).
+    entrees = [(cle(f.titre), f.sortie_nationale) for f in d.films]
+    assert len(entrees) == len(set(entrees))
 
 
 def test_grille_en_images_le_journal_prend_le_relais(tmp_path):

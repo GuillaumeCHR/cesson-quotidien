@@ -31,6 +31,15 @@ class CinemaTest {
     }
 
     @Test
+    fun avantPremiereSansDoublonDansLaNote() {
+        fun note(texte: String?, avant: Boolean) =
+            noteDuJour(Film("Film", avantPremiere = avant), listOf(Seance(maintenant, note = texte)))
+        assertEquals(null, note("Avant-première", true))
+        assertEquals("En présence de l'équipe", note("Avant-première. En présence de l'équipe", true))
+        assertEquals("Débat", note("Débat", false))
+    }
+
+    @Test
     fun seanceDejaPasseeRetiree() {
         // Dimanche 15h : la séance de 14h00 est passée depuis plus d'un quart d'heure.
         val s = seancesDuJour(d, LocalDate.of(2026, 11, 15), Instant.parse("2026-11-15T14:00:00Z"))

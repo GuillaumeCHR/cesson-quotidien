@@ -74,7 +74,8 @@ URL_FILMS_SITE = f"{URL_SITE}api/gatsby-source-boxofficeapi/movies"
 URL_PLAN_SITE = f"{URL_SITE}sitemap-0.xml"
 JOURS_SITE = 45  # la billetterie ouvre les séances au fil du mois
 VO_SITE = "Localization.Version.Original"
-SORTIE_RECENTE = timedelta(days=7)  # « Sortie nationale » : film sorti dans la semaine de sa première séance
+AVANT_PREMIERE = "Avant-première"
+_AVANT_PREMIERE = re.compile(r"avant[\s-]*premi[eè]re", re.I)
 MOIS_GRILLE = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre",
                "novembre", "decembre"]
 COLONNE_TITRES = 270  # au-delà, on est dans les colonnes des jours
@@ -99,7 +100,8 @@ class Seance(Modele):
 class Film(Modele):
     titre: str
     vo: bool = False
-    sortie_nationale: bool = False
+    sortie_nationale: bool = False  # séances du jour de la sortie
+    avant_premiere: bool = False  # séances d'avant la sortie
     seances: list[Seance]
     fiche: Fiche | None = None  # facultative : film non reconnu, ou TMDB injoignable
     page_salle: str | None = None  # page du film sur le site du cinéma (séances et réservation)
@@ -108,7 +110,8 @@ class Film(Modele):
 class DonneesCinema(Modele):
     salle: str
     adresse: str | None = None
-    films: list[Film]  # séances à venir seulement, films triés par prochaine séance
+    films: list[Film]  # séances à venir seulement, triés par prochaine séance ; un film a une entrée
+    # par étiquette (avant-première, jour de la sortie, ensuite)
     annonces: list[str] = []
     tarifs: str | None = None
     grille: str  # lien vers le programme d'origine (grille ou journal)
@@ -750,10 +753,37 @@ def reunir(site: list[dict], programme: dict | None) -> dict:
                 cible["fiche_pdf"] = p["fiche_pdf"]
     for f in films:
         f["seances"].sort(key=lambda s: s.debut)
-        sortie = _jour_iso((f.get("detail") or {}).get("release"))
-        if sortie and f["seances"] and timedelta(0) <= f["seances"][0].debut.date() - sortie <= SORTIE_RECENTE:
-            f["sortie_nationale"] = True
     return {"films": films, "annonces": programme["annonces"], "tarifs": programme["tarifs"]}
+
+
+def date_de_sortie(f: dict, fiche: Fiche | None = None) -> date | None:
+    """Sortie en France : la date du site du cinéma (base AlloCiné), à défaut celle de TMDB."""
+    site, tmdb = _jour_iso((f.get("detail") or {}).get("release")), fiche.sortie_france if fiche else None
+    if site and tmdb and site != tmdb:
+        log.info("cinéma : « %s » sort le %s d'après le site, le %s d'après TMDB ; date du site retenue", f["titre"], site, tmdb)
+    return site or tmdb
+
+
+def jour_de_sortie(f: dict, sortie: date | None, annoncee: bool) -> date | None:
+    """Jour qui porte « Sortie nationale » : la date de sortie. Inconnue, et si le programme annonce une sortie nationale,
+    le jour de la première séance, à condition que ce soit un mercredi, jour des sorties en France : sinon les premières
+    séances manquent, ou c'est une avant-première. Dans le doute, aucun : pas d'étiquette plutôt qu'une fausse."""
+    if sortie or not annoncee:
+        return sortie
+    premier = min((s.debut.astimezone(PARIS).date() for s in f["seances"]), default=None)
+    return premier if premier and premier.weekday() == 2 else None
+
+
+def est_avant_premiere(s: Seance, sortie: date | None) -> bool:
+    """Séance d'avant la date de sortie, ou annoncée comme telle dans le programme."""
+    return bool(sortie and s.debut.astimezone(PARIS).date() < sortie or _AVANT_PREMIERE.search(s.note or ""))
+
+
+def _noter_avant_premiere(s: Seance) -> Seance:
+    """La mention dans la note aussi : les versions de l'app jusqu'à la 1.3.0 n'ont pas l'étiquette."""
+    if _AVANT_PREMIERE.search(s.note or ""):
+        return s
+    return s.model_copy(update={"note": f"{AVANT_PREMIERE}. {s.note}" if s.note else AVANT_PREMIERE})
 
 
 def _jour_iso(valeur: Any) -> date | None:
@@ -945,8 +975,19 @@ class CollecteurCinema(Collecteur[DonneesCinema]):
                 continue
             titre, vo, sortie = nettoyer_titre(f["titre"])
             vo, sortie = vo or f.get("vo", False), sortie or f.get("sortie_nationale", False)
-            films.append(Film(titre=titre, vo=vo, sortie_nationale=sortie, seances=seances,
-                              fiche=brut.get("fiches", {}).get(titre), page_salle=f.get("page_salle")))
+            # « Avant-première » et « Sortie nationale » (le jour même seulement) : une entrée par étiquette, car les
+            # applications affichent l'étiquette du film à toutes ses séances.
+            fiche = brut.get("fiches", {}).get(titre)
+            date_sortie = date_de_sortie(f, fiche)
+            jour = jour_de_sortie(f, date_sortie, annoncee=sortie)
+            avant = [s for s in seances if est_avant_premiere(s, date_sortie)]
+            le_jour_meme = [s for s in seances if s not in avant and s.debut.astimezone(PARIS).date() == jour]
+            ensuite = [s for s in seances if s not in avant and s not in le_jour_meme]
+            for groupe in ([_noter_avant_premiere(s) for s in avant], le_jour_meme, ensuite):
+                if groupe:
+                    films.append(Film(titre=titre, vo=vo, sortie_nationale=groupe is le_jour_meme,
+                                      avant_premiere=bool(avant) and groupe[0].debut == avant[0].debut, seances=groupe,
+                                      fiche=fiche, page_salle=f.get("page_salle")))
         films.sort(key=lambda f: f.seances[0].debut)
         return DonneesCinema(salle=self.config.get("nom", "Cinéma Le Sévigné"), adresse=self.config.get("adresse"),
                              films=films, annonces=g["annonces"], tarifs=g["tarifs"], grille=brut["lien"])
