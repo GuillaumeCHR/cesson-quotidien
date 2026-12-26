@@ -10,6 +10,9 @@ L'année vient de la saison, déduite des dates complètes de l'accueil (août �
 National 2 se joue presque toujours le samedi : si les dates obtenues tombent surtout un autre jour, les deux pages ne
 parlent pas de la même saison et on refuse la collecte. Un match déplacé se voit d'abord sur l'accueil : sa date
 l'emporte sur celle de la billetterie.
+
+Le club met le même lien d'achat (sa page HelloAsso) sur tous les matchs, mais n'y vend que le prochain match à domicile
+(vérifié le 26 déc. 2026) : lui seul garde le lien.
 """
 
 from __future__ import annotations
@@ -55,7 +58,7 @@ class MatchFootball(Modele):
     salle: str  # « Stade Roger Belliard »
     score_cesson: int | None = None
     score_adversaire: int | None = None
-    billetterie: str | None = None
+    billetterie: str | None = None  # prochain match à domicile seulement
 
 
 class DernierMatch(Modele):
@@ -247,8 +250,10 @@ class CollecteurFootball(Collecteur[DonneesFootball]):
     def convertir(self, brut: Any, maintenant: datetime) -> DonneesFootball:
         debut = saison(brut["accueil"])
         matchs = matchs_de_la_saison(brut["accueil"], brut["billetterie"])
+        a_venir = [m for m in matchs if m.debut + timedelta(hours=3) > maintenant]
         return DonneesFootball(
-            saison=f"{debut}-{debut + 1}", a_venir=[m for m in matchs if m.debut + timedelta(hours=3) > maintenant],
+            saison=f"{debut}-{debut + 1}",
+            a_venir=a_venir[:1] + [m.model_copy(update={"billetterie": None}) for m in a_venir[1:]],
             dernier=lire_dernier(brut["accueil"]),
         )
 

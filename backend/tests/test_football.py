@@ -38,6 +38,13 @@ def test_matchs_restants_avec_l_annee_deduite():
     assert premier.billetterie == "https://www.helloasso.com/associations/olympique-club-cessonnais-football"
 
 
+def test_seul_le_prochain_match_a_domicile_est_reservable():
+    assert [bool(m.billetterie) for m in donnees().a_venir] == [True] + [False] * 6
+    # Une fois joué, c'est le suivant qui passe en vente.
+    apres = donnees(maintenant=datetime(2027, 1, 24, 8, 0, tzinfo=timezone.utc)).a_venir
+    assert apres[0].adversaire == "Lannion" and [bool(m.billetterie) for m in apres] == [True] + [False] * 5
+
+
 def test_dernier_match():
     der = donnees().dernier
     assert (der.adversaire, der.domicile, der.score_cesson, der.score_adversaire) == ("Rennes B", True, 1, 2)

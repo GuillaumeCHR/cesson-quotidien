@@ -5,8 +5,8 @@
     "source": "Site de l'OC Cesson Football (extraction)",
     "licence": "Informations publiques du club ; le match se réserve chez le club",
     "url_source": "https://www.occessonfootball.com/wp/billetterie/",
-    "recupere_le": "2026-12-26T13:29:13.476643Z",
-    "valide_jusqu_a": "2026-12-28T13:29:13.476643Z",
+    "recupere_le": "2026-12-26T13:42:18.900409Z",
+    "valide_jusqu_a": "2026-12-28T13:42:18.900409Z",
     "etat": "ok"
   },
   "donnees": {
@@ -29,8 +29,7 @@
         "adversaire": "Lannion",
         "competition": "National 2",
         "tour": "14e journée",
-        "salle": "Stade Roger Belliard",
-        "billetterie": "https://www.helloasso.com/associations/olympique-club-cessonnais-football"
+        "salle": "Stade Roger Belliard"
       },
       {
         "id": "national-2-16e-journee-vitre",
@@ -39,8 +38,7 @@
         "adversaire": "Vitré",
         "competition": "National 2",
         "tour": "16e journée",
-        "salle": "Stade Roger Belliard",
-        "billetterie": "https://www.helloasso.com/associations/olympique-club-cessonnais-football"
+        "salle": "Stade Roger Belliard"
       },
       {
         "id": "national-2-19e-journee-af-virois",
@@ -49,8 +47,7 @@
         "adversaire": "AF Virois",
         "competition": "National 2",
         "tour": "19e journée",
-        "salle": "Stade Roger Belliard",
-        "billetterie": "https://www.helloasso.com/associations/olympique-club-cessonnais-football"
+        "salle": "Stade Roger Belliard"
       },
       {
         "id": "national-2-21e-journee-saint-pierre-de-milizac",
@@ -59,8 +56,7 @@
         "adversaire": "Saint-Pierre de Milizac",
         "competition": "National 2",
         "tour": "21e journée",
-        "salle": "Stade Roger Belliard",
-        "billetterie": "https://www.helloasso.com/associations/olympique-club-cessonnais-football"
+        "salle": "Stade Roger Belliard"
       },
       {
         "id": "national-2-23e-journee-ta-rennes",
@@ -69,8 +65,7 @@
         "adversaire": "TA Rennes",
         "competition": "National 2",
         "tour": "23e journée",
-        "salle": "Stade Roger Belliard",
-        "billetterie": "https://www.helloasso.com/associations/olympique-club-cessonnais-football"
+        "salle": "Stade Roger Belliard"
       },
       {
         "id": "national-2-25e-journee-saint-lo",
@@ -79,8 +74,7 @@
         "adversaire": "Saint-Lô",
         "competition": "National 2",
         "tour": "25e journée",
-        "salle": "Stade Roger Belliard",
-        "billetterie": "https://www.helloasso.com/associations/olympique-club-cessonnais-football"
+        "salle": "Stade Roger Belliard"
       }
     ],
     "dernier": {
