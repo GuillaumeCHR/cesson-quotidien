@@ -24,7 +24,6 @@ import com.yogistudio.cesson.actus.cinema
 import com.yogistudio.cesson.actus.mediatheque
 import com.yogistudio.cesson.actus.prochainRappelUneHeureAvant
 import com.yogistudio.cesson.actus.RappelSpectacle
-import com.yogistudio.cesson.actus.handball
 import com.yogistudio.cesson.core.ui.FuseauCesson
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
@@ -32,7 +31,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Rappels des favoris, un seul réglage (Réglages → Notifications → Mes favoris) :
  * - spectacles de la saison culturelle : la veille à 18h, 1 h avant, et dès que la Ville l'annonce annulé ou reporté ;
- * - matchs de handball (préfixe « handball: ») : la veille à 18h et 1 h avant ;
+ * - matchs de handball et de football (préfixes « handball: » et « football: ») : la veille à 18h et 1 h avant ;
  * - séances du cinéma (préfixe « cinema: ») et animations de la médiathèque (« mediatheque: ») : 1 h avant.
  * Contrôles à 9h, 13h et 18h, plus un réveil 1 h avant chaque favori (à quelques minutes près : WorkManager), sur le
  * téléphone.

@@ -1,0 +1,96 @@
+{
+  "module": "football",
+  "version_schema": 1,
+  "meta": {
+    "source": "Site de l'OC Cesson Football (extraction)",
+    "licence": "Informations publiques du club ; le match se réserve chez le club",
+    "url_source": "https://www.occessonfootball.com/wp/billetterie/",
+    "recupere_le": "2026-12-26T13:29:13.476643Z",
+    "valide_jusqu_a": "2026-12-28T13:29:13.476643Z",
+    "etat": "ok"
+  },
+  "donnees": {
+    "saison": "2026-2027",
+    "a_venir": [
+      {
+        "id": "national-2-12e-journee-saint-brieuc-ginglin",
+        "debut": "2027-01-23T18:00:00+01:00",
+        "horaire_a_confirmer": false,
+        "adversaire": "Saint-Brieuc Ginglin",
+        "competition": "National 2",
+        "tour": "12e journée",
+        "salle": "Stade Roger Belliard",
+        "billetterie": "https://www.helloasso.com/associations/olympique-club-cessonnais-football"
+      },
+      {
+        "id": "national-2-14e-journee-lannion",
+        "debut": "2027-02-13T18:00:00+01:00",
+        "horaire_a_confirmer": false,
+        "adversaire": "Lannion",
+        "competition": "National 2",
+        "tour": "14e journée",
+        "salle": "Stade Roger Belliard",
+        "billetterie": "https://www.helloasso.com/associations/olympique-club-cessonnais-football"
+      },
+      {
+        "id": "national-2-16e-journee-vitre",
+        "debut": "2027-03-06T18:00:00+01:00",
+        "horaire_a_confirmer": false,
+        "adversaire": "Vitré",
+        "competition": "National 2",
+        "tour": "16e journée",
+        "salle": "Stade Roger Belliard",
+        "billetterie": "https://www.helloasso.com/associations/olympique-club-cessonnais-football"
+      },
+      {
+        "id": "national-2-19e-journee-af-virois",
+        "debut": "2027-04-03T18:00:00+02:00",
+        "horaire_a_confirmer": false,
+        "adversaire": "AF Virois",
+        "competition": "National 2",
+        "tour": "19e journée",
+        "salle": "Stade Roger Belliard",
+        "billetterie": "https://www.helloasso.com/associations/olympique-club-cessonnais-football"
+      },
+      {
+        "id": "national-2-21e-journee-saint-pierre-de-milizac",
+        "debut": "2027-04-17T18:00:00+02:00",
+        "horaire_a_confirmer": false,
+        "adversaire": "Saint-Pierre de Milizac",
+        "competition": "National 2",
+        "tour": "21e journée",
+        "salle": "Stade Roger Belliard",
+        "billetterie": "https://www.helloasso.com/associations/olympique-club-cessonnais-football"
+      },
+      {
+        "id": "national-2-23e-journee-ta-rennes",
+        "debut": "2027-05-01T18:00:00+02:00",
+        "horaire_a_confirmer": false,
+        "adversaire": "TA Rennes",
+        "competition": "National 2",
+        "tour": "23e journée",
+        "salle": "Stade Roger Belliard",
+        "billetterie": "https://www.helloasso.com/associations/olympique-club-cessonnais-football"
+      },
+      {
+        "id": "national-2-25e-journee-saint-lo",
+        "debut": "2027-05-15T18:00:00+02:00",
+        "horaire_a_confirmer": false,
+        "adversaire": "Saint-Lô",
+        "competition": "National 2",
+        "tour": "25e journée",
+        "salle": "Stade Roger Belliard",
+        "billetterie": "https://www.helloasso.com/associations/olympique-club-cessonnais-football"
+      }
+    ],
+    "dernier": {
+      "date": "2026-12-12",
+      "domicile": true,
+      "adversaire": "Rennes B",
+      "competition": "National 2",
+      "tour": "10e journée",
+      "score_cesson": 1,
+      "score_adversaire": 2
+    }
+  }
+}

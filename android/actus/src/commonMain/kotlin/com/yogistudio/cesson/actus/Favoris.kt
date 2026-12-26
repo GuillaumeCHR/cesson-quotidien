@@ -6,7 +6,7 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 import com.yogistudio.cesson.core.ui.FuseauCesson
 
-// Favoris : spectacles de la saison culturelle, matchs de handball (« handball:… »), séances du cinéma
+// Favoris : spectacles de la saison culturelle, matchs (« handball:… », « football:… »), séances du cinéma
 // (« cinema:… ») et animations de la médiathèque (« mediatheque:… »), dans une seule liste sur le téléphone. Chacun a un rappel 1 h avant son début ; spectacles et matchs
 // ont aussi le rappel de la veille à 18h (Agenda.kt, Handball.kt).
 
@@ -57,7 +57,7 @@ private fun heure(i: Instant) = i.atZone(FuseauCesson).let { "${it.hour}h${deuxC
 fun echeancesFavoris(
     favoris: Set<String>,
     agenda: DonneesAgenda? = null,
-    handball: DonneesHandball? = null,
+    matchs: List<ProgrammeMatchs> = emptyList(),
     cinema: DonneesCinema? = null,
     mediatheque: DonneesMediatheque? = null,
 ): List<Echeance> = buildList {
@@ -67,9 +67,10 @@ fun echeancesFavoris(
             .replace(" au Médiathèque", " à la Médiathèque")
         add(Echeance(e.id, debut, "À ${heure(debut)} : ${titreSpectacle(e.titre)}", "Spectacle$ou. Bon spectacle !"))
     }
-    handball?.aVenir?.filter { it.cleFavori() in favoris && !it.horaireAConfirmer }?.forEach { m ->
-        add(Echeance(m.cleFavori(), m.debut, "À ${heure(m.debut)} : Cesson – ${m.adversaire}",
-            "Handball, ${m.tour}, à la ${m.salle}. Allez Cesson !"))
+    matchs.forEach { p ->
+        p.aVenir.filter { it.cleFavori(p.club) in favoris && !it.horaireAConfirmer }.forEach { m ->
+            add(Echeance(m.cleFavori(p.club), m.debut, "À ${heure(m.debut)} : Cesson – ${m.adversaire}", texteRappelMatch(p.club, m)))
+        }
     }
     cinema?.films?.forEach { f ->
         f.seances.filter { cleFavoriSeance(f, it) in favoris }.forEach { s ->

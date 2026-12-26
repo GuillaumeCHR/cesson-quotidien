@@ -36,7 +36,7 @@ class HandballTest {
     @Test
     fun rappelLaVeilleA18h() {
         val saran = d.aVenir.first()
-        val favoris = setOf(saran.cleFavori())
+        val favoris = setOf(saran.cleFavori(ClubMatchs.HANDBALL))
         fun le(h: Int) = ZonedDateTime.of(2026, 12, 2, h, 0, 0, 0, FuseauCesson)
         assertTrue(rappelsMatchs(d, favoris, le(13), emptySet()).isEmpty())
         val r = rappelsMatchs(d, favoris, le(18), emptySet()).single()

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.SportsHandball
+import androidx.compose.material.icons.rounded.SportsSoccer
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.Icon
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -53,6 +55,35 @@ fun CarteHandball(
     modifier: Modifier = Modifier,
     favoris: Set<String> = emptySet(),
     basculerFavori: (String) -> Unit = {},
+) = CarteMatchs(etat, "Handball à la Glaz Arena", Icons.Rounded.SportsHandball,
+    "Les matchs à domicile du Cesson Rennes Métropole Handball.", URL_CLUB_HANDBALL, "Toute la saison du club",
+    dernier = { d ->
+        d.dernier?.let { resultat(it) }?.let { "Dernier match à domicile : ${it.replaceFirstChar { c -> c.lowercase() }}." }
+    }, modifier, favoris, basculerFavori)
+
+/** Matchs à domicile de l'équipe première de l'OC Cesson Football (National 2), au stade Roger Belliard. */
+@Composable
+fun CarteFootball(
+    etat: EtatModule<DonneesFootball>,
+    modifier: Modifier = Modifier,
+    favoris: Set<String> = emptySet(),
+    basculerFavori: (String) -> Unit = {},
+) = CarteMatchs(etat, "Football au stade Roger Belliard", Icons.Rounded.SportsSoccer,
+    "Les matchs à domicile de l'OC Cesson, en National 2.", URL_CLUB_FOOTBALL, "Le site du club",
+    dernier = { d -> d.dernier?.let(::phraseDernierMatch) }, modifier, favoris, basculerFavori)
+
+@Composable
+private fun <T : ProgrammeMatchs> CarteMatchs(
+    etat: EtatModule<T>,
+    titre: String,
+    icone: ImageVector,
+    presentation: String,
+    lienClub: String,
+    texteLien: String,
+    dernier: (T) -> String?,
+    modifier: Modifier,
+    favoris: Set<String>,
+    basculerFavori: (String) -> Unit,
 ) {
     val maintenant = rememberMaintenant()
     val uri = LocalUriHandler.current
@@ -60,23 +91,24 @@ fun CarteHandball(
     val d = (etat as? EtatModule.Disponible)?.fichier?.donnees
     val matchs = d?.let { prochainsMatchs(it, maintenant) }.orEmpty()
     val aujourdhui = maintenant.atZone(FuseauCesson).toLocalDate()
-    CarteDonnee("Handball à la Glaz Arena", Icons.Rounded.SportsHandball, modifier,
+    CarteDonnee(titre, icone, modifier,
         (etat as? EtatModule.Disponible)?.fraicheur, maintenant) {
         val compact = LocalCompact.current
         val plein = LocalPleinEcran.current
         Column(verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)) {
-            if (!compact) Text("Les matchs à domicile du Cesson Rennes Métropole Handball.",
-                style = MaterialTheme.typography.bodyMedium)
+            if (!compact) Text(presentation, style = MaterialTheme.typography.bodyMedium)
             if (matchs.isEmpty()) TexteBientot("Pas de match à domicile annoncé pour l'instant.")
             // Comme les films du cinéma : chaque match, son titre puis ses pastilles (date, coupe, Réserver).
             matchs.take(1 + when { compact -> SUIVANTS_COMPACT; plein -> SUIVANTS_PLEIN; else -> SUIVANTS_DETAILLE })
-                .forEachIndexed { i, m -> LigneMatch(m, i == 0, aujourdhui, compact, m.cleFavori() in favoris, basculerFavori, ::ouvrir) }
+                .forEachIndexed { i, m ->
+                    val cle = m.cleFavori(d!!.club)
+                    LigneMatch(m, i == 0, aujourdhui, compact, cle in favoris, { basculerFavori(cle) }, ::ouvrir)
+                }
             if (compact) return@Column
-            d?.dernier?.let { resultat(it) }?.let {
-                Text("Dernier match à domicile : ${it.replaceFirstChar { c -> c.lowercase() }}.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            d?.let(dernier)?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            TextButton(onClick = { ouvrir(URL_CLUB_HANDBALL) }) { Text("Toute la saison du club") }
+            TextButton(onClick = { ouvrir(lienClub) }) { Text(texteLien) }
         }
     }
 }
@@ -93,7 +125,7 @@ private fun LigneMatch(
     aujourdhui: LocalDate,
     compact: Boolean,
     favori: Boolean,
-    basculer: (String) -> Unit,
+    basculer: () -> Unit,
     ouvrir: (String) -> Unit,
 ) {
     val jour = m.debut.atZone(FuseauCesson).toLocalDate()
@@ -117,13 +149,13 @@ private fun LigneMatch(
                 if (premier && m.billetterie == null && !compact) Pastille("Places pas encore en vente", Ton.NEUTRE)
             }
         }
-        Etoile(m, favori, basculer)
+        Etoile(favori, basculer)
     }
 }
 
 @Composable
-private fun Etoile(m: Match, favori: Boolean, basculer: (String) -> Unit) {
-    IconToggleButton(checked = favori, onCheckedChange = { basculer(m.cleFavori()) }) {
+private fun Etoile(favori: Boolean, basculer: () -> Unit) {
+    IconToggleButton(checked = favori, onCheckedChange = { basculer() }) {
         Icon(if (favori) Icons.Rounded.Star else Icons.Rounded.StarOutline,
             contentDescription = if (favori) "Retirer des favoris" else "Mettre en favori : rappel la veille et 1 h avant",
             tint = if (favori) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)

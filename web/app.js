@@ -868,6 +868,27 @@ async function carteHandball() {
     lien("https://www.cesson-handball.com/pro/saison", "Toute la saison du club", "bouton")), f);
 }
 
+async function carteFootball() {
+  const f = await module("football");
+  if (!f) return absent("Football au stade Roger Belliard");
+  const matchs = f.donnees.a_venir.filter((m) => new Date(m.debut) > Date.now() - 2 * 3600000).slice(0, 6);
+  const enVente = (m) => m.billetterie && /^https:\/\/www\.helloasso\.com\//.test(m.billetterie);
+  const der = f.donnees.dernier;
+  const issue = der && (der.score_cesson > der.score_adversaire ? "victoire" : der.score_cesson < der.score_adversaire ? "défaite" : "match nul");
+  return carte("Football au stade Roger Belliard", el("div", {},
+    el("p", {}, "Les matchs à domicile de l'OC Cesson, en National 2."),
+    !matchs.length && el("p", { classe: "vide" }, "Pas de match à domicile annoncé pour l'instant."),
+    matchs.length > 0 && el("ul", { classe: "liste" }, matchs.map((m) => el("li", { classe: "ligne film" },
+      el("div", { classe: "etire" }, el("strong", {}, `Cesson – ${m.adversaire}`),
+        el("div", { classe: "doux petit" }, [majuscule(FMT_JOUR_COURT.format(new Date(m.debut))),
+          m.horaire_a_confirmer ? "horaire à confirmer" : heure(m.debut), m.tour].join(" · ")),
+        m.competition?.startsWith("Coupe") && el("div", { classe: "pastilles" }, pastille(m.competition, "neutre"))),
+      enVente(m) && lien(m.billetterie, "Réserver", "bouton")))),
+    der && el("p", { classe: "doux petit" }, `Dernier match : ${issue} ${der.score_cesson}-${der.score_adversaire} contre ${der.adversaire}, ` +
+      `${der.domicile ? "à domicile" : "à l'extérieur"}, ${FMT_JOUR_COURT.format(jourCalendaire(der.date))}.`),
+    lien("https://www.occessonfootball.com/wp/", "Le site du club", "bouton")), f);
+}
+
 const duree = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`;
 /** « Martin Scorsese · 1h54 · Crime » (fiche TMDB publiée par le serveur). */
 const ligneFiche = (f) => [f.realisateurs?.[0], f.duree_min && duree(f.duree_min), f.genres?.[0]].filter(Boolean).join(" · ");
@@ -2027,7 +2048,8 @@ const ONGLETS = {
     [carteTrains, "Mon trajet en train"], [carteMonTrajet, "Mon trajet réseau Star"], [carteCirculation, "Circulation"],
     [carteTravaux, "Travaux et rues fermées"], [carteVelo, "À vélo"], [carteCarburants, "Prix des carburants"], [carteBornes, "Bornes de recharge"]] },
   sortir: { titre: "Sortir", cartes: [[carteSaison, "Saison culturelle"], [carteAgenda, "Agenda"],
-    [carteMediatheque, "Animations de la médiathèque"], [carteHandball, "Handball à la Glaz Arena"], [carteCinema, "Cinéma Le Sévigné"],
+    [carteMediatheque, "Animations de la médiathèque"], [carteHandball, "Handball à la Glaz Arena"],
+    [carteFootball, "Football au stade Roger Belliard"], [carteCinema, "Cinéma Le Sévigné"],
     [carteBalades, "Balades"],
     [() => carteEquipements(), "Équipements"]] },
   familles: { titre: "Écoles", cartes: [[carteMenus, "Menus de la cantine"], [carteVacances, "Vacances scolaires"],

@@ -368,7 +368,7 @@ class PreferencesLocales(private val preferencesCesson: DataStore<Preferences>) 
         preferencesCesson.edit { it[cleRappelsFavorisActifs] = actif }
     }
 
-    /** Spectacles, matchs (« handball:… »), séances de cinéma (« cinema:… ») et animations (« mediatheque:… ») en favori. */
+    /** Spectacles, matchs (« handball:… », « football:… »), séances de cinéma (« cinema:… ») et animations (« mediatheque:… ») en favori. */
     val spectaclesFavoris: StateFlow<Set<String>> = preference { it[cleSpectaclesFavoris] ?: emptySet() }
 
     suspend fun basculerSpectacleFavori(id: String) {

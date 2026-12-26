@@ -33,11 +33,14 @@ import com.yogistudio.cesson.actus.CarteCinema
 import com.yogistudio.cesson.transport.CarteParcRelais
 import androidx.compose.material.icons.rounded.LocalParking
 import com.yogistudio.cesson.actus.CarteSaison
+import com.yogistudio.cesson.actus.CarteFootball
 import com.yogistudio.cesson.actus.CarteHandball
 import com.yogistudio.cesson.actus.CarteMediatheque
 import com.yogistudio.cesson.actus.mediatheque
+import com.yogistudio.cesson.actus.football
 import com.yogistudio.cesson.actus.handball
 import androidx.compose.material.icons.rounded.SportsHandball
+import androidx.compose.material.icons.rounded.SportsSoccer
 import androidx.compose.material.icons.rounded.LocalLibrary
 import com.yogistudio.cesson.pratique.CartePharmacieGarde
 import com.yogistudio.cesson.pratique.pharmacies
@@ -293,6 +296,13 @@ private val HANDBALL = Tuile("handball", "Handball à la Glaz Arena", Icons.Roun
     CarteHandball(etat, favoris = favoris,
         basculerFavori = { id -> portee.launch { app.rappels.basculerSpectacleFavori(id) } })
 }
+private val FOOTBALL = Tuile("football", "Football au stade Roger Belliard", Icons.Rounded.SportsSoccer) { app ->
+    val etat by remember(app) { app.depot.football() }.collectAsStateWithLifecycle()
+    val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle()
+    val portee = androidx.compose.runtime.rememberCoroutineScope()
+    CarteFootball(etat, favoris = favoris,
+        basculerFavori = { id -> portee.launch { app.rappels.basculerSpectacleFavori(id) } })
+}
 private val MEDIATHEQUE = Tuile("mediatheque", "Animations de la médiathèque", Icons.Rounded.LocalLibrary) { app ->
     val etat by remember(app) { app.depot.mediatheque() }.collectAsStateWithLifecycle()
     val favoris by app.preferences.spectaclesFavoris.collectAsStateWithLifecycle()
@@ -308,7 +318,7 @@ private val BALADES = Tuile("balades", "Balades", Icons.AutoMirrored.Rounded.Dir
     val etat by remember(app) { app.depot.balades() }.collectAsStateWithLifecycle()
     CarteBalades(etat)
 }
-val ONGLET_SORTIR = OngletTuiles("sortir", "l'onglet Sortir", listOf(SAISON, AGENDA, MEDIATHEQUE, HANDBALL, CINEMA, BALADES, EQUIPEMENTS_LOISIRS))
+val ONGLET_SORTIR = OngletTuiles("sortir", "l'onglet Sortir", listOf(SAISON, AGENDA, MEDIATHEQUE, HANDBALL, FOOTBALL, CINEMA, BALADES, EQUIPEMENTS_LOISIRS))
 private val USAGES_EAU = Tuile("usages_eau", "Usage de l'eau", Icons.Rounded.WaterDrop) { app ->
     val etat by remember(app) { app.depot.usagesEau() }.collectAsStateWithLifecycle()
     CarteUsagesEau(etat)

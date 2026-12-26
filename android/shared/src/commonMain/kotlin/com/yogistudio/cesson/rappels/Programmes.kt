@@ -2,14 +2,13 @@ package com.yogistudio.cesson.rappels
 
 import com.yogistudio.cesson.ServicesCesson
 import com.yogistudio.cesson.actus.DonneesAgenda
-import com.yogistudio.cesson.actus.DonneesHandball
 import com.yogistudio.cesson.actus.Echeance
 import com.yogistudio.cesson.actus.AVANCE_RAPPEL
 import com.yogistudio.cesson.actus.HEURE_RAPPEL_VEILLE
+import com.yogistudio.cesson.actus.ProgrammeMatchs
 import com.yogistudio.cesson.actus.RappelSpectacle
 import com.yogistudio.cesson.actus.agenda
 import com.yogistudio.cesson.actus.cleFavori
-import com.yogistudio.cesson.actus.handball
 import com.yogistudio.cesson.actus.rappelsMatchs
 import com.yogistudio.cesson.actus.rappelsSpectacles
 import com.yogistudio.cesson.actus.rappelsUneHeureAvant
@@ -55,17 +54,17 @@ fun programmeCollecte(d: DonneesCollecte, maintenant: Instant): List<RappelProgr
 
 /** Spectacles et matchs : la veille à 18h ; tous les favoris dont l'heure est connue : 1 h avant. */
 fun programmeFavoris(
-    favoris: Set<String>, agenda: DonneesAgenda?, handball: DonneesHandball?, echeances: List<Echeance>, maintenant: Instant,
+    favoris: Set<String>, agenda: DonneesAgenda?, matchs: List<ProgrammeMatchs>, echeances: List<Echeance>, maintenant: Instant,
 ): List<RappelProgramme> {
     fun List<RappelSpectacle>.a(quand: Instant) = map { RappelProgramme(it.cle, quand, it.titre, it.texte) }
     val veille = LocalTime.of(HEURE_RAPPEL_VEILLE, 0)
     val soirs = agenda?.evenements.orEmpty().filter { it.id in favoris }.map { it.du } +
-        handball?.aVenir.orEmpty().filter { it.cleFavori() in favoris }.map { it.debut.atZone(FuseauCesson).toLocalDate() }
+        matchs.flatMap { p -> p.aVenir.filter { it.cleFavori(p.club) in favoris } }.map { it.debut.atZone(FuseauCesson).toLocalDate() }
     return soirs.distinct().map { it.minusDays(1).a(veille) }.filter { it.isAfter(maintenant) }.flatMap { quand ->
         val ici = quand.atZone(FuseauCesson)
         // Une annulation n'attend pas la veille : elle est signalée dès qu'elle est connue (verifierFavoris).
         agenda?.let { a -> rappelsSpectacles(a, favoris, ici, emptySet()).filter { "|veille|" in it.cle }.a(quand) }.orEmpty() +
-            handball?.let { h -> rappelsMatchs(h, favoris, ici, emptySet()).a(quand) }.orEmpty()
+            matchs.flatMap { rappelsMatchs(it, favoris, ici, emptySet()).a(quand) }
     } + echeances.map { it to it.debut.minus(AVANCE_RAPPEL) }.filter { (_, quand) -> quand.isAfter(maintenant) }
         .flatMap { (e, quand) -> rappelsUneHeureAvant(listOf(e), quand, emptySet()).a(quand) }
 }
@@ -105,7 +104,7 @@ suspend fun rappelsAProgrammer(app: ServicesCesson, maintenant: Instant): List<R
         }
         val favoris = p.spectaclesFavoris.first()
         if (favoris.isNotEmpty() && p.rappelsFavorisActifs.first()) {
-            addAll(programmeFavoris(favoris, donnees(d.agenda()), donnees(d.handball()), echeancesDesFavoris(app, favoris), maintenant))
+            addAll(programmeFavoris(favoris, donnees(d.agenda()), programmesMatchs(app).map { it.fichier.donnees }, echeancesDesFavoris(app, favoris), maintenant))
         }
     }.sortedBy { it.quand }
 }

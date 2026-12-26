@@ -2,7 +2,7 @@ package com.yogistudio.cesson.rappels
 
 import com.yogistudio.cesson.ServicesCesson
 import com.yogistudio.cesson.actus.Echeance
-import com.yogistudio.cesson.actus.PREFIXE_FAVORI_MATCH
+import com.yogistudio.cesson.actus.ProgrammeMatchs
 import com.yogistudio.cesson.actus.RappelSpectacle
 import com.yogistudio.cesson.actus.agenda
 import com.yogistudio.cesson.actus.cinema
@@ -10,6 +10,8 @@ import com.yogistudio.cesson.actus.cleFavori
 import com.yogistudio.cesson.actus.debutSeanceFavorite
 import com.yogistudio.cesson.actus.echeancesFavoris
 import com.yogistudio.cesson.actus.estFavoriDate
+import com.yogistudio.cesson.actus.estFavoriMatch
+import com.yogistudio.cesson.actus.football
 import com.yogistudio.cesson.actus.handball
 import com.yogistudio.cesson.actus.mediatheque
 import com.yogistudio.cesson.actus.rappelsMatchs
@@ -155,11 +157,15 @@ private suspend fun suivreLaGrille(
 
 // --- Favoris : spectacles, matchs, séances --------------------------------------------------------
 
+/** Matchs des clubs suivis (handball, football), quand ils sont disponibles. */
+suspend fun programmesMatchs(app: ServicesCesson): List<EtatModule.Disponible<out ProgrammeMatchs>> =
+    listOfNotNull(disponible(app.depot.handball()), disponible(app.depot.football()))
+
 /** Favoris à venir dont l'heure de début est connue. */
 suspend fun echeancesDesFavoris(app: ServicesCesson, favoris: Set<String>): List<Echeance> = echeancesFavoris(
     favoris,
     agenda = disponible(app.depot.agenda())?.fichier?.donnees,
-    handball = disponible(app.depot.handball())?.fichier?.donnees,
+    matchs = programmesMatchs(app).map { it.fichier.donnees },
     cinema = disponible(app.depot.cinema())?.fichier?.donnees,
     mediatheque = disponible(app.depot.mediatheque())?.fichier?.donnees,
 )
@@ -175,7 +181,7 @@ suspend fun verifierFavoris(
     val deja = p.rappelsSpectaclesEnvoyes.first()
     val actifs = p.rappelsFavorisActifs.first()
     val rappels = mutableListOf<RappelSpectacle>()
-    val matchs = favoris.filter { it.startsWith(PREFIXE_FAVORI_MATCH) }.toSet()
+    val matchs = favoris.filter(::estFavoriMatch).toSet()
     val seances = favoris.filter(::estFavoriDate).toSet() // cinéma et médiathèque
     val spectacles = favoris - matchs - seances
     // Favoris passés ou retirés de leur source : on les oublie (seulement avec une source à jour).
@@ -188,11 +194,11 @@ suspend fun verifierFavoris(
         }
         if (actifs) rappels += rappelsSpectacles(d, spectacles, ici, deja)
     }
-    disponible(app.depot.handball())?.let { etat ->
+    programmesMatchs(app).forEach { etat ->
         val d = etat.fichier.donnees
         if (!etat.fraicheur.estPerimee(maintenant)) {
-            val encore = d.aVenir.map { it.cleFavori() }.toSet()
-            gardes = gardes - matchs.filter { it !in encore }.toSet()
+            val encore = d.aVenir.map { it.cleFavori(d.club) }.toSet()
+            gardes = gardes - matchs.filter { it.startsWith(d.club.prefixe) && it !in encore }.toSet()
         }
         if (actifs) rappels += rappelsMatchs(d, matchs, ici, deja)
     }
@@ -211,12 +217,12 @@ suspend fun rappelsFavorisEnCours(app: ServicesCesson, maintenant: Instant): Lis
     val favoris = app.preferences.spectaclesFavoris.first()
     if (favoris.isEmpty() || !app.preferences.rappelsFavorisActifs.first()) return emptyList()
     val ici = maintenant.atZone(FuseauCesson)
-    val matchs = favoris.filter { it.startsWith(PREFIXE_FAVORI_MATCH) }.toSet()
+    val matchs = favoris.filter(::estFavoriMatch).toSet()
     return buildList {
         disponible(app.depot.agenda())?.let {
             addAll(rappelsSpectacles(it.fichier.donnees, favoris - matchs - favoris.filter(::estFavoriDate).toSet(), ici, emptySet()))
         }
-        disponible(app.depot.handball())?.let { addAll(rappelsMatchs(it.fichier.donnees, matchs, ici, emptySet())) }
+        programmesMatchs(app).forEach { addAll(rappelsMatchs(it.fichier.donnees, matchs, ici, emptySet())) }
         addAll(rappelsUneHeureAvant(echeancesDesFavoris(app, favoris), maintenant, emptySet()))
     }
 }

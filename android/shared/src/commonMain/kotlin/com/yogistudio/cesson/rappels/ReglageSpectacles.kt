@@ -17,7 +17,7 @@ fun ReglageRappelsFavoris(app: ServicesCesson) {
     val actif by app.preferences.rappelsFavorisActifs.collectAsStateWithLifecycle(true)
     InterrupteurNotification(
         "Me prévenir pour mes favoris",
-        "Spectacles et matchs de handball étoilés : la veille à 18h et 1 h avant, et si la Ville annule ou reporte un " +
+        "Spectacles et matchs étoilés : la veille à 18h et 1 h avant, et si la Ville annule ou reporte un " +
             "spectacle. Séances de cinéma et animations de la médiathèque étoilées : 1 h avant. Éteint, les étoiles restent.",
         actif,
     ) { valeur ->

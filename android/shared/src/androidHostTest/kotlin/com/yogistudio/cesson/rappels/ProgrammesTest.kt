@@ -36,7 +36,7 @@ class ProgrammesTest {
         {"id":"b","titre":"Théâtre","categorie":"Théâtre","du":"2027-01-09","au":"2027-01-09","horaires":"20h00","statut":"Annulé","lien":"https://exemple.fr"}]}""")
 
     private fun favoris(maintenant: String, vararg ids: String) =
-        programmeFavoris(ids.toSet(), agenda, null, echeancesFavoris(ids.toSet(), agenda), Instant.parse(maintenant))
+        programmeFavoris(ids.toSet(), agenda, emptyList(), echeancesFavoris(ids.toSet(), agenda), Instant.parse(maintenant))
 
     @Test fun `spectacle, la veille a 18h et une heure avant`() {
         val p = favoris("2026-12-23T10:00:00Z", "a")

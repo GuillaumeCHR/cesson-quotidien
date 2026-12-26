@@ -15,9 +15,23 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class DonneesHandball(
     val saison: String,
-    @SerialName("a_venir") val aVenir: List<Match> = emptyList(),
+    @SerialName("a_venir") override val aVenir: List<Match> = emptyList(),
     val dernier: Match? = null,
-)
+) : ProgrammeMatchs {
+    override val club get() = ClubMatchs.HANDBALL
+}
+
+/** Les clubs dont on suit les matchs à domicile. Leurs favoris partagent la liste des spectacles favoris, avec ce préfixe. */
+enum class ClubMatchs(val prefixe: String, val sport: String) {
+    HANDBALL("handball:", "Handball"),
+    FOOTBALL("football:", "Football"),
+}
+
+/** Matchs à domicile d'un club : mêmes favoris et mêmes rappels pour tous. */
+interface ProgrammeMatchs {
+    val club: ClubMatchs
+    val aVenir: List<Match>
+}
 
 @Serializable
 data class Match(
@@ -36,17 +50,23 @@ data class Match(
 const val MODULE_HANDBALL = "handball"
 const val URL_CLUB_HANDBALL = "https://www.cesson-handball.com/pro/saison"
 
-/** Les favoris des matchs partagent la liste des spectacles favoris, avec ce préfixe. */
-const val PREFIXE_FAVORI_MATCH = "handball:"
+fun Match.cleFavori(club: ClubMatchs) = club.prefixe + id
 
-fun Match.cleFavori() = PREFIXE_FAVORI_MATCH + id
+/** Favori d'un match, quel que soit le club. */
+fun estFavoriMatch(cle: String): Boolean = ClubMatchs.entries.any { cle.startsWith(it.prefixe) }
+
+/** « Handball, 16e journée, à la Glaz Arena. Allez Cesson ! », « Football, 12e journée, au stade Roger Belliard… ». */
+fun texteRappelMatch(club: ClubMatchs, m: Match): String {
+    val lieu = if (m.salle.startsWith("Stade")) "au ${m.salle.replaceFirstChar { it.lowercase() }}" else "à la ${m.salle}"
+    return "${club.sport}, ${m.tour}, $lieu. Allez Cesson !"
+}
 
 fun DepotModules.handball(): StateFlow<EtatModule<DonneesHandball>> = suivre(MODULE_HANDBALL, DonneesHandball.serializer())
 
 /** Un match reste affiché jusqu'à 2 h après le coup d'envoi (la fiche du serveur peut dater de quelques heures). */
 private val DUREE_MATCH = Duration.ofHours(2)
 
-fun prochainsMatchs(d: DonneesHandball, maintenant: Instant): List<Match> =
+fun prochainsMatchs(d: ProgrammeMatchs, maintenant: Instant): List<Match> =
     d.aVenir.filter { it.debut.plus(DUREE_MATCH).isAfter(maintenant) }.sortedBy { it.debut }
 
 /** Les matchs du club repris par l'agenda de la ville (« Cesson Rennes Métropole Handball : match ») : ils ont leur carte. */
@@ -59,24 +79,24 @@ fun heureMatch(m: Match): String =
     if (m.horaireAConfirmer) "horaire à confirmer" else HEURE.format(m.debut.atZone(FuseauCesson)).removeSuffix("00")
 
 /** « Victoire 29-28 contre Aix-en-Provence », « Défaite… », « Match nul… ». */
-fun resultat(m: Match): String? {
-    val c = m.scoreCesson ?: return null
-    val a = m.scoreAdversaire ?: return null
+fun resultat(m: Match): String? = resultat(m.scoreCesson ?: return null, m.scoreAdversaire ?: return null, m.adversaire)
+
+fun resultat(c: Int, a: Int, adversaire: String): String {
     val issue = when {
         c > a -> "Victoire"
         c < a -> "Défaite"
         else -> "Match nul"
     }
-    return "$issue $c-$a contre ${m.adversaire}"
+    return "$issue $c-$a contre $adversaire"
 }
 
 /** Rappel d'un match favori, la veille à partir de 18h, comme les spectacles. La clé change si le match est déplacé. */
-fun rappelsMatchs(d: DonneesHandball, favoris: Set<String>, maintenant: ZonedDateTime, deja: Set<String>): List<RappelSpectacle> {
+fun rappelsMatchs(d: ProgrammeMatchs, favoris: Set<String>, maintenant: ZonedDateTime, deja: Set<String>): List<RappelSpectacle> {
     val demain = maintenant.toLocalDate().plusDays(1)
     if (maintenant.hour < HEURE_RAPPEL_VEILLE) return emptyList()
-    return d.aVenir.filter { it.cleFavori() in favoris && it.debut.atZone(FuseauCesson).toLocalDate() == demain }.map { m ->
+    return d.aVenir.filter { it.cleFavori(d.club) in favoris && it.debut.atZone(FuseauCesson).toLocalDate() == demain }.map { m ->
         val heure = if (m.horaireAConfirmer) "" else " ${heureMatch(m)}"
-        RappelSpectacle("${m.cleFavori()}|veille|${m.debut}", "Demain$heure : Cesson – ${m.adversaire}",
-            "Handball, ${m.tour}, à la ${m.salle}. Allez Cesson !")
+        RappelSpectacle("${m.cleFavori(d.club)}|veille|${m.debut}", "Demain$heure : Cesson – ${m.adversaire}",
+            texteRappelMatch(d.club, m))
     }.filter { it.cle !in deja }
 }

@@ -35,8 +35,8 @@ long sur une carte la masque aussi).
   circulation (plan de Rennes et de sa couronne, rocade est, axes de Cesson), travaux et rues fermées, à vélo
   (parkings et stations de gonflage, du plus proche au plus loin), prix des carburants, bornes de recharge.
 - **Sortir** : saison culturelle du Carré Sévigné et du Pont des Arts (vignettes, « Complet », billetterie, étoile),
-  agenda de la ville, animations de la médiathèque (réservation sur Billetweb), handball à la Glaz Arena (matchs à
-  domicile, billetterie), cinéma Le Sévigné (séances par jour, VO ou VF, réservation, fiche de chaque film : affiche,
+  agenda de la ville, animations de la médiathèque (réservation sur Billetweb), handball à la Glaz Arena et football
+  au stade Roger Belliard (matchs à domicile, billetterie), cinéma Le Sévigné (séances par jour, VO ou VF, réservation, fiche de chaque film : affiche,
   réalisation, durée, résumé), balades à pied et à vélo (onze circuits : distance, durée, tracé sur la carte, export
   GPX), mes équipements (ouverts ou fermés aujourd'hui).
 - **Écoles** : menus de la cantine (et du centre de loisirs pendant les vacances), vacances scolaires, infos familles,
@@ -65,7 +65,7 @@ Toutes calculées sur le téléphone, sans compte, et chacune facultative (sur i
 - **Vigilance météo** : en Ille-et-Vilaine, aujourd'hui ou demain, dès la couleur choisie (jaune par défaut).
 - **Mes trains** : retard de 5 min ou plus, suppression, et changement d'horaire de la grille SNCF (le favori suit le
   train déplacé).
-- **Mes favoris** : spectacles, matchs de handball et séances de cinéma mis en favori, rappelés à l'avance.
+- **Mes favoris** : spectacles, matchs de handball ou de football et séances de cinéma mis en favori, rappelés à l'avance.
 - **Qualité de l'air**, **pollens** et **épisodes de pollution**, avec un seuil réglable ; **maladies virales**.
 - **Passage du bus** : la cloche d'un départ de « Mon trajet réseau Star » prévient quelques minutes avant.
 
@@ -174,7 +174,7 @@ ensuite dans Réglages ou avec le bouton de réglage de chaque onglet.
 
 Première version publique, proposée sur Google Play après le test fermé. Elle reprend tout le contenu de la 0.8.16
 (infos du portail familles, carte de Cesson étendue au nord) : accueil personnalisable, Se déplacer (bus STAR,
-trains, circulation, travaux), Sortir (cinéma, agenda, médiathèque, handball), Écoles, Environnement et Pratique.
+trains, circulation, travaux), Sortir (cinéma, agenda, médiathèque, handball, football), Écoles, Environnement et Pratique.
 
 </details>
 
