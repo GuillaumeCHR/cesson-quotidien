@@ -5,7 +5,7 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
 (sur iPhone, un numéro anonyme sert aux alertes : voir « App iOS »).
 
 - **Android** (8.0 et plus) : sur [Google Play](https://play.google.com/store/apps/details?id=com.yogistudio.cesson), ou
-  l'APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (1.2.1, 23 décembre 2026).
+  l'APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (1.3.0, 26 décembre 2026).
 - **iPhone et ordinateur** : [version web](https://guillaumechr.github.io/cesson-quotidien/), installable, avec les
   mêmes onglets, sans les notifications ni le widget.
 - Architecture : voir « Cesson au quotidien — Document d'architecture.md ».
@@ -84,6 +84,13 @@ l'onglet Se déplacer ; cartes compactes ou détaillées ; cartes de l'accueil, 
 sorties (cartes de Sortir, vos équipements, vos spectacles réservés) ; votre environnement et votre santé (cartes et
 alertes). Tout se change
 ensuite dans Réglages ou avec le bouton de réglage de chaque onglet.
+
+## Nouveautés de la 1.3.0
+
+- **Football** : une nouvelle carte dans Sortir, avec les matchs à domicile de l'OC Cesson (National 2) au stade Roger
+  Belliard, le dernier résultat et la billetterie du prochain match. Une étoile, et vous êtes prévenu la veille à 18h et
+  1 h avant.
+- **Code commun avec l'iPhone** : les écrans et les alertes sont désormais les mêmes sur Android et iPhone.
 
 ## Nouveautés de la 1.2.1
 

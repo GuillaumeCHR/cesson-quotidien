@@ -10,7 +10,8 @@ d'Android 12 (API 31). L'app plantait dès l'accueil sur Android 10 et 11 (corri
 
 1. **Dans le build** (`android/build.gradle.kts`, tous les modules) : un appel plus récent que minSdk (`NewApi`,
    `InlinedApi`, `WrongConstant`) est une erreur **fatale**. `assembleRelease` et `bundleRelease` échouent ;
-   `lintDebug` aussi.
+   `lintDebug` aussi. Les modules
+   partagés avec l'iPhone ne sont analysés que par `lintAndroidMain`, lancé par le contrôle ci-dessous.
 2. **Avant chaque version** : `tools/version/verifier-version.sh`. Il vérifie :
    - que le versionCode augmente et que **minSdk n'a pas changé** depuis la dernière version taguée ;
    - l'analyse de compatibilité et les tests unitaires ;

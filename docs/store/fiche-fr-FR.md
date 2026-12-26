@@ -21,7 +21,7 @@ L'information pratique de Cesson-Sévigné, tirée de sources publiques datées.
 Aujourd'hui
 • Météo de la commune, vigilance météo et crues ; un bandeau dès la vigilance jaune.
 • Éphéméride : fête du jour, soleil et lune.
-• Food trucks du jour, du plus proche au plus loin.
+• Food trucks du jour, les plus proches d'abord.
 • Actualités de la ville.
 
 Se déplacer
@@ -32,7 +32,7 @@ Se déplacer
 • Prix des carburants datés, bornes de recharge.
 
 Sortir
-• Saison culturelle du Carré Sévigné et du Pont des Arts, agenda de la ville, animations de la médiathèque, handball à la Glaz Arena, cinéma Le Sévigné et fiches des films.
+• Saison culturelle du Carré Sévigné, agenda de la ville, animations de la médiathèque, handball et football, cinéma Le Sévigné et ses films.
 • Balades à pied et à vélo, avec leur tracé.
 • Horaires des équipements (piscine, golf…).
 
@@ -86,7 +86,7 @@ Sources (détail et date de chaque donnée dans l'app) :
 • Médiathèque : https://www.billetweb.fr
 • Food trucks : HelloTrucks, avec son accord – https://hellotrucks.app
 • Associations : https://cesson-sevigne.mademande.fr
-• Handball : club CRMHB – https://www.cesson-handball.com
+• Handball : https://www.cesson-handball.com ; football : https://www.occessonfootball.com
 • Cinéma : https://www.cinesevigne.fr ; films : https://www.themoviedb.org
 • Carte, pharmacies, balades : https://www.openstreetmap.org
 

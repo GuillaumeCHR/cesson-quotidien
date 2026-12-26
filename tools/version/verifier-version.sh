@@ -44,9 +44,10 @@ fi
 
 etape "2. Compatibilité du code (analyse NewApi, tous les modules) et tests"
 cd "$ANDROID"
-./gradlew -q lintDebug >/dev/null 2>&1 || { ./gradlew lintDebug 2>&1 | grep -E "Error:|NewApi" | head -20; echec "analyse lint en erreur (appel trop récent pour minSdk $MIN_SDK ?)"; }
+# lintAndroidMain et testAndroidHostTest : les modules partagés avec l'iPhone, que lintDebug et testDebugUnitTest ignorent.
+./gradlew -q lintDebug lintAndroidMain >/dev/null 2>&1 || { ./gradlew --continue lintDebug lintAndroidMain 2>&1 | grep -E "Error:|NewApi" | head -20; echec "analyse lint en erreur (appel trop récent pour minSdk $MIN_SDK ?)"; }
 ok "aucun appel plus récent qu'Android minSdk $MIN_SDK (NewApi, InlinedApi, WrongConstant)"
-./gradlew -q testDebugUnitTest >/dev/null 2>&1 || echec "tests unitaires en échec (./gradlew testDebugUnitTest)"
+./gradlew -q testDebugUnitTest testAndroidHostTest >/dev/null 2>&1 || echec "tests unitaires en échec (./gradlew testDebugUnitTest testAndroidHostTest)"
 ok "tests unitaires"
 
 etape "3. Version signée (APK et AAB)"

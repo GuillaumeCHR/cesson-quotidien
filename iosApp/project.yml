@@ -14,7 +14,7 @@ settings:
     # Clé d'API STAR : passée à xcodebuild (STAR_CLE=…), jamais dans le dépôt.
     STAR_CLE: ""
     # Une seule version pour l'app et son widget : l'App Store l'exige. Le numéro de build est donné par la CI.
-    MARKETING_VERSION: "1.2.1"
+    MARKETING_VERSION: "1.3.0"
     CURRENT_PROJECT_VERSION: "1"
     ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     CODE_SIGN_STYLE: Automatic
