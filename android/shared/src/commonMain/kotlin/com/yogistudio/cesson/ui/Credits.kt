@@ -124,6 +124,8 @@ private val CREDITS = listOf(
         logo = LogoTmdb, logoDescription = "Logo de The Movie Database (TMDB)"),
     Bloc("Animations de la médiathèque", "Médiathèque du Pont des Arts, via Billetweb",
         "Ateliers, lectures et rendez-vous, avec leurs séances et leurs photos. L'inscription se fait sur Billetweb."),
+    Bloc("Handball et football", "Cesson Rennes Métropole Handball et OC Cesson Football",
+        "Matchs à domicile, résultats et billetterie, repris des sites des deux clubs. Les encouragements restent à votre charge."),
     Bloc("Sorties au Pont des Arts", "Guides des médiations du Pont des Arts, Ville de Cesson-Sévigné",
         "Spectacles, expositions et ateliers proposés aux classes, recopiés à la main des quatre guides de l'année."),
     Bloc("Photos des spectacles", "Pont des Arts et Carré Sévigné, via OpenAgenda",
@@ -225,7 +227,7 @@ private fun LigneTerminal(libelle: String, valeur: String) {
 @Composable
 private fun Statistiques() {
     val lignes = listOf(
-        "Sources de données publiques" to "33",  // sources des collecteurs (SNCF une fois) + TMDB et Wikidata ; 13/12 : + Santé publique France, Mégalis
+        "Sources de données publiques" to "36",  // sources distinctes du manifeste (SNCF une fois, sans HelloTrucks : accord privé) + TMDB et Wikidata
         "Serveurs Cesson'App" to "un Raspberry Pi, qui ne publie que des données publiques",
     )
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
