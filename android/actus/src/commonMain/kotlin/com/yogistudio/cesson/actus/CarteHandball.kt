@@ -41,7 +41,6 @@ import com.yogistudio.cesson.core.ui.Ton
 import com.yogistudio.cesson.core.ui.rememberMaintenant
 
 private const val SUIVANTS_COMPACT = 2
-private const val SUIVANTS_COMPACT_FOOTBALL = 1 // un match à domicile tous les quinze jours : les deux prochains suffisent
 private const val SUIVANTS_DETAILLE = 2
 private const val SUIVANTS_PLEIN = 12
 private val JOUR_MATCH = FormatFr("EEE d MMM")
@@ -73,7 +72,7 @@ fun CarteFootball(
 ) = CarteMatchs(etat, "Football au stade Roger Belliard", Icons.Rounded.SportsSoccer,
     "OC Cesson, National 2 : matchs à domicile.", URL_CLUB_FOOTBALL, "Le site du club",
     dernier = { d -> d.dernier?.let(::phraseDernierMatch) }, modifier, favoris, basculerFavori,
-    suivantsCompact = SUIVANTS_COMPACT_FOOTBALL, toutVoir = true)
+    toutVoir = true)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -88,7 +87,6 @@ private fun <T : ProgrammeMatchs> CarteMatchs(
     modifier: Modifier,
     favoris: Set<String>,
     basculerFavori: (String) -> Unit,
-    suivantsCompact: Int = SUIVANTS_COMPACT,
     toutVoir: Boolean = false,
 ) {
     val maintenant = rememberMaintenant()
@@ -105,7 +103,7 @@ private fun <T : ProgrammeMatchs> CarteMatchs(
             if (!compact) Text(presentation, style = MaterialTheme.typography.bodyMedium)
             if (matchs.isEmpty()) TexteBientot("Pas de match à domicile annoncé pour l'instant.")
             // Comme les films du cinéma : chaque match, son titre puis ses pastilles (date, coupe, Réserver).
-            val affiches = matchs.take(1 + when { compact -> suivantsCompact; plein -> SUIVANTS_PLEIN; else -> SUIVANTS_DETAILLE })
+            val affiches = matchs.take(1 + when { compact -> SUIVANTS_COMPACT; plein -> SUIVANTS_PLEIN; else -> SUIVANTS_DETAILLE })
             affiches.forEachIndexed { i, m ->
                 val cle = m.cleFavori(d!!.club)
                 LigneMatch(m, i == 0, aujourdhui, compact, cle in favoris, { basculerFavori(cle) }, ::ouvrir)
