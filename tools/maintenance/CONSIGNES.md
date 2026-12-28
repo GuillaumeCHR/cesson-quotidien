@@ -29,6 +29,9 @@ jour si tout concorde.
   retrouvent chaque date du PDF (décalages des jours fériés compris).
 - **cinema.yaml** : le lien du mois est lu automatiquement sur https://www.cinesevigne.fr/. Si le module cinéma
   est en erreur, vérifier ce site (titre des liens « grille <mois> <aa> ») et mettre à jour `grille` en secours.
+  Ne changer `grille` que pour un programme que le serveur sait lire : télécharger le PDF et l'essayer avec
+  `lire_programme` (`backend/cesson/collecteurs/cinema.py`). La « grille » est parfois faite d'images, donc illisible : garder
+  alors le « journal » du mois.
 - **carburants.yaml** : noms des stations (Carrefour Rigourdière, Carrefour Market Bourgchevreuil, Total + rue).
 
 ## 3. Liens écrits dans l'app
