@@ -41,14 +41,29 @@ canaux WhatsApp et Facebook de l'écran À propos (`actus/Canaux.kt`).
 ## 4. Sources automatiques à surveiller
 
 - **Menus de la cantine** : actualité « Menu <mois> » du portail familles (`/api/news-list/public`). Si le menu
-  du mois suivant n'est pas lu alors qu'il est publié, adapter `familles.py`. Ne jamais reprendre une actualité
+  du mois suivant n'est pas lu alors qu'il est publié, adapter `familles.py`. Pas de menu dans `familles.json` : ouvrir le
+  PDF ; une semaine vide (vacances) est normale. Ne jamais reprendre une actualité
   marquée `estPrive`, ni l'ajouter aux fixtures.
 - **Agenda** et **actualités** de la ville : extraction du site, fragile.
 
 ## Règles
 
 - Données publiques uniquement ; aucune clé, aucun identifiant dans le dépôt.
-- `cd backend && python3 -m venv .venv && .venv/bin/pip install -q -e '.[dev]' && .venv/bin/pytest -q` et `cd android && ./gradlew testDebugUnitTest` doivent passer.
+- Les tests du serveur doivent passer avant d'envoyer la branche :
+  `cd backend && python3 -m venv .venv && .venv/bin/pip install -q -e '.[dev]' && .venv/bin/pytest -q` (Python 3.12 ou plus :
+  au besoin, `python3.13 -m venv .venv`). Ne pas lancer ceux de l'app : l'environnement n'a pas le SDK Android, et GitHub les
+  lance sur chaque pull request. Leur absence n'empêche pas d'ouvrir la pull request ; si un fichier de `android/` a changé,
+  le dire dans le résumé.
 - Une seule pull request par semaine, titrée « Maintenance du <date> », avec un résumé en français : ce qui a
-  changé, d'après quelle source, et ce qui reste à vérifier par un humain.
+  changé, d'après quelle source, et ce qui reste à vérifier par un humain. Ne pas la fusionner.
+- Des dates `verifie_le` à mettre à jour suffisent pour ouvrir une pull request : l'app les affiche. Ne changer que
+  celles des sources réellement relues ce jour-là ; une source injoignable garde sa date.
+- Pull request impossible à créer : envoyer quand même la branche et donner son lien de comparaison. Envoi refusé (403) :
+  le dire dès la première ligne du résumé, avec le message exact.
 - Rien à changer : pas de pull request.
+
+## Compte rendu
+
+Une ligne par point, sans en sauter aucun, avec « concorde », « changé », ou « non vérifié » et la raison :
+serveur, piscine, médiathèque, golf, Base Sports Nature, déchetterie de Cesson, déchetteries de Thorigné et de Baud,
+urbanisme, police municipale, collecte, cinéma, stations de carburant, liens de l'app, menus de la cantine, agenda, actualités.
