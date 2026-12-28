@@ -139,7 +139,9 @@ fun CarteSignalement(
         resultat = null
         portee.launch {
             val octets = photo?.let { outils.lire(it) }
-            val r = envoi.envoyer(s, octets)
+            // Photo illisible (effacée entre-temps…) : on le dit, plutôt que d'envoyer le signalement sans elle.
+            val r = if (photo != null && octets == null) ResultatEnvoi.Erreur("La photo est illisible : reprenez-la, ou retirez-la.")
+                else envoi.envoyer(s, octets)
             if (r is ResultatEnvoi.Envoye) {
                 retenirCoordonnees(if (retenir) CoordonneesSignalement(s.prenom, s.nom, s.courriel, s.telephone) else null)
                 modifierCoordonnees = false
