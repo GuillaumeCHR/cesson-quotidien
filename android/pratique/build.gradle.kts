@@ -16,6 +16,8 @@ kotlin {
         minSdk = libs.versions.minSdk.get().toInt()
         androidResources { enable = true }
         withHostTestBuilder {}
+        // Tests sur téléphone (photo du signalement) : ANDROID_SERIAL=… ./gradlew :pratique:connectedAndroidDeviceTest
+        withDeviceTestBuilder {}.configure { instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
     }
 
@@ -38,6 +40,10 @@ kotlin {
             implementation(libs.junit4)
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.okhttp.mockwebserver)
+        }
+        getByName("androidDeviceTest").dependencies {
+            implementation(libs.junit4)
+            implementation(libs.androidx.test.runner)
         }
     }
 }
