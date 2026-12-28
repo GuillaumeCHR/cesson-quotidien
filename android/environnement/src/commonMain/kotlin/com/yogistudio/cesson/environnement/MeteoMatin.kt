@@ -107,31 +107,11 @@ fun resumeMatin(
     val canicule = max >= SEUIL_CANICULE || phenomenes.any { it.id == PHENOMENE_CANICULE }
     val grandFroid = phenomenes.any { it.id == PHENOMENE_GRAND_FROID }
 
-    val aPrevoir = buildList {
-        if (pluvieuses.isNotEmpty() && !neige) add("parapluie")
-        if (neige) add("chaussures pour la neige")
-        val leger = when {
-            canicule -> "vêtements légers et clairs"
-            max >= 25 -> "vêtements légers"
-            else -> null
-        }
-        val chaud = when {
-            // Bonnet et gants quand il fait vraiment froid le matin : le ressenti seul (vent, humidité) les
-            // proposait dès 10° au thermomètre.
-            matin.temperature < SEUIL_BONNET || grandFroid -> "manteau, bonnet et gants"
-            ressentiMatin < 10 -> "manteau"
-            ressentiMatin < 16 -> "veste ou pull"
-            else -> null
-        }
-        // Matin frais, après-midi chaud : les deux, chacun à son moment.
-        if (chaud != null) add(if (leger != null) "$chaud le matin" else chaud)
-        if (leger != null) add(if (chaud != null) "$leger l'après-midi" else leger)
-        // Vent fort : un coupe-vent, imperméable s'il pleut aussi. Pas en vigilance vent orange : on conseille de
-        // ne pas sortir.
-        if (rafales >= SEUIL_VENT_MATIN_KMH && orange.none { it.id == PHENOMENE_VENT }) add(if (pluvieuses.isNotEmpty()) "coupe-vent imperméable" else "coupe-vent")
-        if (canicule) add("chapeau, crème solaire, lunettes de soleil et de l'eau")
-        else if (ensoleille && max >= 18) add("lunettes de soleil")
-    }
+    val aPrevoir = tenue(
+        ressentiMatin = ressentiMatin, temperatureMatin = matin.temperature, max = max,
+        pluie = pluvieuses.isNotEmpty() && !neige, neige = neige, ventFort = rafales >= SEUIL_VENT_MATIN_KMH,
+        ventOrange = orange.any { it.id == PHENOMENE_VENT }, grandFroid = grandFroid, canicule = canicule, ensoleille = ensoleille,
+    )
 
     val temperatures = "${degres(matin.temperature)} → ${degres(max)}"
     val resumeCiel = when {
@@ -163,6 +143,69 @@ fun resumeMatin(
         }
     }.joinToString(" ")
     return ResumeMatin(titre, texte)
+}
+
+/**
+ * Ce qu'il faut prévoir : un seul vêtement du dessus, choisi en croisant le ressenti du matin, la pluie et le vent (jamais
+ * un manteau et un coupe-vent), puis les compléments utiles. S'il pleut avec du vent, la capuche remplace le parapluie.
+ *
+ * | Ressenti | Sec           | Vent fort          | Pluie                | Pluie et vent fort            |
+ * | < 10°    | manteau       | manteau bien fermé | manteau et parapluie | manteau imperméable à capuche |
+ * | 10 à 16° | veste ou pull | coupe-vent         | veste et parapluie   | imperméable à capuche         |
+ * | ≥ 16°    | rien          | coupe-vent léger   | parapluie            | imperméable léger             |
+ *
+ * Neige : manteau, sans parapluie. [ventOrange] (vigilance orange ou rouge) : on conseille de limiter ses déplacements,
+ * donc pas de vêtement pour le vent seul, mais pas de parapluie non plus.
+ */
+internal fun tenue(
+    ressentiMatin: Double, temperatureMatin: Double, max: Double, pluie: Boolean, neige: Boolean, ventFort: Boolean,
+    ventOrange: Boolean, grandFroid: Boolean, canicule: Boolean, ensoleille: Boolean,
+): List<String> {
+    // Bonnet et gants quand il fait vraiment froid le matin : le ressenti seul (vent, humidité) les proposait dès 10°
+    // au thermomètre.
+    val bonnet = temperatureMatin < SEUIL_BONNET || grandFroid
+    val froid = ressentiMatin < 10 || bonnet || neige
+    val frais = !froid && ressentiMatin < 16
+    val sansParapluie = ventFort || ventOrange
+    val vent = ventFort && !ventOrange
+    val leger = when {
+        canicule -> "vêtements légers et clairs"
+        max >= 25 -> "vêtements légers"
+        else -> null
+    }
+    val impermeable = pluie && sansParapluie
+    val dessus = when {
+        froid -> if (impermeable) "manteau imperméable à capuche" else if (vent) "manteau bien fermé" else "manteau"
+        frais -> if (impermeable) "imperméable à capuche" else if (vent) "coupe-vent" else if (pluie) "veste" else "veste ou pull"
+        impermeable -> "imperméable léger"
+        // Le vent seul ne gêne pas quand il fait chaud.
+        vent && leger == null -> "coupe-vent léger"
+        else -> null
+    }
+    val parapluie = pluie && !sansParapluie
+    return buildList {
+        when {
+            // Matin frais, après-midi chaud : les deux, chacun à son moment. L'imperméable, lui, sert toute la journée.
+            leger != null && (froid || frais) -> {
+                add(if (impermeable) dessus!! else "$dessus le matin")
+                if (bonnet) add("bonnet et gants")
+                add("$leger l'après-midi")
+                if (parapluie) add("parapluie")
+            }
+            else -> {
+                leger?.let { add(it) }
+                if (dessus != null && parapluie && !bonnet) add("$dessus et parapluie")
+                else {
+                    dessus?.let { add(it) }
+                    if (bonnet) add("bonnet et gants")
+                    if (parapluie) add("parapluie")
+                }
+            }
+        }
+        if (neige) add("chaussures pour la neige")
+        if (canicule) add("chapeau, crème solaire, lunettes de soleil et de l'eau")
+        else if (ensoleille && max >= 18) add("lunettes de soleil")
+    }
 }
 
 /** Heures (0-23) en plages consécutives [début, fin[ : 14, 15, 16 → (14, 17). */

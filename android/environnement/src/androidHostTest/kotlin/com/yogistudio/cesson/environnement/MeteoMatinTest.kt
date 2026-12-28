@@ -59,7 +59,7 @@ class MeteoMatinTest {
         assertEquals("Aujourd'hui 9° → 15° · pluie de 14h à 17h et vers 19h", r.titre)
         assertEquals(
             "Ce matin 9° (ressenti 5°), jusqu'à 15° l'après-midi. Pluie de 14h à 17h et vers 19h, environ 3,5 mm. " +
-                "Vent jusqu'à 45 km/h. À prévoir : parapluie, manteau, coupe-vent imperméable.",
+                "Vent jusqu'à 45 km/h. À prévoir : manteau imperméable à capuche.",
             r.texte,
         )
     }
@@ -74,7 +74,7 @@ class MeteoMatinTest {
     fun froidEtVerglas() {
         val r = resumeMatin(meteo(temp = { if (it < 11) 0.0 else 3.0 }, ressenti = { -3.0 }, pluie = { if (it == 8) 0.4 else 0.0 }), null, septHeures)!!
         assertTrue(r.texte, r.texte.contains("Risque de verglas."))
-        assertTrue(r.texte, r.texte.contains("À prévoir : parapluie, manteau, bonnet et gants."))
+        assertTrue(r.texte, r.texte.contains("À prévoir : manteau, bonnet et gants, parapluie."))
     }
 
     @Test
@@ -101,7 +101,7 @@ class MeteoMatinTest {
     @Test
     fun ventFortSansPluie() {
         val r = resumeMatin(meteo(ressenti = { 12.0 }, rafales = { 55.0 }), null, septHeures)!!
-        assertTrue(r.texte, r.texte.endsWith("Vent jusqu'à 55 km/h. À prévoir : veste ou pull, coupe-vent."))
+        assertTrue(r.texte, r.texte.endsWith("Vent jusqu'à 55 km/h. À prévoir : coupe-vent."))
     }
 
     @Test
@@ -174,6 +174,60 @@ class MeteoMatinTest {
         val r = resumeMatin(meteo(), vigilance("9" to CouleurVigilance.ORANGE), septHeures)!!
         assertFalse(r.texte, r.texte.contains("Vigilance"))
         assertTrue(r.titre, r.titre.startsWith("Aujourd'hui"))
+    }
+
+    /** Le tableau de [tenue], case par case. */
+    private fun conseil(
+        ressenti: Double, pluie: Boolean = false, vent: Boolean = false, neige: Boolean = false, max: Double = 17.0,
+        temperature: Double = ressenti.coerceAtLeast(8.0), ventOrange: Boolean = false, grandFroid: Boolean = false,
+        canicule: Boolean = false, soleil: Boolean = false,
+    ) = tenue(ressenti, temperature, max, pluie, neige, vent, ventOrange, grandFroid, canicule, soleil).joinToString(", ")
+
+    @Test
+    fun unVetementParCombinaison() {
+        assertEquals("manteau", conseil(5.0))
+        assertEquals("manteau bien fermé", conseil(5.0, vent = true))
+        assertEquals("manteau et parapluie", conseil(5.0, pluie = true))
+        assertEquals("manteau imperméable à capuche", conseil(5.0, pluie = true, vent = true))
+        assertEquals("veste ou pull", conseil(12.0))
+        assertEquals("coupe-vent", conseil(12.0, vent = true))
+        assertEquals("veste et parapluie", conseil(12.0, pluie = true))
+        assertEquals("imperméable à capuche", conseil(12.0, pluie = true, vent = true))
+        assertEquals("", conseil(17.0))
+        assertEquals("coupe-vent léger", conseil(17.0, vent = true))
+        assertEquals("parapluie", conseil(17.0, pluie = true))
+        assertEquals("imperméable léger", conseil(17.0, pluie = true, vent = true))
+    }
+
+    @Test
+    fun complementsDeLaTenue() {
+        assertEquals("manteau imperméable à capuche, bonnet et gants", conseil(1.0, pluie = true, vent = true, temperature = 4.0))
+        assertEquals("manteau, bonnet et gants, chaussures pour la neige", conseil(-3.0, neige = true, temperature = 0.0))
+        assertEquals("veste le matin, vêtements légers l'après-midi, parapluie", conseil(12.0, pluie = true, max = 26.0))
+        assertEquals("imperméable à capuche, vêtements légers l'après-midi", conseil(12.0, pluie = true, vent = true, max = 26.0))
+        assertEquals("vêtements légers", conseil(18.0, vent = true, max = 27.0))
+        // Vigilance orange vent : ni coupe-vent, ni parapluie.
+        assertEquals("veste ou pull", conseil(12.0, vent = true, ventOrange = true))
+        assertEquals("imperméable à capuche", conseil(12.0, pluie = true, vent = true, ventOrange = true))
+    }
+
+    @Test
+    fun jamaisDeuxVetementsDuDessus() {
+        val ouiNon = listOf(false, true)
+        val dessus = Regex("^(manteau|veste|coupe-vent|imperméable)")
+        for (ressenti in -10..35) for (ecart in listOf(0, 3)) for (max in listOf(ressenti + ecart, ressenti + 12))
+            for (pluie in ouiNon) for (neige in ouiNon) for (vent in ouiNon) for (orange in ouiNon)
+                for (grandFroid in ouiNon) for (canicule in ouiNon) for (soleil in ouiNon) {
+                    if (pluie && neige) continue // l'un ou l'autre, voir resumeMatin
+                    val t = tenue(ressenti.toDouble(), (ressenti + ecart).toDouble(), max.toDouble(), pluie, neige, vent, orange,
+                        grandFroid, canicule, soleil)
+                    val cas = "$ressenti° max $max pluie=$pluie neige=$neige vent=$vent orange=$orange : $t"
+                    assertTrue(cas, t.count { dessus.containsMatchIn(it) } <= 1)
+                    assertEquals(cas, t.distinct(), t)
+                    if (vent || orange || neige) assertFalse(cas, t.any { "parapluie" in it })
+                    if (pluie) assertTrue(cas, t.any { "parapluie" in it || "imperméable" in it })
+                    if (ressenti < 10) assertTrue(cas, t.first().startsWith("manteau"))
+                }
     }
 
     @Test
