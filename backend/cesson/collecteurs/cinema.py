@@ -26,8 +26,8 @@ completer_par_le_journal).
 Source principale : le site de la salle (plateforme Webedia) publie en JSON les séances en vente (heure, VO ou VF,
 lien de billetterie) et la fiche de chaque film (voir lire_site). Le PDF du mois complète : tarif particulier et note
 d'une séance (associés par la minute de début, une seule salle), annonces et tarifs du mois, et les séances déjà
-annoncées mais pas encore en vente (hors des jours couverts par le site). Dans la période couverte par le site, une
-séance du PDF absente du site est écartée (déplacée ou annulée). Site injoignable : le PDF seul, comme avant ; PDF illisible :
+annoncées mais pas encore en vente (hors des jours couverts par le site, voir jours_couverts). Un jour couvert par le
+site, une séance du PDF absente du site est écartée (déplacée ou annulée). Site injoignable : le PDF seul, comme avant ; PDF illisible :
 le site seul. La collecte n'échoue que si les deux manquent.
 
 Fiche d'un film : celle de TMDB quand il est reconnu (liens Wikipédia, Allociné, classification), sinon celle du
@@ -73,6 +73,7 @@ URL_SEANCES_SITE = f"{URL_SITE}api/gatsby-source-boxofficeapi/schedule"
 URL_FILMS_SITE = f"{URL_SITE}api/gatsby-source-boxofficeapi/movies"
 URL_PLAN_SITE = f"{URL_SITE}sitemap-0.xml"
 JOURS_SITE = 45  # la billetterie ouvre les séances au fil du mois
+TROU_SITE = 3  # jours d'écart, au plus, entre deux jours en vente pour que ceux du milieu soient vraiment sans séance
 VO_SITE = "Localization.Version.Original"
 AVANT_PREMIERE = "Avant-première"
 _AVANT_PREMIERE = re.compile(r"avant[\s-]*premi[eè]re", re.I)
@@ -719,13 +720,24 @@ def films_du_site(client: httpx.Client, aujourdhui: date) -> list[dict]:
     return lire_site(seances, films if isinstance(films, list) else [], plan)
 
 
+def jours_couverts(jours: set[date]) -> set[date]:
+    """Jours dont le site donne toutes les séances : ceux en vente, et les trous de quelques jours entre eux (relâche).
+    Un trou plus long n'est pas encore ouvert à la vente : une conférence vendue des semaines à l'avance ne dit rien des
+    jours qui la précèdent (fin décembre 2026, celles des 6 et 20 janvier effaçaient les films du 2 au 5)."""
+    tries = sorted(jours)
+    couverts = set(tries)
+    for a, b in zip(tries, tries[1:]):
+        if (b - a).days <= TROU_SITE:
+            couverts |= {a + timedelta(days=n) for n in range(1, (b - a).days)}
+    return couverts
+
+
 def reunir(site: list[dict], programme: dict | None) -> dict:
     """Le programme publié : les films du site, complétés par le PDF (voir l'en-tête du module). Sans site, le PDF."""
     if not site:
         return programme or {"films": [], "annonces": [], "tarifs": None}
     programme = programme or {"films": [], "annonces": [], "tarifs": None}
-    jours_site = [s.debut.date() for f in site for s in f["seances"]]
-    debut_site, fin_site = min(jours_site), max(jours_site)
+    couverts = jours_couverts({s.debut.date() for f in site for s in f["seances"]})
     par_minute = {cle_seance(s.debut): (f, i) for f in site for i, s in enumerate(f["seances"])}
     films = [dict(f, seances=list(f["seances"]), sortie_nationale=False) for f in site]
     par_id = {f["id"]: f for f in films}
@@ -740,7 +752,7 @@ def reunir(site: list[dict], programme: dict | None) -> dict:
                 f, i = par_minute[k]
                 g = par_id[f["id"]]
                 g["seances"][i] = g["seances"][i].model_copy(update={"tarif": s.tarif, "note": s.note})
-            elif not debut_site <= s.debut.date() <= fin_site:  # annoncée, pas (ou plus) en vente sur le site
+            elif s.debut.date() not in couverts:  # annoncée, pas (ou plus) en vente sur le site
                 if cible is None:
                     cible = {"id": None, "titre": titre, "vo": vo or p.get("vo", False), "seances": [],
                              "page_salle": None, "detail": None, "sortie_nationale": False}
@@ -752,6 +764,12 @@ def reunir(site: list[dict], programme: dict | None) -> dict:
             if p.get("fiche_pdf"):
                 cible["fiche_pdf"] = p["fiche_pdf"]
     for f in films:
+        # Le site ne vend encore qu'une version, le programme annonce aussi l'autre : l'étiquette VO du film serait fausse
+        # pour ses séances en VF. La version passe alors sur chaque séance.
+        du_site, autre = ("VO", "VF") if f["vo"] else ("VF", "VO")
+        if f["id"] is not None and any(s.version == autre for s in f["seances"]):
+            f["vo"] = False
+            f["seances"] = [s if s.version else s.model_copy(update={"version": du_site}) for s in f["seances"]]
         f["seances"].sort(key=lambda s: s.debut)
     return {"films": films, "annonces": programme["annonces"], "tarifs": programme["tarifs"]}
 

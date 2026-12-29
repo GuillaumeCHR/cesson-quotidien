@@ -323,6 +323,38 @@ def test_reunir_site_et_programme():
     assert reunir([], programme) is programme
 
 
+def test_conference_vendue_d_avance_n_efface_pas_les_films():
+    """Fin décembre 2026 : le site vend jusqu'au 30/12, puis seulement les conférences des 6 et 20/01. Les films du 2 au
+    5 janvier, annoncés par le programme, restent ; La bola negra, en VO sur le site, passe aussi en VF."""
+    from cesson.collecteurs.cinema import Seance
+
+    def s(j, h, m=0, **k):
+        return Seance(debut=datetime(2027 if j < 25 else 2026, 1 if j < 25 else 12, j, h, m, tzinfo=PARIS), **k)
+
+    def du_site(ident, titre, seances, vo=False):
+        return {"id": ident, "titre": titre, "vo": vo, "seances": seances, "page_salle": None, "detail": None}
+
+    site = [du_site("1", "La Bola Negra", [s(30, 20, 30, reservation="https://billets/1")], vo=True),
+            du_site("2", "Carmen, l’oiseau rebelle", [s(28, 15), s(30, 15)]),
+            du_site("3", "Connaissance du Monde : Australie", [s(6, 14, 30)]),
+            du_site("4", "Connaissance du monde : Les îles éoliennes", [s(20, 14, 30)])]
+    programme = {"films": [
+        {"titre": "La bola negra", "seances": [s(30, 20, 30, version="VO"), s(2, 20, 30, version="VO"), s(3, 17, 15, version="VF"),
+                                                 s(5, 20, 30, version="VO")]},
+        # Le 29 et le 30 sont couverts par le site : séances annulées, écartées.
+        {"titre": "Carmen, l’oiseau rebelle", "seances": [s(29, 18), s(30, 15), s(30, 18), s(2, 15, tarif="5,00 €"), s(3, 15)]},
+        {"titre": "Mariage au goût d’orange", "seances": [s(3, 20, 30), s(4, 20, 30)]},
+    ], "annonces": [], "tarifs": None}
+    films = {f["titre"]: f for f in reunir(site, programme)["films"]}
+    bola, carmen = films["La Bola Negra"], films["Carmen, l’oiseau rebelle"]
+    assert not bola["vo"]
+    assert [(x.debut.day, x.version) for x in bola["seances"]] == [(30, "VO"), (2, "VO"), (3, "VF"), (5, "VO")]
+    assert bola["seances"][0].reservation == "https://billets/1"
+    assert [(x.debut.day, x.debut.hour, x.tarif) for x in carmen["seances"]] == [
+        (28, 15, None), (30, 15, None), (2, 15, "5,00 €"), (3, 15, None)]
+    assert [x.debut.day for x in films["Mariage au goût d’orange"]["seances"]] == [3, 4]
+
+
 def test_journal_fiche_et_affiche_d_un_film_inconnu_de_tmdb(tmp_path):
     g = lire_journal(JOURNAL, date(2026, 11, 29))
     fsc = next(f for f in g["films"] if f["titre"] == "Faire santé commune")["fiche_pdf"]
