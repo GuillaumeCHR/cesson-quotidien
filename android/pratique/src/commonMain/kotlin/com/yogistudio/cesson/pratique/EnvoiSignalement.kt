@@ -103,12 +103,12 @@ fun lireFormulaire(html: String): FormulaireVille? {
     }
     if (!champs.containsAll(CHAMPS_ATTENDUS)) return null
 
-    val select = Regex("<select\\b[^>]*name=['\"]input_13['\"][^>]*>(.*?)</select>", RegexOption.DOT_MATCHES_ALL)
+    val select = Regex("<select\\b[^>]*name=['\"]input_13['\"][^>]*>([\\s\\S]*?)</select>")
         .find(form)?.groupValues?.get(1).orEmpty()
     val objets = Regex("<option\\b[^>]*value=(['\"])(.*?)\\1").findAll(select)
         .map { decoderEntites(it.groupValues[2]) }.filter { it.isNotBlank() }.toList()
 
-    val cle = Regex("gf_zero_spam_key['\"];.*?\\.value\\s*=\\s*['\"]([^'\"]+)['\"]", RegexOption.DOT_MATCHES_ALL)
+    val cle = Regex("gf_zero_spam_key['\"];[\\s\\S]*?\\.value\\s*=\\s*['\"]([^'\"]+)['\"]")
         .find(html)?.groupValues?.get(1)
 
     // Pièce jointe : réglages du module d'envoi (adresse, jeton, numéro de champ), en JSON dans un attribut.
@@ -133,11 +133,11 @@ fun lireFormulaire(html: String): FormulaireVille? {
 
 /** Réponse du site après l'envoi du formulaire. */
 fun lireReponse(html: String): ResultatEnvoi {
-    Regex("id=['\"]gform_confirmation_message_$FORM_ID['\"][^>]*>(.*?)</div>", RegexOption.DOT_MATCHES_ALL).find(html)?.let {
+    Regex("id=['\"]gform_confirmation_message_$FORM_ID['\"][^>]*>([\\s\\S]*?)</div>").find(html)?.let {
         return ResultatEnvoi.Envoye(texte(it.groupValues[1]).ifBlank { "Signalement envoyé." })
     }
     if (html.contains("gform_validation_error") || html.contains("gform_submission_error")) {
-        val messages = Regex("<div[^>]*class=['\"][^'\"]*validation_message[^'\"]*['\"][^>]*>(.*?)</div>", RegexOption.DOT_MATCHES_ALL)
+        val messages = Regex("<div[^>]*class=['\"][^'\"]*validation_message[^'\"]*['\"][^>]*>([\\s\\S]*?)</div>")
             .findAll(html).map { texte(it.groupValues[1]) }.filter { it.isNotBlank() }.distinct().toList()
         return ResultatEnvoi.Refuse(messages.ifEmpty { listOf("Le formulaire a été refusé par le site de la ville.") })
     }
