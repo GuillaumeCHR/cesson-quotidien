@@ -103,6 +103,19 @@
           "default": null,
           "title": "Annee"
         },
+        "sortie_france": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sortie France"
+        },
         "realisateurs": {
           "default": [],
           "items": {
@@ -239,6 +252,11 @@
         "sortie_nationale": {
           "default": false,
           "title": "Sortie Nationale",
+          "type": "boolean"
+        },
+        "avant_premiere": {
+          "default": false,
+          "title": "Avant Premiere",
           "type": "boolean"
         },
         "seances": {

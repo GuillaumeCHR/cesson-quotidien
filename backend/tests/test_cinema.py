@@ -355,6 +355,47 @@ def test_conference_vendue_d_avance_n_efface_pas_les_films():
     assert [x.debut.day for x in films["Mariage au goût d’orange"]["seances"]] == [3, 4]
 
 
+def _seance(mois, jour, heure, **k):
+    from cesson.collecteurs.cinema import Seance
+    return Seance(debut=datetime(2027, mois, jour, heure, tzinfo=PARIS), **k)
+
+
+def _du_site(ident, titre, seances, vo=False):
+    return {"id": ident, "titre": titre, "vo": vo, "seances": seances, "page_salle": None, "detail": None}
+
+
+def test_version_inconnue_du_programme_sans_etiquette():
+    """Le site vend le film en VO et en VF ; la grille annonce d'autres dates sans dire la version : aucune étiquette."""
+    site = [_du_site("1", "Dune", [_seance(1, 10, 20, version="VO"), _seance(1, 11, 20, version="VF")])]
+    programme = {"films": [{"titre": "Dune", "seances": [_seance(2, 10, 20), _seance(2, 12, 20)]}], "annonces": [], "tarifs": None}
+    (dune,) = reunir(site, programme)["films"]
+    assert [s.version for s in dune["seances"]] == ["VO", "VF", None, None]
+    # Site en VO seulement, programme : une séance VF, une sans version.
+    site = [_du_site("1", "Dune", [_seance(1, 10, 20)], vo=True)]
+    programme["films"][0]["seances"] = [_seance(2, 10, 20, version="VF"), _seance(2, 12, 20)]
+    (dune,) = reunir(site, programme)["films"]
+    assert not dune["vo"] and [s.version for s in dune["seances"]] == ["VO", "VF", None]
+
+
+@pytest.mark.parametrize("jour_conference", [6, 7, 8, 20])
+def test_conference_proche_n_efface_ni_son_jour_ni_les_precedents(jour_conference):
+    site = [_du_site("1", "Carmen", [_seance(1, 2, 15), _seance(1, 5, 15)]),
+            _du_site("2", "Connaissance du monde", [_seance(1, jour_conference, 14)])]
+    films = [{"titre": "Dune", "seances": [_seance(1, j, 20) for j in (4, 6, 7, 8, 20)]},
+             {"titre": "Connaissance du monde", "seances": [_seance(1, jour_conference, 14)]}]
+    res = {f["titre"]: f for f in reunir(site, {"films": films, "annonces": [], "tarifs": None})["films"]}
+    assert [s.debut.day for s in res["Dune"]["seances"]] == [6, 7, 8, 20]  # le 4, en vente : séance annulée
+    assert len(res["Connaissance du monde"]["seances"]) == 1
+
+
+def test_sortie_nationale_apres_une_avant_premiere_annoncee():
+    from cesson.collecteurs.cinema import jour_de_sortie
+    avant = _seance(1, 5, 20, note="Avant-première en présence du réalisateur")
+    assert jour_de_sortie({"seances": [avant, _seance(1, 6, 20)]}, None, True) == date(2027, 1, 6)
+    assert jour_de_sortie({"seances": [avant, _seance(1, 7, 20)]}, None, True) is None  # un jeudi : dans le doute, rien
+    assert jour_de_sortie({"seances": [avant]}, None, True) is None
+
+
 def test_journal_fiche_et_affiche_d_un_film_inconnu_de_tmdb(tmp_path):
     g = lire_journal(JOURNAL, date(2026, 11, 29))
     fsc = next(f for f in g["films"] if f["titre"] == "Faire santé commune")["fiche_pdf"]

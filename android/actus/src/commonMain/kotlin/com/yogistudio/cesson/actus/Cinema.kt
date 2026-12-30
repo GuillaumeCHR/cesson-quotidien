@@ -84,11 +84,12 @@ fun seancesDuJour(d: DonneesCinema, jour: LocalDate, maintenant: Instant): List<
 
 /**
  * Note des séances d'un jour (« Présenté par… »). Le serveur y répète « Avant-première » pour les versions de l'app
- * sans l'étiquette : seule, elle ferait doublon.
+ * sans l'étiquette : seule, elle ferait doublon, et ne doit pas cacher la vraie note d'une séance suivante.
  */
 fun noteDuJour(film: Film, seances: List<Seance>): String? =
-    seances.mapNotNull { it.note }.firstOrNull()?.let { if (film.avantPremiere) it.removePrefix("Avant-première. ") else it }
-        ?.takeUnless { film.avantPremiere && it == "Avant-première" }
+    seances.mapNotNull { it.note }
+        .filterNot { film.avantPremiere && it == "Avant-première" }
+        .firstOrNull()?.let { if (film.avantPremiere) it.removePrefix("Avant-première. ") else it }
 
 /** Jours qui ont au moins une séance à venir, à partir d'aujourd'hui. */
 fun joursDeSeance(d: DonneesCinema, maintenant: Instant): List<LocalDate> {

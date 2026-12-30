@@ -37,6 +37,9 @@ class CinemaTest {
         assertEquals(null, note("Avant-première", true))
         assertEquals("En présence de l'équipe", note("Avant-première. En présence de l'équipe", true))
         assertEquals("Débat", note("Débat", false))
+        // Deux avant-premières le même jour : la première n'a pas de note à elle.
+        assertEquals("En présence de l'équipe", noteDuJour(Film("Film", avantPremiere = true), listOf(
+            Seance(maintenant, note = "Avant-première"), Seance(maintenant, note = "Avant-première. En présence de l'équipe"))))
     }
 
     @Test

@@ -720,11 +720,23 @@ def films_du_site(client: httpx.Client, aujourdhui: date) -> list[dict]:
     return lire_site(seances, films if isinstance(films, list) else [], plan)
 
 
-def jours_couverts(jours: set[date]) -> set[date]:
+def semaine_cinema(jour: date) -> date:
+    """Le mercredi qui ouvre la semaine de cinéma."""
+    return jour - timedelta(days=(jour.weekday() - 2) % 7)
+
+
+def jours_couverts(site: list[dict]) -> set[date]:
     """Jours dont le site donne toutes les séances : ceux en vente, et les trous de quelques jours entre eux (relâche).
-    Un trou plus long n'est pas encore ouvert à la vente : une conférence vendue des semaines à l'avance ne dit rien des
-    jours qui la précèdent (fin décembre 2026, celles des 6 et 20 janvier effaçaient les films du 2 au 5)."""
-    tries = sorted(jours)
+    Un trou plus long n'est pas encore ouvert à la vente. Une semaine de cinéma où le site ne vend que des films d'un
+    seul jour non plus : une conférence vendue à l'avance ne dit rien des films de sa semaine, ni des jours qui la
+    précèdent (fin décembre 2026, celles des 6 et 20 janvier effaçaient les films du 2 au 5). La première semaine en
+    vente est toujours ouverte : il peut n'y rester qu'une séance de chaque film."""
+    par_film = [{s.debut.astimezone(PARIS).date() for s in f["seances"]} for f in site]
+    jours = set().union(*par_film)
+    if not jours:
+        return set()
+    ouvertes = {semaine_cinema(min(jours))} | {semaine_cinema(j) for film in par_film if len(film) > 1 for j in film}
+    tries = sorted(j for j in jours if semaine_cinema(j) in ouvertes)
     couverts = set(tries)
     for a, b in zip(tries, tries[1:]):
         if (b - a).days <= TROU_SITE:
@@ -737,10 +749,11 @@ def reunir(site: list[dict], programme: dict | None) -> dict:
     if not site:
         return programme or {"films": [], "annonces": [], "tarifs": None}
     programme = programme or {"films": [], "annonces": [], "tarifs": None}
-    couverts = jours_couverts({s.debut.date() for f in site for s in f["seances"]})
+    couverts = jours_couverts(site)
     par_minute = {cle_seance(s.debut): (f, i) for f in site for i, s in enumerate(f["seances"])}
     films = [dict(f, seances=list(f["seances"]), sortie_nationale=False) for f in site]
     par_id = {f["id"]: f for f in films}
+    nb_site = {f["id"]: len(f["seances"]) for f in site}
     par_titre = {cle(nettoyer_titre(f["titre"])[0]): f for f in films}
     for p in programme["films"]:
         titre, vo, sortie = nettoyer_titre(p["titre"])
@@ -764,12 +777,14 @@ def reunir(site: list[dict], programme: dict | None) -> dict:
             if p.get("fiche_pdf"):
                 cible["fiche_pdf"] = p["fiche_pdf"]
     for f in films:
-        # Le site ne vend encore qu'une version, le programme annonce aussi l'autre : l'étiquette VO du film serait fausse
-        # pour ses séances en VF. La version passe alors sur chaque séance.
+        # Le site ne vend encore qu'une version (ses séances n'en portent pas), le programme annonce aussi l'autre :
+        # l'étiquette VO du film serait fausse pour ses séances en VF. La version passe alors sur chaque séance du site ;
+        # celles du programme qui n'en disent rien restent sans étiquette. Les séances du site sont les premières.
+        n = nb_site.get(f["id"], 0)
         du_site, autre = ("VO", "VF") if f["vo"] else ("VF", "VO")
-        if f["id"] is not None and any(s.version == autre for s in f["seances"]):
+        if n and not any(s.version for s in f["seances"][:n]) and any(s.version == autre for s in f["seances"][n:]):
             f["vo"] = False
-            f["seances"] = [s if s.version else s.model_copy(update={"version": du_site}) for s in f["seances"]]
+            f["seances"][:n] = [s.model_copy(update={"version": du_site}) for s in f["seances"][:n]]
         f["seances"].sort(key=lambda s: s.debut)
     return {"films": films, "annonces": programme["annonces"], "tarifs": programme["tarifs"]}
 
@@ -784,11 +799,12 @@ def date_de_sortie(f: dict, fiche: Fiche | None = None) -> date | None:
 
 def jour_de_sortie(f: dict, sortie: date | None, annoncee: bool) -> date | None:
     """Jour qui porte « Sortie nationale » : la date de sortie. Inconnue, et si le programme annonce une sortie nationale,
-    le jour de la première séance, à condition que ce soit un mercredi, jour des sorties en France : sinon les premières
-    séances manquent, ou c'est une avant-première. Dans le doute, aucun : pas d'étiquette plutôt qu'une fausse."""
+    le jour de la première séance, avant-premières annoncées mises à part, à condition que ce soit un mercredi, jour
+    des sorties en France : sinon les premières séances manquent, ou c'est une avant-première non signalée. Dans le
+    doute, aucun : pas d'étiquette plutôt qu'une fausse."""
     if sortie or not annoncee:
         return sortie
-    premier = min((s.debut.astimezone(PARIS).date() for s in f["seances"]), default=None)
+    premier = min((s.debut.astimezone(PARIS).date() for s in f["seances"] if not est_avant_premiere(s, None)), default=None)
     return premier if premier and premier.weekday() == 2 else None
 
 
@@ -1001,11 +1017,11 @@ class CollecteurCinema(Collecteur[DonneesCinema]):
             avant = [s for s in seances if est_avant_premiere(s, date_sortie)]
             le_jour_meme = [s for s in seances if s not in avant and s.debut.astimezone(PARIS).date() == jour]
             ensuite = [s for s in seances if s not in avant and s not in le_jour_meme]
-            for groupe in ([_noter_avant_premiere(s) for s in avant], le_jour_meme, ensuite):
+            for groupe, avant_premiere, sortie_nationale in (([_noter_avant_premiere(s) for s in avant], True, False),
+                                                             (le_jour_meme, False, True), (ensuite, False, False)):
                 if groupe:
-                    films.append(Film(titre=titre, vo=vo, sortie_nationale=groupe is le_jour_meme,
-                                      avant_premiere=bool(avant) and groupe[0].debut == avant[0].debut, seances=groupe,
-                                      fiche=fiche, page_salle=f.get("page_salle")))
+                    films.append(Film(titre=titre, vo=vo, sortie_nationale=sortie_nationale, avant_premiere=avant_premiere,
+                                      seances=groupe, fiche=fiche, page_salle=f.get("page_salle")))
         films.sort(key=lambda f: f.seances[0].debut)
         return DonneesCinema(salle=self.config.get("nom", "Cinéma Le Sévigné"), adresse=self.config.get("adresse"),
                              films=films, annonces=g["annonces"], tarifs=g["tarifs"], grille=brut["lien"])
