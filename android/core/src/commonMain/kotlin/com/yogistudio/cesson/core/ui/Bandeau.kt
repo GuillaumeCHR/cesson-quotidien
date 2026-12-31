@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 /**
  * Bandeau d'alerte en tête de l'accueil (crues, vigilance météo, pollution) : filet de couleur, titre, puis le détail.
  *
- * En mode compact, le bandeau se réduit à son titre (deux lignes au plus) et à la [mention] de source, quand une
+ * En mode compact, le bandeau se réduit à son titre (deux lignes au plus pour chaque ligne de [titre]) et à la [mention] de source, quand une
  * licence l'exige ; « Détails » déplie le reste. Le titre porte toujours l'essentiel : le niveau en toutes lettres.
  */
 @Composable
@@ -50,6 +50,8 @@ fun BandeauAlerte(
     couleur: Color,
     titre: String,
     mention: String? = null,
+    /** Couleurs du filet, de haut en bas : une par jour quand le niveau change d'un jour à l'autre. */
+    filet: List<Color> = listOf(couleur),
     details: @Composable () -> Unit,
 ) {
     val compact = LocalCompact.current
@@ -59,7 +61,9 @@ fun BandeauAlerte(
         modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(Modifier.width(if (compact) 6.dp else 8.dp).fillMaxHeight().background(couleur))
+            Column(Modifier.width(if (compact) 6.dp else 8.dp).fillMaxHeight()) {
+                filet.forEach { Box(Modifier.fillMaxWidth().weight(1f).background(it)) }
+            }
             Column(
                 Modifier.padding(horizontal = 16.dp, vertical = if (compact) 10.dp else 16.dp),
                 verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 6.dp),
@@ -72,7 +76,7 @@ fun BandeauAlerte(
                         titre,
                         style = if (compact) MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
                         else MaterialTheme.typography.titleMedium,
-                        maxLines = if (compact) 2 else Int.MAX_VALUE,
+                        maxLines = if (compact) 2 * titre.lines().size else Int.MAX_VALUE,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )

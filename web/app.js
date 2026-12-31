@@ -325,13 +325,24 @@ async function bandeaux() {
       lien(v.troncon.url || "https://www.vigicrues.gouv.fr/", "Voir sur Vigicrues", "bouton plein")), crues,
     { classe: `bandeau ${v.vigilance} large` }));
   }
-  const a = meteo?.donnees?.alerte;
-  if (a && RANG[a.niveau] >= 1 && new Date(a.fin) > new Date()) {
-    res.push(carte(a.titre, el("div", {},
+  // Un jour par ligne : chaque jour garde sa couleur et ses phénomènes (crues à part, elles ont leur bandeau).
+  const jours = (meteo?.donnees?.jours || []).filter((j) => new Date(j.fin) > new Date()).map((j) => {
+    const phenomenes = (j.phenomenes || []).filter((p) => p.id !== "4" && RANG[p.couleur] >= 1);
+    const niveau = phenomenes.reduce((m, p) => (RANG[p.couleur] > RANG[m] ? p.couleur : m), "vert");
+    const quand = jourCesson(j.debut) === isoJour() ? "aujourd'hui" : "demain";
+    return { niveau, quand, noms: phenomenes.map((p) => p.nom).join(", ") };
+  }).filter((j) => j.niveau !== "vert");
+  if (jours.length) {
+    const pire = jours.reduce((m, j) => (RANG[j.niveau] > RANG[m] ? j.niveau : m), "vert");
+    const [j1, j2] = jours;
+    const pareils = j2 && j1.niveau === j2.niveau && j1.noms === j2.noms;
+    const lignes = pareils ? [{ ...j1, quand: "aujourd'hui et demain" }] : jours;
+    res.push(carte("Vigilance météo", el("div", {},
+      ...lignes.map((j) => el("p", {}, pastille(`Vigilance ${j.niveau}`, j.niveau), ` ${j.quand} · ${j.noms}`)),
       el("p", { classe: "petit doux" }, `Source : Météo-France, bulletin du ${fmt({ day: "2-digit", month: "2-digit" }).format(new Date(meteo.donnees.mis_a_jour))} à ${heure(meteo.donnees.mis_a_jour)}.`),
       ...(meteo.donnees.textes || []).slice(0, 1).map((t) => el("p", {}, t.texte)),
       lien("https://vigilance.meteofrance.fr/fr/ille-et-vilaine", "Vigilance Météo-France", "bouton")), null,
-    { classe: `bandeau ${a.niveau} large` }));
+    { classe: `bandeau ${pire} large` }));
   }
   const ep = pollution?.donnees;
   const jour = ep?.jours?.find((j) => j.date >= isoJour() && j.etat && j.etat !== "aucun");

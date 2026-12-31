@@ -90,7 +90,7 @@ fun CarteMonArret(
         Column {
             LigneTrajet(Icons.Rounded.TripOrigin, "À Cesson", arretSuivi ?: "Choisir mon arrêt",
                 choisi = arretSuivi != null, actif = arrets.isNotEmpty()) { choix = true }
-            LigneTrajet(Icons.Rounded.Place, "Destination", destination ?: "Tout le réseau STAR (facultatif)",
+            LigneTrajet(Icons.Rounded.Place, "Destination", destination ?: "Facultative",
                 choisi = destination != null, actif = reseauPret) { choixDestination = true }
         }
     }

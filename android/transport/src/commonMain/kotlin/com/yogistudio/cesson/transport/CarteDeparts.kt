@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -38,7 +40,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -131,6 +132,7 @@ fun CarteDeparts(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LigneDirection(
     d: Direction,
@@ -155,25 +157,29 @@ private fun LigneDirection(
     ) {
         PastilleLigne(d.ligne, ligne)
         Spacer(Modifier.width(10.dp))
-        if (preferee) {
-            Icon(Icons.Rounded.Star, contentDescription = "Ligne préférée", modifier = Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(4.dp))
-        }
-        Text(d.destination, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(8.dp))
-        d.departs.zip(heures).forEachIndexed { i, (dep, h) ->
-            if (i > 0) Spacer(Modifier.width(10.dp))
-            val tempsReel = dep.statut == StatutDepart.TEMPS_REEL
-            Text(
-                h,
-                style = StyleChiffres.copy(
-                    fontWeight = if (i == 0) FontWeight.SemiBold else FontWeight.Normal,
-                    fontStyle = if (tempsReel) FontStyle.Normal else FontStyle.Italic,
-                ),
-                color = if (i == 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        // Destination au-dessus, horaires en dessous : côte à côte, trois horaires et la cloche coupaient la destination.
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (preferee) {
+                    Icon(Icons.Rounded.Star, contentDescription = "Ligne préférée", modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(4.dp))
+                }
+                Text(d.destination, style = MaterialTheme.typography.bodyMedium)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                d.departs.zip(heures).forEachIndexed { i, (dep, h) ->
+                    val tempsReel = dep.statut == StatutDepart.TEMPS_REEL
+                    Text(
+                        h,
+                        style = StyleChiffres.copy(
+                            fontWeight = if (i == 0) FontWeight.SemiBold else FontWeight.Normal,
+                            fontStyle = if (tempsReel) FontStyle.Normal else FontStyle.Italic,
+                        ),
+                        color = if (i == 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
         if (onAlerter != null) {
             IconButton(onClick = { onAlerter(d) }, modifier = Modifier.size(40.dp)) {

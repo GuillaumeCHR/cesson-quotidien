@@ -128,6 +128,15 @@ fun nomJourVigilance(d: LocalDate, aujourdhui: LocalDate): String = when (d) {
     else -> FormatFr("EEEE d MMMM").format(d)
 }
 
+/**
+ * Titre du bandeau, un jour par ligne : chaque jour garde sa couleur et ses phénomènes. Une seule ligne si les deux
+ * jours sont identiques. « Vigilance jaune aujourd'hui · vent violent, orages » puis « Vigilance orange demain · vent violent ».
+ */
+fun titreVigilance(jours: List<JourVigilance>, aujourdhui: LocalDate): String =
+    jours.groupBy { j -> j.aSignaler().couleurMax() to j.aSignaler().map { it.nom } }.entries.joinToString("\n") { (niveau, memes) ->
+        "Vigilance ${niveau.first.nom()} ${memes.joinToString(" et ") { nomJourVigilance(it.date(), aujourdhui) }} · ${niveau.second.joinToString(", ")}"
+    }
+
 private val FormatBulletin = FormatFr("dd/MM 'à' H'h'mm")
 
 /**

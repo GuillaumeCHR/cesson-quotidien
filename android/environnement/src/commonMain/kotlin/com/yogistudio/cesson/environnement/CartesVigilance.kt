@@ -32,7 +32,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.core.ui.BandeauAlerte
@@ -100,8 +99,7 @@ fun LigneVigilanceMeteo(etat: EtatModule<DonneesVigilanceMeteo>) {
             }) {
                 PastilleVigilanceMeteo(phenomenes.couleurMax())
                 Spacer(Modifier.width(8.dp))
-                Text("$quand · ${phenomenes.joinToString(", ") { it.nom }}", style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("$quand · ${phenomenes.joinToString(", ") { it.nom }}", style = MaterialTheme.typography.bodySmall)
             }
         }
         if (ancienne) {
@@ -126,12 +124,12 @@ fun BandeauVigilanceMeteo(etat: EtatModule<DonneesVigilanceMeteo>) {
     if (jours.isEmpty()) return
     val aujourdhui = maintenant.atZone(FuseauCesson).toLocalDate()
     val pire = jours.flatMap { it.aSignaler() }.couleurMax()
-    val quand = jours.joinToString(" et ") { nomJourVigilance(it.date(), aujourdhui) }
-    val phenomenes = jours.flatMap { it.aSignaler() }.map { it.nom }.distinct().joinToString(", ")
+    val joursPires = jours.filter { it.aSignaler().couleurMax() == pire }
     val uri = LocalUriHandler.current
     var bulletin by remember { mutableStateOf(false) }
-    // Compact : « Vigilance jaune demain · vent violent, pluie-inondation, orages » et la source datée.
-    BandeauAlerte(couleurVigilanceMeteo(pire), "Vigilance ${pire.nom()} $quand · $phenomenes", mention = d.mentionSource() + ".") {
+    // Chaque jour garde sa couleur, dans le titre comme dans le filet (aujourd'hui en haut, demain en bas).
+    BandeauAlerte(couleurVigilanceMeteo(pire), titreVigilance(jours, aujourdhui), mention = d.mentionSource() + ".",
+        filet = jours.map { couleurVigilanceMeteo(it.aSignaler().couleurMax()) }) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             jours.forEach { j ->
                 Text(
@@ -140,7 +138,11 @@ fun BandeauVigilanceMeteo(etat: EtatModule<DonneesVigilanceMeteo>) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            Text(pire.consigne(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Le conseil est celui de la couleur la plus forte : dire de quel jour il parle si les couleurs diffèrent.
+            val conseil = if (joursPires.size == jours.size) pire.consigne()
+                else nomJourVigilance(joursPires.first().date(), aujourdhui).replaceFirstChar { it.uppercase() } +
+                    ", vigilance ${pire.nom()}. " + pire.consigne()
+            Text(conseil, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (d.textes.isNotEmpty()) {
                 if (bulletin) {
                     d.textes.forEach { t ->

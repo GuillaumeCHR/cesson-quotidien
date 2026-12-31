@@ -24,6 +24,24 @@ class VigilanceMeteoTest {
         assertEquals(listOf("vent violent", "pluie-inondation", "orages"), j.aSignaler().map { it.nom })
     }
 
+    /** 31/12/2026 : jaune ce jour-là, orange le lendemain ; le bandeau disait « orange aujourd'hui et demain ». */
+    @Test
+    fun titreDuBandeauJourParJour() {
+        val demain = d.aSignaler(soirDu16).single()
+        val vent = demain.phenomenes.first { it.nom == "vent violent" }
+        fun jour(date: String, c: CouleurVigilance) = demain.copy(
+            debut = Instant.parse("${date}T05:00:00Z"), phenomenes = listOf(vent.copy(couleur = c)))
+        val aujourdhui = jour("2026-11-16", CouleurVigilance.JAUNE)
+        val le16 = aujourdhui.date()
+        assertEquals("Vigilance jaune aujourd'hui · vent violent\nVigilance orange demain · vent violent",
+            titreVigilance(listOf(aujourdhui, jour("2026-11-17", CouleurVigilance.ORANGE)), le16))
+        assertEquals("Vigilance jaune aujourd'hui et demain · vent violent",
+            titreVigilance(listOf(aujourdhui, jour("2026-11-17", CouleurVigilance.JAUNE)), le16))
+        // Même couleur, phénomènes différents : chaque jour garde les siens.
+        assertEquals("Vigilance jaune aujourd'hui · vent violent\nVigilance jaune demain · vent violent, pluie-inondation, orages",
+            titreVigilance(listOf(aujourdhui, demain), le16))
+    }
+
     @Test
     fun plagesEnHeureDeParis() {
         val j = d.aSignaler(soirDu16).single()
