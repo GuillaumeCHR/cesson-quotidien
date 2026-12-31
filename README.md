@@ -19,6 +19,10 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
 <img src="docs/captures/6-pratique.png" width="15%" alt="Pratique : démarches, pharmacies">
 </p>
 
+Cesson'App est gratuite et le restera. Si elle vous rend service, vous pouvez aider à payer les frais :
+
+<a href="https://ko-fi.com/yogistudioapps"><img src="docs/bouton-cafe-fr.png" width="212" alt="Offrir un café sur Ko-fi"></a>
+
 ## Les six onglets
 
 Chaque onglet est une pile de cartes, dans l'ordre par défaut ci-dessous. En haut de chaque onglet : passer les cartes
