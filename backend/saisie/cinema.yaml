@@ -9,6 +9,13 @@ cinema:
   # Fiches du site de la salle (synopsis, affiches de la base AlloCiné) pour les films inconnus de TMDB : interdites
   # sans accord par les conditions d'utilisation du site (article 9). Accord demandé à l'association le 2026-12-02.
   fiches_du_site: false
+  # Séances mal datées dans le programme de la salle : déplacées, tant que le programme en ligne porte l'erreur.
+  corrections:
+    # Grille : vendredi 29 à 20h00, en même temps que « Le faux soir » (20h30) ; journal : « Samedi 31 » (un dimanche).
+    # Fred Cavayé est là le samedi 30 (masterclass), soirée vide dans la grille. À confirmer par le cinéma (31/12/2026).
+    - film: Les misérables
+      annoncee: "2027-01-29T20:00"
+      corrigee: "2027-01-30T20:00"
   # Films que la recherche TMDB ne trouve pas d'elle-même (titre différent, année de sortie française) : titre du
   # programme → identifiant TMDB (0 : aucune fiche).
   fiches:

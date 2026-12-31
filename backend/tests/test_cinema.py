@@ -10,6 +10,7 @@ from PIL import Image
 from cesson.collecteurs.cinema import (URL_FILMS_SITE, URL_PLAN_SITE, URL_SEANCES_SITE, URL_SITE, lire_site, reunir, CollecteurCinema, DonneesCinema, completer_par_le_journal, grille_du_mois,
                                       grilles_du_site, id_drive, programmes_du_site, lire_grille, lire_journal, nettoyer_titre, programmes_utiles,
                                       cle)
+from cesson.collecteurs import cinema
 from cesson.collecteurs.fiches_films import Fiche
 from cesson.commun.collecteur import ErreurValidation
 from cesson.commun.horaires import PARIS
@@ -80,8 +81,11 @@ def test_tarif_particulier_et_note():
     assert f["Le monde à l’envers"]["seances"][0].tarif == "4,50 €"
     taxi = f["Taxi driver (1976)"]["seances"][0]
     assert taxi.note == "Présenté par Eddy Francheteau, programmateur du ciné-club"
-    assert g["annonces"] == ["Cycle « Mon p’tit Ciné » en partenariat avec l’association « CinéMA 35 » : un dimanche matin "
-                             "par mois, rendez-vous ciné des tout-p’tits brétilliens"]
+    # L'annonce est dans la rangée du film du dimanche matin : elle devient sa note, au lieu d'une annonce sans titre.
+    assert f["Le monde à l’envers"]["seances"][0].note == (
+        "Cycle « Mon p’tit Ciné » en partenariat avec l’association « CinéMA 35 » : un dimanche matin "
+        "par mois, rendez-vous ciné des tout-p’tits brétilliens")
+    assert g["annonces"] == []
     assert g["tarifs"].startswith("tarifs : plein 8€")
 
 
@@ -321,6 +325,63 @@ def test_reunir_site_et_programme():
     assert janvier["sortie_nationale"] and janvier["seances"][0].reservation is None
     assert r["annonces"] == ["Fermé le 25"] and r["tarifs"] == "7 €"
     assert reunir([], programme) is programme
+
+
+def grille_de_janvier():
+    g = lire_grille((Path(__file__).parent / "fixtures" / "cinema" / "grille_janvier_2027.pdf").read_bytes(), date(2026, 12, 31))
+    return g, {nettoyer_titre(f["titre"])[0]: f for f in g["films"]}
+
+
+def test_grille_de_janvier_un_film_par_rangee_du_tableau():
+    g, f = grille_de_janvier()
+    assert len(f) == 24 and sum(len(x["seances"]) for x in f.values()) == 45
+    # Deux films que l'espacement des lignes ne séparait pas, et un titre coupé en deux.
+    assert heures(f["L’âge de glace : le réveil du volcan"]) == ["31/01 15h00"]
+    assert heures(f["Adieu Monsieur Haffmann"]) == ["30/01 15h00"]
+    assert heures(f["Le merveilleux hiver de Tom le chat"]) == ["17/01 10h30"]
+    assert heures(f["Les misérables"]) == ["29/01 20h00"]
+
+
+def test_grille_de_janvier_versions_et_notes():
+    g, f = grille_de_janvier()
+    assert [s.version for s in f["I play Rocky"]["seances"]] == ["VF", "VO"]
+    assert f["Mysterious skin (2004)"]["seances"][0].note == \
+        "Soirée ciné-club. Présenté par Eddy Francheteau, programmateur du ciné-club"
+    assert f["L’âge de glace : le réveil du volcan"]["seances"][0].note == "Avant-première"
+    assert f["Les misérables"]["seances"][0].note == "En présence du réalisateur Fred Cavayé"
+    # Une annonce dans la rangée d'un film parle de ce film.
+    assert f["Adieu Monsieur Haffmann"]["seances"][0].note.startswith("La projection sera suivie d’une masterclass")
+    assert f["Le merveilleux hiver de Tom le chat"]["seances"][0].note.startswith("Cycle « Mon p’tit Ciné »")
+    assert g["annonces"] == []
+
+
+def test_seance_mal_datee_corrigee_a_la_main():
+    g, f = grille_de_janvier()
+    correction = [{"film": "Les misérables", "annoncee": "2027-01-29T20:00", "corrigee": "2027-01-30T20:00"}]
+    cinema.corriger(g, correction)
+    assert heures(f["Les misérables"]) == ["30/01 20h00"]
+    assert f["Les misérables"]["seances"][0].note == "En présence du réalisateur Fred Cavayé"
+    assert heures(f["Le faux soir"]) == ["28/01 14h30", "29/01 20h30", "31/01 20h30"]
+    cinema.corriger(g, correction)  # programme déjà corrigé par la salle : rien ne bouge
+    assert heures(f["Les misérables"]) == ["30/01 20h00"]
+
+
+def test_journal_une_date_impossible_n_ecarte_que_sa_seance(monkeypatch):
+    # Le journal de janvier 2027 annonce « Samedi 31 janvier », un dimanche.
+    vraie = cinema._date_seance
+    monkeypatch.setattr(cinema, "_date_seance", lambda j, n, *a: None if (j.lower(), n) == ("dimanche", 6) else vraie(j, n, *a))
+    f = films_du_journal()
+    assert "06/12 20h30" not in heures(f["L’affaire Marie-Claire"]) and len(f) > 15
+    monkeypatch.setattr(cinema, "_date_seance", lambda *a: None)
+    with pytest.raises(ErreurValidation):
+        films_du_journal()
+
+
+def test_conferences_seules_en_vente_n_effacent_pas_le_film_du_soir():
+    # 31 décembre 2026 : le site ne vend que les conférences des 6 et 20 janvier.
+    site = [_du_site("1", "Australie", [_seance(1, 6, 14)]), _du_site("2", "Îles éoliennes", [_seance(1, 20, 14)])]
+    programme = {"films": [{"titre": "Je vois des immeubles", "seances": [_seance(1, 6, 20)]}], "annonces": [], "tarifs": None}
+    assert "Je vois des immeubles" in {f["titre"] for f in reunir(site, programme)["films"]}
 
 
 def test_conference_vendue_d_avance_n_efface_pas_les_films():

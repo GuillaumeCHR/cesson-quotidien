@@ -53,7 +53,7 @@ from typing import Any
 import httpx
 import yaml
 from pdfminer.high_level import extract_pages
-from pdfminer.layout import LTChar, LTFigure, LTImage, LTTextContainer, LTTextLine
+from pdfminer.layout import LTChar, LTCurve, LTFigure, LTImage, LTTextContainer, LTTextLine
 from PIL import Image, ImageChops, UnidentifiedImageError
 
 from ..commun.collecteur import Collecteur, ErreurSource, ErreurValidation, obtenir
@@ -86,6 +86,8 @@ MOIS = {"janvier": 1, "février": 2, "fevrier": 2, "mars": 3, "avril": 4, "mai":
         "août": 8, "aout": 8, "septembre": 9, "octobre": 10, "novembre": 11, "décembre": 12, "decembre": 12}
 ABREGES = {"janv": 1, "févr": 2, "fevr": 2, "fév": 2, "avr": 4, "juil": 7, "sept": 9, "oct": 10, "nov": 11, "déc": 12, "dec": 12}
 _HEURE = re.compile(r"^(\d{1,2})h(\d{2})(\*?)$")
+_SOIREE = re.compile(r"\s*soirée\s+ciné-club$", re.I)
+_AVANT_PREMIERE_FIN = re.compile(r"\s+avant[\s-]*premi[eè]re$", re.I)
 _PRIX = re.compile(r"^(\d{1,2})\s?€\s?(\d{0,2})$")
 _JOUR = re.compile(r"\b([LMJVSD])\s*(\d{1,2})\b")
 
@@ -139,6 +141,14 @@ def mots_du_pdf(pdf: bytes) -> list[Mot]:
     return sorted(mots, key=lambda m: (m.y, m.x0))
 
 
+def traits_du_tableau(pdf: bytes) -> list[float]:
+    """Hauteurs des traits horizontaux qui traversent toute la grille : ils séparent les films, sans rien deviner."""
+    page = next(iter(extract_pages(io.BytesIO(pdf))))
+    ys = sorted(page.height - o.y1 for o in page if isinstance(o, LTCurve)  # LTRect et LTLine en sont
+                and o.height < 2 and o.x0 < COLONNE_TITRES / 2 and o.x1 > page.width * 0.9)
+    return [y for i, y in enumerate(ys) if i == 0 or y - ys[i - 1] > 3]
+
+
 def _mois_de(texte: str) -> list[int]:
     t = texte.lower()
     trouves = []
@@ -154,6 +164,11 @@ def _mois_de(texte: str) -> list[int]:
 def lire_grille(pdf: bytes, aujourdhui: date) -> dict:
     """Films et séances de la grille, avec leurs dates complètes."""
     mots = mots_du_pdf(pdf)
+    traits = traits_du_tableau(pdf)
+
+    def rangee(m: Mot) -> int:
+        return sum(y < m.y + 2 for y in traits)
+
     entetes = [m for m in mots if m.texte.lower().startswith("du ") and m.x0 < COLONNE_TITRES and _mois_de(m.texte)]
     if not entetes:
         raise ErreurValidation("aucune semaine dans la grille (mise en page changée ?)")
@@ -168,7 +183,8 @@ def lire_grille(pdf: bytes, aujourdhui: date) -> dict:
         raise ErreurValidation("colonnes des jours introuvables")
 
     films: dict[str, dict] = {}
-    annonces: list[str] = []
+    annonces: list[Mot] = []
+    seances_par_rangee: dict[int, list[tuple[list[Seance], int]]] = {}  # (séances du film, rang)
     tarifs = next((m.texte for m in mots if m.texte.lower().startswith("tarifs")), None)
     for i, e in enumerate(entetes):
         y_fin = entetes[i + 1].y if i + 1 < len(entetes) else float("inf")
@@ -193,7 +209,7 @@ def lire_grille(pdf: bytes, aujourdhui: date) -> dict:
             if m.x0 >= COLONNE_TITRES or m.texte.lower().startswith("tarifs"):
                 continue
             if m.x1 > COLONNE_TITRES + 40:  # traverse le tableau : annonce
-                annonces.append(m.texte)
+                annonces.append(m)
             else:
                 lignes_titres.append(m)
 
@@ -219,19 +235,45 @@ def lire_grille(pdf: bytes, aujourdhui: date) -> dict:
                 fusionnes[-1].extend(b)
             else:
                 fusionnes.append(b)
+        # Traits du tableau lisibles (au moins un par film) : une rangée, un film.
+        par_rangee: dict[int, list[Mot]] = {}
+        for m in lignes_titres:
+            par_rangee.setdefault(rangee(m), []).append(m)
+        traits_surs = bool(par_rangee) and {rangee(h) for h in heures} <= set(par_rangee) and rangee(e) not in par_rangee
+        if traits_surs:
+            fusionnes = list(par_rangee.values())
         if not fusionnes:
             continue
         centres = [(b[0].y + b[-1].y) / 2 for b in fusionnes]
 
         for h in heures:
-            k = min(range(len(fusionnes)), key=lambda j: abs(centres[j] - h.y))
-            b = fusionnes[k]
+            if traits_surs:
+                b = par_rangee[rangee(h)]
+            else:
+                b = fusionnes[min(range(len(fusionnes)), key=lambda j: abs(centres[j] - h.y))]
             titre_brut = " ".join(l.texte for l in b if not l.texte.startswith("*") and not any(
                 x.texte.startswith("*") and x.y < l.y for x in b))
             note = " ".join(l.texte for l in b if l.texte.startswith("*") or any(
                 x.texte.startswith("*") and x.y < l.y for x in b)).lstrip("* ").strip() or None
+            if h.texte.endswith("*") and not note and traits_surs:  # la note occupe les cases libres de la rangée
+                cases = [m for m in corps if m.x0 >= COLONNE_TITRES and rangee(m) == rangee(h) and m not in heures]
+                debut = next((i for i, m in enumerate(cases) if m.texte.startswith("*")), None)
+                if debut is not None:
+                    note = " ".join(m.texte for m in cases[debut:]).lstrip("* ").strip() or None
+            if m_soiree := _SOIREE.search(titre_brut):
+                titre_brut = titre_brut[:m_soiree.start()].strip()
+                soiree = m_soiree.group(0).strip()
+                note = f"{soiree}. {note}" if note else soiree
+                mention = True
+            else:
+                mention = False
+            if m_avant := _AVANT_PREMIERE_FIN.search(titre_brut):
+                titre_brut = titre_brut[:m_avant.start()].strip()
+                note = f"{AVANT_PREMIERE}. {note}" if note else AVANT_PREMIERE
+                mention = True
             jour = dates[min(range(7), key=lambda c: abs(colonnes[c] - h.x))]
             hh, mm, etoile = _HEURE.match(h.texte).groups()
+            version = next((m.texte for m in corps if m.texte in ("VO", "VF") and abs(m.x - h.x) < 20 and 0 < m.y - h.y < 16), None)
             tarif = None
             for p in prix:
                 if abs(p.x - h.x) < 20 and 0 < p.y - h.y < 16:
@@ -240,21 +282,32 @@ def lire_grille(pdf: bytes, aujourdhui: date) -> dict:
             f = films.setdefault(cle(titre_brut), {"titre": titre_brut, "seances": []})
             f["seances"].append(Seance(
                 debut=datetime(jour.year, jour.month, jour.day, int(hh), int(mm), tzinfo=PARIS),
-                tarif=tarif, note=note if etoile else None,
+                tarif=tarif, note=note if etoile or mention else None, version=version,
             ))
-    # Une annonce sur deux lignes : la seconde continue la première tant que celle-ci ne finit pas une phrase.
+            if traits_surs:
+                seances_par_rangee.setdefault(rangee(h), []).append((f["seances"], len(f["seances"]) - 1))
+    # Une annonce sur plusieurs lignes : la suivante continue la première tant que celle-ci ne finit pas une phrase et
+    # qu'aucun trait du tableau ne les sépare.
     recollees: list[str] = []
+    precedente: Mot | None = None
     for a in annonces:
-        if recollees and not recollees[-1].endswith((".", "!", "?")):
-            recollees[-1] = f"{recollees[-1]} {a}"
+        meme_rangee = precedente is not None and rangee(precedente) == rangee(a)
+        precedente = a
+        if traits and rangee(a) in seances_par_rangee:  # dans la rangée d'un film : elle parle de ses séances
+            for liste, n in seances_par_rangee[rangee(a)]:
+                s = liste[n]
+                note = f"{s.note}{' ' if meme_rangee else '. '}{a.texte}" if s.note else a.texte
+                liste[n] = s.model_copy(update={"note": note})
+        elif meme_rangee and recollees and not recollees[-1].endswith((".", "!", "?")):
+            recollees[-1] = f"{recollees[-1]} {a.texte}"
         else:
-            recollees.append(a)
+            recollees.append(a.texte)
     return {"films": list(films.values()), "annonces": recollees, "tarifs": tarifs}
 
 
 JOURS_SEMAINE = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 _SEANCE = re.compile(r"^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\s+(\d{1,2})(?:er)?\s+([a-zéèûô]+)\.?\s+"
-                     r"à\s+(\d{1,2})\s?h\s?(\d{2})?\s*(.*)$", re.I)
+                     r"(?:à\s+)?(\d{1,2})\s?h\s?(\d{2})?\s*(.*)$", re.I)
 _RENVOI = re.compile(r"\s*p\.\s*(\d{1,3})$")  # « p.04 » : page de la fiche, dans le récapitulatif
 _DUREE = re.compile(r"^\d{1,2}h\d{2}\s+")
 _EN_TETE_JOURNAL = 50  # au-dessus : la semaine de la page
@@ -423,6 +476,7 @@ def lire_journal(pdf: bytes, aujourdhui: date) -> dict:
     for titre, n in recap:
         par_page.setdefault(n, []).append(titre)
     films: dict[str, dict] = {}
+    lues, impossibles = 0, []
     for n, titres_recap in sorted(par_page.items()):
         if not 1 <= n <= len(pages):
             continue
@@ -446,16 +500,22 @@ def lire_journal(pdf: bytes, aujourdhui: date) -> dict:
             if "fiche_pdf" not in f:  # la première fiche du film suffit
                 f["fiche_pdf"] = _fiche_du_journal(colonne, marque, _affiche_de(images[n - 1], cote))
             seances: list[dict] = []
+            ecartee = False  # la note d'une séance écartée ne va pas à la précédente
             for m in sorted((m for m in colonne if m.y > marque), key=lambda m: m.y):
                 s = _SEANCE.match(m.texte)
                 if s:
                     jour, num, mois_nom, hh, mm, reste = s.groups()
                     d = _date_seance(jour, int(num), mois_nom, annee, mois_journal)
-                    if d is None:
-                        raise ErreurValidation(f"séance « {m.texte} » : date impossible")
+                    lues += 1
+                    if d is None:  # jour et numéro se contredisent : rien ne dit lequel est juste
+                        impossibles.append(m.texte)
+                        log.warning("cinéma : séance « %s » (%s) écartée, date impossible", m.texte, titre)
+                        ecartee = True
+                        continue
+                    ecartee = False
                     seances.append({"debut": datetime(d.year, d.month, d.day, int(hh), int(mm or 0), tzinfo=PARIS),
                                     "reste": reste, "note": []})
-                elif seances:
+                elif seances and not ecartee:
                     if seances[-1]["reste"].count("(") > seances[-1]["reste"].count(")"):
                         seances[-1]["reste"] += " " + m.texte  # parenthèse sur deux lignes
                     else:
@@ -477,6 +537,8 @@ def lire_journal(pdf: bytes, aujourdhui: date) -> dict:
                                            version=None if vo else version))
     if not any(f["seances"] for f in films.values()):
         raise ErreurValidation("aucune séance lue dans le journal")
+    if len(impossibles) > lues / 4:  # quelques coquilles, oui ; au-delà, c'est le mois ou l'année qui est mal lu
+        raise ErreurValidation(f"{len(impossibles)} séances sur {lues} à une date impossible (« {impossibles[0]} »)")
     return {"films": list(films.values()), "annonces": [], "tarifs": None}
 
 
@@ -494,6 +556,7 @@ def nettoyer_titre(brut: str) -> tuple[str, bool, bool]:
     t = brut
     sortie = bool(re.search(r"sortie\s+nationale", t, re.I))
     t = re.sub(r"\s*sortie\s+nationale", "", t, flags=re.I)
+    t = re.sub(r"\s*[–-]\s*(VO\s+ou\s+VF|VF\s+ou\s+VO)\b", "", t)  # la version est alors sur chaque séance
     vo = bool(re.search(r"[–-]\s*VO\b", t))
     t = re.sub(r"\s*[–-]\s*VO\b", "", t)
     return re.sub(r"\s+", " ", t).strip(" –-"), vo, sortie
@@ -654,7 +717,10 @@ def fusionner(programmes: list[dict]) -> dict:
                 continue
             d = films[k]
             connues = {s.debut for s in d["seances"]}
-            d["seances"] += [s for s in f["seances"] if s.debut not in connues]
+            ajoutees = [s for s in f["seances"] if s.debut not in connues]
+            if vo and any(s.version for s in d["seances"]):  # l'autre mois donne la version séance par séance
+                ajoutees = [s if s.version else s.model_copy(update={"version": "VO"}) for s in ajoutees]
+            d["seances"] += ajoutees
             d["vo"] = d.get("vo", False) or f.get("vo", False)
             d["sortie_nationale"] = d.get("sortie_nationale", False) or f.get("sortie_nationale", False)
             if not d.get("fiche_pdf") and f.get("fiche_pdf"):
@@ -662,6 +728,21 @@ def fusionner(programmes: list[dict]) -> dict:
         annonces += [a for a in g["annonces"] if a not in annonces]
     return {"films": list(films.values()), "annonces": annonces,
             "tarifs": next((g["tarifs"] for g in programmes if g["tarifs"]), None)}
+
+
+def corriger(programme: dict, corrections: list[dict]) -> dict:
+    """Erreurs du programme corrigées à la main (saisie/cinema.yaml) : la séance du film à l'heure annoncée est déplacée.
+    Sans effet dès que la salle publie un programme corrigé, où cette séance n'existe plus."""
+    for c in corrections:
+        annoncee, corrigee = (datetime.fromisoformat(c[k]).replace(tzinfo=PARIS) for k in ("annoncee", "corrigee"))
+        for f in programme["films"]:
+            if cle(nettoyer_titre(f["titre"])[0]) != cle(c["film"]) or all(s.debut != annoncee for s in f["seances"]):
+                continue
+            deja = any(s.debut == corrigee for s in f["seances"])
+            f["seances"] = [s.model_copy(update={"debut": corrigee}) if s.debut == annoncee else s
+                            for s in f["seances"] if not (deja and s.debut == annoncee)]
+            log.info("cinéma : « %s », séance du %s corrigée au %s", c["film"], c["annoncee"], c["corrigee"])
+    return programme
 
 
 def cle_seance(debut: datetime) -> str:
@@ -730,12 +811,15 @@ def jours_couverts(site: list[dict]) -> set[date]:
     Un trou plus long n'est pas encore ouvert à la vente. Une semaine de cinéma où le site ne vend que des films d'un
     seul jour non plus : une conférence vendue à l'avance ne dit rien des films de sa semaine, ni des jours qui la
     précèdent (fin décembre 2026, celles des 6 et 20 janvier effaçaient les films du 2 au 5). La première semaine en
-    vente est toujours ouverte : il peut n'y rester qu'une séance de chaque film."""
+    vente est ouverte dès deux films : il peut n'y rester qu'une séance de chacun."""
     par_film = [{s.debut.astimezone(PARIS).date() for s in f["seances"]} for f in site]
     jours = set().union(*par_film)
     if not jours:
         return set()
-    ouvertes = {semaine_cinema(min(jours))} | {semaine_cinema(j) for film in par_film if len(film) > 1 for j in film}
+    # Deux films au moins la même semaine, ou un film sur plusieurs jours : ce n'est pas une conférence isolée.
+    premiere = semaine_cinema(min(jours))
+    en_vente = sum(any(semaine_cinema(j) == premiere for j in film) for film in par_film) > 1
+    ouvertes = ({premiere} if en_vente else set()) | {semaine_cinema(j) for film in par_film if len(film) > 1 for j in film}
     tries = sorted(j for j in jours if semaine_cinema(j) in ouvertes)
     couverts = set(tries)
     for a, b in zip(tries, tries[1:]):
@@ -960,7 +1044,7 @@ class CollecteurCinema(Collecteur[DonneesCinema]):
                     programmes.append(lire_le_mois(autre)[2])
                 except (ErreurSource, ErreurValidation) as e:
                     log.warning("cinéma : programme voisin %s ignoré : %s", autre, e)
-            programme: dict | None = fusionner(programmes)
+            programme: dict | None = corriger(fusionner(programmes), self.config.get("corrections") or [])
         except (ErreurSource, ErreurValidation) as e:
             if not site:
                 raise
