@@ -5,7 +5,7 @@ pratique de Cesson-Sévigné à partir de données publiques. Aucun compte, aucu
 (sur iPhone, un numéro anonyme sert aux alertes : voir « App iOS »).
 
 - **Android** (8.0 et plus) : sur [Google Play](https://play.google.com/store/apps/details?id=com.yogistudio.cesson), ou
-  l'APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (1.3.0, 26 décembre 2026).
+  l'APK de la [dernière version](https://github.com/GuillaumeCHR/cesson-quotidien/releases/latest) (1.4.0, 31 décembre 2026).
 - **iPhone et ordinateur** : [version web](https://guillaumechr.github.io/cesson-quotidien/), installable, avec les
   mêmes onglets, sans les notifications ni le widget.
 - Architecture : voir « Cesson au quotidien — Document d'architecture.md ».
@@ -32,6 +32,7 @@ long sur une carte la masque aussi).
   météo, de vigilance crues sur la Vilaine ou d'épisode de pollution.
 - **Se déplacer** : métro et bus au pôle ViaSilva, places libres au parc relais ViaSilva, mon trajet en train (halte
   de Cesson, aller et retour), mon trajet réseau Star (aller et retour, cloche pour être prévenu avant le passage),
+  arrêts à proximité (sur tout le réseau STAR, départs en temps réel et itinéraire à pied),
   circulation (plan de Rennes et de sa couronne, rocade est, axes de Cesson), travaux et rues fermées, à vélo
   (parkings et stations de gonflage, du plus proche au plus loin), prix des carburants, bornes de recharge.
 - **Sortir** : saison culturelle du Carré Sévigné et du Pont des Arts (vignettes, « Complet », billetterie, étoile),
@@ -84,6 +85,16 @@ l'onglet Se déplacer ; cartes compactes ou détaillées ; cartes de l'accueil, 
 sorties (cartes de Sortir, vos équipements, vos spectacles réservés) ; votre environnement et votre santé (cartes et
 alertes). Tout se change
 ensuite dans Réglages ou avec le bouton de réglage de chaque onglet.
+
+## Nouveautés de la 1.4.0
+
+- **Arrêts à proximité** : une nouvelle carte dans Se déplacer. Où que vous soyez sur le réseau STAR, les arrêts les plus
+  proches, leurs prochains départs et l'itinéraire à pied. La position reste sur le téléphone.
+- **Vigilance météo** : une couleur et une phrase par jour, quand aujourd'hui et demain diffèrent.
+- **Bus et métro** : destinations affichées en entier.
+- **Météo du matin** : un seul vêtement conseillé, selon le ressenti, la pluie et le vent.
+- **Cinéma** : avant-premières signalées.
+- **Signaler un problème** : photo redressée, plus légère, et sans les données cachées de l'appareil (lieu, date).
 
 ## Nouveautés de la 1.3.0
 

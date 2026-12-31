@@ -32,7 +32,7 @@ AUJOURD'HUI
 • Actualités de la ville.
 
 SE DÉPLACER
-• Métro b et bus en temps réel, votre arrêt habituel et une alerte avant le passage.
+• Métro et bus en temps réel : arrêt habituel, arrêts proches, alerte de passage.
 • Trains à Halte-Cesson, circulation, travaux et rues fermées.
 • Places libres au parc relais ; parkings à vélos, gonflage et pistes cyclables.
 • Prix des carburants datés, bornes de recharge.
@@ -100,7 +100,7 @@ Sources (détail et date de chaque donnée dans l'app) :
 - Catégorie : Utilitaires ; secondaire : Style de vie.
 - Assistance : https://guillaumechr.github.io/cesson-quotidien-site/
 - Confidentialité : https://guillaumechr.github.io/cesson-quotidien-site/confidentialite.html (à jour pour
-  l'iPhone depuis le 24 décembre 2026).
+  l'iPhone, et pour les arrêts à proximité depuis le 31 décembre 2026).
 - Droits : l'app affiche du contenu tiers, sous licence ouverte ou avec accord (écran Sources et licences).
 - Chiffrement : HTTPS du système seulement, dispensé de déclaration (`ITSAppUsesNonExemptEncryption` vaut faux).
 - Statut de commerçant (règlement européen DSA) et classification par âge : questionnaires à remplir par l'éditeur.
@@ -119,7 +119,7 @@ Application indépendante d'information locale sur la commune de Cesson-Sévign�
 Elle n'est pas publiée par une administration et le dit dans l'app et dans la description. Les données viennent de sources
 publiques, citées dans chaque carte et dans le menu, « Sources et licences ».
 Arrière-plan : « remote-notification » reçoit un réveil silencieux quand une donnée publique change (vigilance météo, trains…),
-« fetch » actualise les données et le widget. La position sert à classer les lieux du plus proche au plus loin, à la demande.
+« fetch » actualise les données et le widget. La position sert à classer les lieux et les arrêts de bus du plus proche au plus loin, à la demande.
 Merci de ne pas envoyer le formulaire « Signaler » : il parvient réellement aux services de la ville.
 
 ## Captures (6,9 pouces, 1320 × 2868)

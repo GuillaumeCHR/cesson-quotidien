@@ -25,7 +25,7 @@ Aujourd'hui
 • Actualités de la ville.
 
 Se déplacer
-• Métro b et bus en temps réel, votre arrêt habituel et une alerte avant le passage.
+• Métro et bus en temps réel : arrêt habituel, arrêts proches, alerte de passage.
 • Trains à Halte-Cesson, circulation (rocade est, Cesson), travaux et rues fermées.
 • Places libres au parc relais.
 • À vélo : parkings, gonflage et pistes cyclables.
