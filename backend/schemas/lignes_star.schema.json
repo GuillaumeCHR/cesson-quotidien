@@ -2,7 +2,7 @@
   "$defs": {
     "ArretReseau": {
       "additionalProperties": false,
-      "description": "Arrêt du réseau entier, pour la recherche de la destination : ni coordonnées ni couleurs.",
+      "description": "Arrêt du réseau entier, pour la recherche de la destination et des arrêts les plus proches.",
       "properties": {
         "nom": {
           "title": "Nom",
@@ -20,6 +20,24 @@
             "type": "string"
           },
           "title": "Lignes",
+          "type": "array"
+        },
+        "quais": {
+          "default": [],
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Quais",
           "type": "array"
         }
       },
@@ -88,6 +106,25 @@
       "title": "Coord",
       "type": "object"
     },
+    "CouleurLigne": {
+      "additionalProperties": false,
+      "properties": {
+        "fond": {
+          "title": "Fond",
+          "type": "string"
+        },
+        "texte": {
+          "title": "Texte",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fond",
+        "texte"
+      ],
+      "title": "CouleurLigne",
+      "type": "object"
+    },
     "DonneesLignesStar": {
       "additionalProperties": false,
       "properties": {
@@ -113,6 +150,14 @@
           },
           "title": "Reseau",
           "type": "array"
+        },
+        "couleurs": {
+          "additionalProperties": {
+            "$ref": "#/$defs/CouleurLigne"
+          },
+          "default": {},
+          "title": "Couleurs",
+          "type": "object"
         }
       },
       "required": [

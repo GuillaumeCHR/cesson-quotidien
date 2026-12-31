@@ -1,6 +1,6 @@
 package com.yogistudio.cesson.pratique
 
-import kotlin.math.PI
+import com.yogistudio.cesson.core.modele.distanceM
 import com.yogistudio.cesson.core.texte.decimales
 import kotlinx.coroutines.flow.StateFlow
 import com.yogistudio.cesson.core.donnees.DepotModules
@@ -9,8 +9,6 @@ import com.yogistudio.cesson.core.modele.Coord
 import com.yogistudio.cesson.core.modele.Lieu
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 /** Miroirs de DonneesDefibrillateurs et DonneesBornes (backend/cesson/collecteurs/lieux_pratiques.py). */
@@ -50,14 +48,6 @@ fun DepotModules.defibrillateurs(): StateFlow<EtatModule<DonneesDefibrillateurs>
     suivre(MODULE_DEFIBRILLATEURS, DonneesDefibrillateurs.serializer())
 
 fun DepotModules.bornes(): StateFlow<EtatModule<DonneesBornes>> = suivre(MODULE_BORNES, DonneesBornes.serializer())
-
-/** Distance à vol d'oiseau en mètres (assez précise à l'échelle d'une commune). */
-fun distanceM(a: Coord, b: Coord): Double =
-    hypot((b.lon - a.lon) * 111_320 * cos((a.lat * (PI / 180))), (b.lat - a.lat) * 110_540)
-
-/** « 350 m », « 1,2 km ». */
-fun formaterDistance(m: Double): String =
-    if (m < 1000) "${(m / 10).roundToInt() * 10} m" else decimales(m / 1000, 1) + " km"
 
 /** Trie par distance si la position est connue, sinon garde l'ordre du backend. */
 fun <T> parProximite(liste: List<T>, position: Coord?, lieu: (T) -> Lieu): List<Pair<T, Double?>> =

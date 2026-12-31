@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.pratique
 
+import com.yogistudio.cesson.core.modele.distanceM
 import com.yogistudio.cesson.core.temps.*
 import com.yogistudio.cesson.core.texte.deuxChiffres
 import kotlinx.datetime.LocalDate

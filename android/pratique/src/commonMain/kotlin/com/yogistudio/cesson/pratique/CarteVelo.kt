@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.pratique
 
+import com.yogistudio.cesson.core.modele.formaterDistance
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

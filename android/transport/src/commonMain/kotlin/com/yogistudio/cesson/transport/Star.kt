@@ -1,5 +1,8 @@
 package com.yogistudio.cesson.transport
 
+import com.yogistudio.cesson.core.modele.Coord
+import com.yogistudio.cesson.core.modele.distanceM
+import kotlin.math.ceil
 import com.yogistudio.cesson.core.texte.sansAccents
 import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Duration
@@ -36,11 +39,45 @@ data class DonneesLignesStar(
     val arrets: List<ArretStar> = emptyList(),
     /** Tous les arrêts du réseau, pour choisir la destination de « Mon trajet réseau Star » n'importe où. */
     val reseau: List<ArretStar> = emptyList(),
+    /** Couleurs de toutes les lignes du réseau, par nom court ([lignes] ne donne que celles de Cesson). */
+    val couleurs: Map<String, CouleurLigne> = emptyMap(),
 )
+
+@Serializable
+data class CouleurLigne(val fond: String, val texte: String)
+
+/** Couleur de chaque ligne par son nom court : tout le réseau, à défaut (données d'avant) les lignes de Cesson. */
+fun DonneesLignesStar.couleursParLigne(): Map<String, CouleurLigne> =
+    lignes.associate { it.nomCourt to CouleurLigne(it.couleur, it.couleurTexte) } + couleurs
 
 /** Arrêt de Cesson, quais regroupés ; [nom] est celui des jeux temps réel. */
 @Serializable
-data class ArretStar(val nom: String, val modes: List<Mode> = emptyList(), val lignes: List<String> = emptyList())
+data class ArretStar(
+    val nom: String,
+    val modes: List<Mode> = emptyList(),
+    val lignes: List<String> = emptyList(),
+    /** [lat, lon] de chaque quai (arrêts du réseau). */
+    val quais: List<List<Double>> = emptyList(),
+)
+
+/** Au-delà, un arrêt n'est plus « à proximité ». */
+const val RAYON_PROXIMITE_M = 2000.0
+
+/** Un arrêt à proximité : son quai le plus proche et la distance à vol d'oiseau jusqu'à lui. */
+data class ArretProche(val arret: ArretStar, val quai: Coord, val distance: Double) {
+    /** Marche estimée : 80 m par minute, et 30 % de détour par rapport à la ligne droite. */
+    val minutesAPied: Int get() = ceil(distance * 1.3 / 80).toInt().coerceAtLeast(1)
+}
+
+/** Les [nombre] arrêts les plus proches, du plus proche au plus loin. */
+fun arretsProches(reseau: List<ArretStar>, position: Coord, nombre: Int): List<ArretProche> =
+    reseau.mapNotNull { a ->
+        a.quais.filter { it.size == 2 }.map { (lat, lon) -> Coord(lat, lon) }
+            .map { ArretProche(a, it, distanceM(position, it)) }.minByOrNull { it.distance }
+    }.filter { it.distance <= RAYON_PROXIMITE_M }.sortedBy { it.distance }.take(nombre)
+
+/** Itinéraire à pied dans l'app de cartes ; sur iPhone, l'app le convertit en lien d'Apple Plans. */
+fun lienAPied(c: Coord): String = "google.navigation:q=${c.lat},${c.lon}&mode=w"
 
 /** Recherche insensible aux accents, à la casse et aux tirets : « chene » trouve « Chêne Germain ». */
 fun filtrerArrets(arrets: List<ArretStar>, recherche: String): List<ArretStar> {

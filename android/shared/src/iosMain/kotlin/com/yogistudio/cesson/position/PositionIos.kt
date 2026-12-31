@@ -16,6 +16,7 @@ import kotlinx.cinterop.useContents
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Instant
 import platform.CoreLocation.CLLocation
 import platform.CoreLocation.CLLocationManager
 import platform.CoreLocation.CLLocationManagerDelegateProtocol
@@ -24,6 +25,7 @@ import platform.CoreLocation.kCLAuthorizationStatusAuthorizedWhenInUse
 import platform.CoreLocation.kCLAuthorizationStatusNotDetermined
 import platform.CoreLocation.kCLLocationAccuracyHundredMeters
 import platform.Foundation.NSError
+import platform.Foundation.timeIntervalSince1970
 import platform.Foundation.timeIntervalSinceNow
 import platform.UIKit.UIApplicationOpenSettingsURLString
 import platform.darwin.NSObject
@@ -72,12 +74,15 @@ private object Localisation {
         attente.await()
     }
 
-    suspend fun localiser() {
-        if (!autorisee()) return
-        // Une position récente (moins de 10 min) suffit, comme sur Android.
-        val recente = gestionnaire.location?.takeIf { it.timestamp.timeIntervalSinceNow > -10 * 60.0 }
-        val lieu = recente ?: withTimeoutOrNull(15_000) { relever() } ?: gestionnaire.location ?: return
-        Position.actuelle.value = lieu.coordinate.useContents { Coord(latitude, longitude) }
+    /** Vrai si une position a été obtenue. */
+    suspend fun localiser(ageMaxS: Int = AGE_MAX_TRI_S): Boolean {
+        if (!autorisee()) return false
+        val recente = gestionnaire.location?.takeIf { it.timestamp.timeIntervalSinceNow > -ageMaxS.toDouble() }
+        val lieu = recente ?: withTimeoutOrNull(15_000) { relever() }
+            ?: gestionnaire.location?.takeIf { ageMaxS >= AGE_MAX_TRI_S } ?: return false
+        Position.retenir(lieu.coordinate.useContents { Coord(latitude, longitude) },
+            Instant.fromEpochMilliseconds((lieu.timestamp.timeIntervalSince1970 * 1000).toLong()))
+        return true
     }
 
     /** Plusieurs cartes peuvent demander la position en même temps : elles attendent le même relevé. */
@@ -89,21 +94,24 @@ private object Localisation {
 }
 
 @Composable
-actual fun rememberDemandePosition(): DemandePosition {
+actual fun rememberDemandePosition(ageMaxS: Int): DemandePosition {
     val portee = rememberCoroutineScope()
     val messages = LocalMessages.current
     var enCours by remember { mutableStateOf(false) }
-    return DemandePosition(enCours) {
+    var echec by remember { mutableStateOf(false) }
+    return DemandePosition(enCours, echec) {
         portee.launch {
+            echec = false
             Localisation.demanderAutorisation()
             if (!Localisation.autorisee()) {
+                echec = true
                 // iOS ne repose jamais la question : seul Réglages permet de revenir sur un refus.
                 val choix = messages?.showSnackbar("La localisation est refusée à Cesson'App.", actionLabel = "Réglages")
                 if (choix == SnackbarResult.ActionPerformed) ouvrir(UIApplicationOpenSettingsURLString)
                 return@launch
             }
             enCours = true
-            try { Localisation.localiser() } finally { enCours = false }
+            try { echec = !Localisation.localiser(ageMaxS) } finally { enCours = false }
         }
     }
 }

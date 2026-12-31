@@ -101,6 +101,11 @@ ul.vacances-suivantes { border-top: 1px solid var(--trait); margin-top: 10px; }
 .p-rouge { background: var(--rouge); color: #fff; }
 .pastilles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .ligne-star { display: inline-block; min-width: 38px; padding: 1px 6px; border-radius: 6px; text-align: center; font-weight: 800; }
+.arret-proche { border-top: 1px solid var(--trait); padding: 8px 0; }
+.arret-proche > summary { cursor: pointer; }
+.arret-proche > summary > .ligne { display: inline-flex; vertical-align: top; width: calc(100% - 1.4em); }
+.lignes-arret { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arret-proche[open] .lignes-arret { visibility: hidden; }
 
 .bandeau { border-left: 6px solid var(--jaune); }
 .bandeau.orange { border-left-color: var(--orange); }

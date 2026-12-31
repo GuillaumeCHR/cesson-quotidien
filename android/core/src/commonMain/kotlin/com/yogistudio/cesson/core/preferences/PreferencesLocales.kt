@@ -469,14 +469,14 @@ const val MOTORISATION_HYBRIDE = "hybride"
 const val MOTORISATION_ELECTRIQUE = "electrique"
 
 /** Cartes de transport, par identifiant de tuile, et ce qui les rend utiles. */
-val TUILES_TRANSPORT = setOf("arrets", "mon_arret", "parc_relais", "trains", "circulation", "travaux", "velo", "carburants", "bornes")
+val TUILES_TRANSPORT = setOf("arrets", "mon_arret", "arrets_proches", "parc_relais", "trains", "circulation", "travaux", "velo", "carburants", "bornes")
 
 /**
- * Cartes de transport utiles selon les déplacements : bus et métro → ViaSilva et mon arrêt ; train → la halte ;
+ * Cartes de transport utiles selon les déplacements : bus et métro → ViaSilva, mon arrêt et les arrêts à proximité ; train → la halte ;
  * vélo → parkings, gonflage et travaux ; voiture → circulation, travaux, parc relais, et carburants (thermique, hybride) ou bornes (électrique, hybride).
  */
 fun tuilesUtiles(modes: Set<String>, motorisation: String?): Set<String> = buildSet {
-    if (MODE_STAR in modes) addAll(listOf("arrets", "mon_arret"))
+    if (MODE_STAR in modes) addAll(listOf("arrets", "mon_arret", "arrets_proches"))
     if (MODE_TRAIN in modes) add("trains")
     if (MODE_VELO in modes) addAll(listOf("velo", "travaux"))
     if (MODE_VOITURE in modes) {

@@ -56,11 +56,31 @@ import kotlinx.coroutines.delay
 /** Intervalle de rafraîchissement tant que la carte est à l'écran. */
 private const val INTERVALLE_MS = 30_000L
 
-private class EtatDeparts(
+internal class EtatDeparts(
     val departs: List<Depart>? = null, // null : jamais reçus depuis l'ouverture
     val recusA: Instant? = null,
     val erreur: Boolean = false,
 )
+
+/** Départs de [nomArret], redemandés à STAR toutes les 30 s tant que la carte est à l'écran et l'app au premier plan. */
+@Composable
+internal fun rememberDeparts(client: ClientStar, nomArret: String): EtatDeparts {
+    var etat by remember(nomArret) { mutableStateOf(EtatDeparts()) }
+    val cycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(client, cycle, nomArret) {
+        cycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                etat = try {
+                    EtatDeparts(client.departs(nomArret), Clock.System.now())
+                } catch (_: ErreurStar) {
+                    EtatDeparts(etat.departs, etat.recusA, erreur = true)
+                }
+                delay(INTERVALLE_MS)
+            }
+        }
+    }
+    return etat
+}
 
 /**
  * Prochains départs d'un arrêt STAR (métro et bus), en temps réel. Demandés à STAR toutes les
@@ -83,22 +103,9 @@ fun CarteDeparts(
     entete: @Composable () -> Unit = {},
     pied: @Composable () -> Unit = {},
 ) {
-    var etat by remember(nomArret) { mutableStateOf(EtatDeparts()) }
-    val cycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(client, cycle, nomArret) {
-        cycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                etat = try {
-                    EtatDeparts(client.departs(nomArret), Clock.System.now())
-                } catch (_: ErreurStar) {
-                    EtatDeparts(etat.departs, etat.recusA, erreur = true)
-                }
-                delay(INTERVALLE_MS)
-            }
-        }
-    }
+    val etat = rememberDeparts(client, nomArret)
     val maintenant = rememberMaintenant(intervalleMs = 15_000)
-    val couleurs = remember(lignes) { lignes?.lignes?.associateBy { it.nomCourt } ?: emptyMap() }
+    val couleurs = remember(lignes) { lignes?.couleursParLigne() ?: emptyMap() }
 
     CarteDonnee(titre, Icons.Rounded.DirectionsBus, modifier, maintenant = maintenant) {
         val recus = etat.departs
@@ -120,13 +127,7 @@ fun CarteDeparts(
             if (recus != null && etat.erreur) {
                 LigneHorsConnexion("STAR injoignable : horaires reçus ${formaterDepuis(etat.recusA!!, maintenant)}.")
             }
-            if (!compact) Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Sensors, contentDescription = null, modifier = Modifier.size(14.dp),
-                    tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(4.dp))
-                Text("temps réel  ·  en italique : horaire prévu  ·  source STAR",
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            if (!compact) LegendeTempsReel()
             pied()
         }
     }
@@ -134,9 +135,9 @@ fun CarteDeparts(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LigneDirection(
+internal fun LigneDirection(
     d: Direction,
-    ligne: LigneStar?,
+    ligne: CouleurLigne?,
     maintenant: Instant,
     onAlerter: ((Direction) -> Unit)? = null,
     armee: Boolean = false,
@@ -196,9 +197,9 @@ private fun LigneDirection(
 
 /** Pastille aux couleurs officielles de la ligne ; neutre tant que les couleurs ne sont pas reçues. */
 @Composable
-internal fun PastilleLigne(nom: String, ligne: LigneStar?) {
-    val fond = ligne?.couleur?.let(::couleurHex) ?: MaterialTheme.colorScheme.secondaryContainer
-    val texte = ligne?.couleurTexte?.let(::couleurHex) ?: MaterialTheme.colorScheme.onSecondaryContainer
+internal fun PastilleLigne(nom: String, ligne: CouleurLigne?) {
+    val fond = ligne?.fond?.let(::couleurHex) ?: MaterialTheme.colorScheme.secondaryContainer
+    val texte = ligne?.texte?.let(::couleurHex) ?: MaterialTheme.colorScheme.onSecondaryContainer
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -211,7 +212,18 @@ internal fun PastilleLigne(nom: String, ligne: LigneStar?) {
 }
 
 @Composable
-private fun LigneHorsConnexion(texte: String) {
+internal fun LegendeTempsReel() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.Sensors, contentDescription = null, modifier = Modifier.size(14.dp),
+            tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(4.dp))
+        Text("temps réel  ·  en italique : horaire prévu  ·  source STAR",
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+internal fun LigneHorsConnexion(texte: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Rounded.CloudOff, contentDescription = null, modifier = Modifier.size(16.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant)

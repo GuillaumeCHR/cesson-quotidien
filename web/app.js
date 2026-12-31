@@ -395,7 +395,7 @@ async function carteVilaine() {
 }
 
 /** Prochains passages du métro et des bus à l'arrêt [nomarret], 2 par ligne et destination, dans [corps]. */
-async function remplirPassages(corps, nomarret) {
+async function remplirPassages(corps, nomarret, max = Infinity) {
   corps.replaceChildren(el("p", { classe: "doux" }, "Interrogation de STAR…"));
   const nom = nomarret.replace(/"/g, "");
   try {
@@ -418,13 +418,18 @@ async function remplirPassages(corps, nomarret) {
     }
     const lignes = [...groupes.values()].sort((a, b) => (b[0].metro - a[0].metro) || (new Date(a[0].heure) - new Date(b[0].heure)));
     if (lignes.length === 0) { corps.replaceChildren(el("p", { classe: "vide" }, "Aucun départ annoncé pour l'instant.")); return; }
-    corps.replaceChildren(el("ul", { classe: "liste" }, lignes.map((g) => el("li", { classe: "ligne" },
-      el("span", { classe: "ligne-star", style: null, "data-ligne": g[0].ligne }, g[0].ligne),
-      el("span", { classe: "etire" }, g[0].destination),
-      el("span", { classe: "chiffre" }, attente(g[0].heure)),
-      g[1] && el("span", { classe: "doux" }, attente(g[1].heure)))))
-    );
-    colorerLignes(corps);
+    const rendre = (nb) => {
+      const autres = lignes.length - nb;
+      remplacer(corps, el("ul", { classe: "liste" }, lignes.slice(0, nb).map((g) => el("li", { classe: "ligne" },
+        el("span", { classe: "ligne-star", style: null, "data-ligne": g[0].ligne }, g[0].ligne),
+        el("span", { classe: "etire" }, g[0].destination),
+        el("span", { classe: "chiffre" }, attente(g[0].heure)),
+        g[1] && el("span", { classe: "doux" }, attente(g[1].heure))))),
+        autres > 0 && el("button", { type: "button", classe: "tout-voir", onclick: () => rendre(Infinity) },
+          autres === 1 ? "1 autre direction" : `${autres} autres directions`));
+      colorerLignes(corps);
+    };
+    rendre(max);
   } catch (e) {
     corps.replaceChildren(el("p", {}, e.message), lien("https://www.star.fr/", "Horaires sur star.fr", "bouton"));
   }
@@ -508,13 +513,71 @@ async function carteMonTrajet() {
   return carte("Mon trajet réseau Star", corps, null, { source: "STAR (Rennes Métropole, Keolis Rennes), temps réel, ODbL" });
 }
 
-/** Couleurs officielles des lignes (module lignes_star). */
+/** Comme arretsProches (Star.kt) : distance du quai le plus proche, 5 arrêts au plus, à moins de 2 km. */
+const RAYON_PROXIMITE_M = 2000;
+function arretsProches(reseau, position) {
+  return reseau.filter((a) => a.quais?.length)
+    .map((a) => a.quais.map(([lat, lon]) => ({ arret: a, quai: { lat, lon }, m: distance(position, { lat, lon }) }))
+      .sort((x, y) => x.m - y.m)[0])
+    .filter((a) => a.m <= RAYON_PROXIMITE_M).sort((a, b) => a.m - b.m).slice(0, 5);
+}
+
+/**
+ * Arrêts à proximité (comme l'app) : rien n'est relevé ni demandé à STAR sans un appui sur « Autour de moi ». Les
+ * départs du plus proche s'affichent tout de suite, ceux d'un autre arrêt quand on le touche.
+ */
+async function carteArretsProches() {
+  const f = await module("lignes_star");
+  if (!f?.donnees.reseau.some((a) => a.quais?.length) || !navigator.geolocation) return absent("Arrêts à proximité");
+  const corps = el("div");
+  let position = null, mesure = null, enCours = false, echec = false;
+  const localiser = () => {
+    enCours = true; echec = false; rendre();
+    navigator.geolocation.getCurrentPosition((p) => {
+      position = { lat: p.coords.latitude, lon: p.coords.longitude }; mesure = new Date(p.timestamp); enCours = false; rendre();
+    }, () => { enCours = false; echec = true; rendre(); }, { maximumAge: 15000, timeout: 15000 });
+  };
+  const bouton = (nom) => el("button", { type: "button", classe: "bouton", disabled: enCours, onclick: localiser },
+    enCours ? "Recherche de votre position…" : nom);
+  const erreur = () => echec && el("p", { classe: "petit" }, "Position introuvable : vérifiez que la localisation est activée et autorisée pour ce site.");
+  const arret = ({ arret: a, quai, m }, i) => {
+    const departs = el("div");
+    let demande = false;
+    const charger = () => { if (!demande) { demande = true; remplirPassages(departs, a.nom, 3); } };
+    if (i === 0) charger();
+    return el("details", { classe: "arret-proche", open: i === 0, ontoggle: (e) => { if (e.target.open) charger(); } },
+      el("summary", {}, el("span", { classe: "ligne" }, el("strong", {}, a.nom),
+        el("span", { classe: "lignes-arret etire doux petit" }, a.lignes.join(" · ")), el("span", { classe: "chiffre" }, formaterDistance(m)))),
+      departs,
+      // Marche estimée comme dans l'app : 80 m par minute, 30 % de détour. Seul l'arrêt est transmis, pas la position.
+      lien(`https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${quai.lat},${quai.lon}`,
+        `Itinéraire à pied, env. ${Math.max(1, Math.ceil(m * 1.3 / 80))} min`));
+  };
+  function rendre() {
+    if (!position) {
+      remplacer(corps, bouton("Autour de moi"), erreur(),
+        el("p", { classe: "doux petit" }, "Votre position reste sur votre appareil. STAR reçoit seulement le nom de l'arrêt dont vous voyez les départs."));
+      return;
+    }
+    const proches = arretsProches(f.donnees.reseau, position);
+    remplacer(corps,
+      el("div", { classe: "ligne" }, el("span", { classe: "etire doux petit" }, `Position relevée à ${fmt({ hour: "2-digit", minute: "2-digit" }).format(mesure)}`),
+        el("button", { type: "button", classe: "tout-voir", disabled: enCours, onclick: localiser }, enCours ? "Recherche…" : "Actualiser")), erreur(),
+      proches.length ? proches.map(arret) : el("p", { classe: "vide" }, "Aucun arrêt STAR à moins de 2 km."));
+    colorerLignes(corps);
+  }
+  rendre();
+  return carte("Arrêts à proximité", corps, null, { source: "STAR (Rennes Métropole, Keolis Rennes), temps réel, ODbL" });
+}
+
+/** Couleurs officielles des lignes (module lignes_star) : tout le réseau, à défaut celles de Cesson. */
 async function colorerLignes(racine) {
   const f = await module("lignes_star");
-  const lignes = new Map((f?.donnees?.lignes || []).map((l) => [l.nom_court, l]));
+  const lignes = new Map([...(f?.donnees?.lignes || []).map((l) => [l.nom_court, { fond: l.couleur, texte: l.couleur_texte }]),
+    ...Object.entries(f?.donnees?.couleurs || {})]);
   for (const s of racine.querySelectorAll(".ligne-star")) {
     const l = lignes.get(s.dataset.ligne);
-    if (l) { s.style.background = l.couleur; s.style.color = l.couleur_texte; }
+    if (l) { s.style.background = l.fond; s.style.color = l.texte; }
   }
 }
 
@@ -2057,7 +2120,7 @@ const ONGLETS = {
     [carteMonTrajet, "Mon trajet réseau Star"], [() => carteTrains(false), "Mon trajet en train"],
     [() => carteCirculation(false), "Circulation"], [carteAir, "Qualité de l'air"], [carteFoodTrucks, "Food trucks"], [() => carteActus(), "Actualités de la ville"]] },
   bouger: { titre: "Se déplacer", cartes: [[carteDeparts, "Métro et bus ViaSilva"], [carteParcRelais, "Parc relais ViaSilva"],
-    [carteTrains, "Mon trajet en train"], [carteMonTrajet, "Mon trajet réseau Star"], [carteCirculation, "Circulation"],
+    [carteTrains, "Mon trajet en train"], [carteMonTrajet, "Mon trajet réseau Star"], [carteArretsProches, "Arrêts à proximité"], [carteCirculation, "Circulation"],
     [carteTravaux, "Travaux et rues fermées"], [carteVelo, "À vélo"], [carteCarburants, "Prix des carburants"], [carteBornes, "Bornes de recharge"]] },
   sortir: { titre: "Sortir", cartes: [[carteSaison, "Saison culturelle"], [carteAgenda, "Agenda"],
     [carteMediatheque, "Animations de la médiathèque"], [carteHandball, "Handball à la Glaz Arena"],

@@ -1,5 +1,7 @@
 package com.yogistudio.cesson.ui
 
+import androidx.compose.material.icons.rounded.NearMe
+import com.yogistudio.cesson.transport.CarteArretsProches
 import com.yogistudio.cesson.LocalInfosApp
 import com.yogistudio.cesson.core.temps.*
 import kotlin.time.Clock
@@ -199,6 +201,15 @@ private val VILAINE = Tuile("vilaine", "La Vilaine et les crues", Icons.Rounded.
 private val VIASILVA = Tuile("arrets", "Métro et bus ViaSilva", Icons.Rounded.DirectionsBus) { DepartsViaSilva(it) }
 private val PARC_RELAIS = Tuile("parc_relais", "Parc relais ViaSilva", Icons.Rounded.LocalParking) { CarteParcRelais(it.star) }
 private val MON_ARRET = Tuile("mon_arret", "Mon trajet réseau Star", Icons.Rounded.DirectionsBus) { MonArret(it) }
+// Position fraîche (15 s au plus, un bus parcourt 800 m en une minute) : la carte sert en déplacement. Rien n'est demandé sans un appui.
+private val ARRETS_PROCHES = Tuile("arrets_proches", "Arrêts à proximité", Icons.Rounded.NearMe) { app ->
+    val lignes by remember(app) { app.depot.lignesStar() }.collectAsStateWithLifecycle()
+    val position by Position.actuelle.collectAsStateWithLifecycle()
+    val mesureeA by Position.mesureeA.collectAsStateWithLifecycle()
+    val demande = rememberDemandePosition(ageMaxS = 15)
+    CarteArretsProches(app.star, (lignes as? EtatModule.Disponible)?.fichier?.donnees, position, mesureeA,
+        demande.enCours, demande.echec, demande.demander)
+}
 private val TRAINS = Tuile("trains", "Mon trajet en train", Icons.Rounded.Train) { TrainsHalte(it) }
 private val COLLECTE = Tuile("collecte", "Ma collecte de déchets", Icons.Rounded.DeleteOutline) { CollecteCesson(it) }
 private val CARBURANTS = Tuile("carburants", "Prix des carburants", Icons.Rounded.LocalGasStation) { CarburantsCesson(it) }
@@ -269,7 +280,7 @@ private val FOOD_TRUCKS = Tuile("food_trucks", "Food trucks", Icons.Rounded.Lunc
 val ONGLET_ACCUEIL = OngletTuiles(ACCUEIL, "l'accueil",
     listOf(METEO, EPHEMERIDE, MON_ARRET, TRAINS, CIRCULATION, VELO, AIR, FOOD_TRUCKS, ACTUS_VILLE),
     masqueesParDefaut = setOf(VELO.id))  // à l'accueil, seulement pour qui se déplace à vélo
-val ONGLET_BOUGER = OngletTuiles("bouger", "l'onglet Se déplacer", listOf(VIASILVA, PARC_RELAIS, TRAINS, MON_ARRET, VELO, CIRCULATION, TRAVAUX, CARBURANTS, BORNES))
+val ONGLET_BOUGER = OngletTuiles("bouger", "l'onglet Se déplacer", listOf(VIASILVA, PARC_RELAIS, TRAINS, MON_ARRET, ARRETS_PROCHES, VELO, CIRCULATION, TRAVAUX, CARBURANTS, BORNES))
 private val AGENDA = Tuile("agenda", "Agenda", Icons.Rounded.Event) { app ->
     val etat by remember(app) { app.depot.agenda() }.collectAsStateWithLifecycle()
     val mediatheque by remember(app) { app.depot.mediatheque() }.collectAsStateWithLifecycle()

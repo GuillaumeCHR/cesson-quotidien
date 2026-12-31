@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.pratique
 
+import com.yogistudio.cesson.core.modele.formaterDistance
 import com.yogistudio.cesson.core.texte.encoderFormulaire
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable

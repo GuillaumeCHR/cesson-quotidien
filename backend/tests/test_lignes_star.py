@@ -27,7 +27,8 @@ def brut() -> dict:
             "points_bus": lire("bus_arrets"), "points_metro": lire("metro_arrets"),
             "dessertes_bus": lire("bus_dessertes"), "dessertes_metro": lire("metro_dessertes"),
             "lignes_bus": lire("bus_lignes"), "lignes_metro": lire("metro_lignes"),
-            "reseau_bus": lire("reseau_bus_dessertes"), "reseau_metro": lire("reseau_metro_dessertes")}
+            "reseau_bus": lire("reseau_bus_dessertes"), "reseau_metro": lire("reseau_metro_dessertes"),
+            "quais_bus": lire("bus_arrets"), "quais_metro": lire("metro_arrets")}
 
 
 def test_conversion_fixture_reelle():
@@ -65,6 +66,19 @@ def test_reseau_entier():
     assert par_nom["Gares"].lignes[:2] == ["a", "b"]
     noms = [a.nom for a in d.reseau]
     assert noms == sorted(noms, key=cle_alphabetique)
+
+
+def test_quais_et_couleurs_du_reseau():
+    d = CollecteurLignesStar().convertir(brut(), MAINTENANT)
+    par_nom = {a.nom: a for a in d.reseau}
+    quais = par_nom["Atalante"].quais
+    assert len(quais) >= 2 and all(48.11 < lat < 48.14 and -1.64 < lon < -1.61 for lat, lon in quais)
+    assert d.couleurs["b"].fond == "#00893e" and "a" in d.couleurs  # la ligne a ne passe pas à Cesson
+    assert set(d.couleurs) >= {l.nom_court for l in d.lignes}
+    # Sans les positions (STAR les retire, ancien brut) : le reste est publié.
+    b = brut()
+    del b["quais_bus"], b["quais_metro"]
+    assert CollecteurLignesStar().convertir(b, MAINTENANT).reseau[0].quais == []
 
 
 @pytest.mark.parametrize("modif", [
@@ -107,3 +121,4 @@ def test_collecte_complete(tmp_path, monkeypatch, avec_cle):
     assert autorisations == ({"Apikey 0123abcd"} if avec_cle else {None})
     f = FichierModule[DonneesLignesStar].model_validate_json(publieur.chemin("lignes_star").read_text())
     assert f.meta.licence == "ODbL" and len(f.donnees.lignes) > 10 and len(f.donnees.reseau) > 500
+    assert any(a.quais for a in f.donnees.reseau)

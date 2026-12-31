@@ -217,7 +217,7 @@ fun ChoixArret(
     onChoisir: (String) -> Unit,
 ) {
     var recherche by rememberSaveable { mutableStateOf("") }
-    val couleurs = remember(lignes) { lignes?.lignes?.associateBy { it.nomCourt } ?: emptyMap() }
+    val couleurs = remember(lignes) { lignes?.couleursParLigne() ?: emptyMap() }
     val resultats = remember(arrets, recherche) { filtrerArrets(arrets, recherche) }
     ModalBottomSheet(onDismissRequest = onFermer, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.padding(horizontal = 16.dp)) {

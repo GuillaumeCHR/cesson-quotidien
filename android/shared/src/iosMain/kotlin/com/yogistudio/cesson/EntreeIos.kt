@@ -116,10 +116,18 @@ internal fun creerServices(rappels: Rappels): ServicesCesson {
     )
 }
 
-/** « geo: » n'existe pas sur iOS : ces liens s'ouvrent dans Plans. */
+/** « geo: » et « google.navigation: » n'existent pas sur iOS : ces liens s'ouvrent dans Plans. */
 private class LiensIos(private val systeme: UriHandler) : UriHandler {
-    override fun openUri(uri: String) = systeme.openUri(if (uri.startsWith("geo:")) lienPlans(uri) else uri)
+    override fun openUri(uri: String) = systeme.openUri(when {
+        uri.startsWith("geo:") -> lienPlans(uri)
+        uri.startsWith("google.navigation:") -> lienPlansAPied(uri)
+        else -> uri
+    })
 }
+
+/** « google.navigation:q=48.1,-1.6&mode=w » (lienAPied) en itinéraire à pied dans Apple Plans. */
+internal fun lienPlansAPied(navigation: String): String =
+    "https://maps.apple.com/?daddr=${navigation.substringAfter("q=").substringBefore('&')}&dirflg=w"
 
 /** « geo:48.1,-1.6?q=48.1,-1.6(Mairie) » et « geo:0,0?q=pharmacie » (texte déjà encodé) en lien d'Apple Plans. */
 internal fun lienPlans(geo: String): String {

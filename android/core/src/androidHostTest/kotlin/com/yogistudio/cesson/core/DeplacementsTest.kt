@@ -21,7 +21,7 @@ class DeplacementsTest {
         assertEquals(setOf("trains"), tuilesUtiles(setOf(MODE_TRAIN), null))
         assertEquals(setOf("circulation", "travaux", "parc_relais", "bornes"), tuilesUtiles(setOf(MODE_VOITURE), MOTORISATION_ELECTRIQUE))
         assertEquals(setOf("circulation", "travaux", "parc_relais", "carburants", "bornes"), tuilesUtiles(setOf(MODE_VOITURE), MOTORISATION_HYBRIDE))
-        assertEquals(setOf("arrets", "mon_arret", "trains"), tuilesUtiles(setOf(MODE_STAR, MODE_TRAIN), null))
+        assertEquals(setOf("arrets", "mon_arret", "arrets_proches", "trains"), tuilesUtiles(setOf(MODE_STAR, MODE_TRAIN), null))
         assertEquals(setOf("velo", "travaux"), tuilesUtiles(setOf(MODE_VELO), null))
     }
 

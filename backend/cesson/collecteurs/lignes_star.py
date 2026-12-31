@@ -8,8 +8,8 @@ Les prochains passages, eux, ne passent pas par ce backend : l'app les demande d
 Ce module lui fournit la liste des lignes et leurs couleurs pour les afficher, et la liste des arrêts
 de la commune (regroupés par nom, les deux quais ensemble) pour la carte « Mon arrêt ».
 
-S'y ajoutent tous les arrêts du réseau (nom et lignes) pour choisir la destination de « Mon trajet réseau Star »,
-n'importe où sur le réseau.
+S'y ajoutent tous les arrêts du réseau : nom et lignes pour choisir la destination de « Mon trajet réseau Star »,
+position des quais pour « Arrêts à proximité ». La position de l'utilisateur, elle, ne quitte jamais son téléphone.
 """
 
 from __future__ import annotations
@@ -63,16 +63,23 @@ class ArretStar(Modele):
 
 
 class ArretReseau(Modele):
-    """Arrêt du réseau entier, pour la recherche de la destination : ni coordonnées ni couleurs."""
+    """Arrêt du réseau entier, pour la recherche de la destination et des arrêts les plus proches."""
     nom: str
     modes: list[Mode]
     lignes: list[str]  # noms courts
+    quais: list[tuple[float, float]] = []  # [lat, lon] de chaque quai : deux quais peuvent être à 400 m l'un de l'autre
+
+
+class CouleurLigne(Modele):
+    fond: str  # #rrggbb
+    texte: str
 
 
 class DonneesLignesStar(Modele):
     lignes: list[LigneStar]
     arrets: list[ArretStar] = []
     reseau: list[ArretReseau] = []
+    couleurs: dict[str, CouleurLigne] = {}  # toutes les lignes du réseau, par nom court
 
 
 def cle_alphabetique(nom: str) -> str:
@@ -142,6 +149,8 @@ class CollecteurLignesStar(Collecteur[DonneesLignesStar]):
             # Réseau entier : un couple (ligne, arrêt) par ligne.
             "reseau_bus": lire("tco-bus-topologie-dessertes-td", select="idligne,nomarret", group_by="idligne,nomarret"),
             "reseau_metro": lire("tco-metro-topologie-dessertes-td", select="idligne,nomarret", group_by="idligne,nomarret"),
+            "quais_bus": lire("tco-bus-topologie-pointsarret-td", where="estversionactive='Oui'", select="nom,coordonnees"),
+            "quais_metro": lire("tco-metro-topologie-pointsarret-td", select="nom,coordonnees"),
         }
 
     def valider(self, brut: Any) -> None:
@@ -179,7 +188,22 @@ class CollecteurLignesStar(Collecteur[DonneesLignesStar]):
                     couleur_texte=(l.get("couleurtexteligne") or "#ffffff").lower(),
                 ))
         lignes.sort(key=_cle_tri)
-        return DonneesLignesStar(lignes=lignes, arrets=self._arrets(brut, lignes), reseau=self._reseau(brut))
+        return DonneesLignesStar(lignes=lignes, arrets=self._arrets(brut, lignes), reseau=self._reseau(brut),
+                                couleurs=self._couleurs(brut))
+
+    @staticmethod
+    def _couleurs(brut: Any) -> dict[str, CouleurLigne]:
+        return {l["nomcourt"]: CouleurLigne(fond=l["couleurligne"].lower(), texte=(l.get("couleurtexteligne") or "#ffffff").lower())
+                for topo in (brut["lignes_metro"], brut["lignes_bus"]) for l in topo if l.get("couleurligne")}
+
+    @staticmethod
+    def _quais(brut: Any) -> dict[str, list[tuple[float, float]]]:
+        """Position des quais par nom d'arrêt, au mètre près, sans doublon."""
+        par_nom: dict[str, set[tuple[float, float]]] = {}
+        for p in (brut.get("quais_metro") or []) + (brut.get("quais_bus") or []):
+            if c := p.get("coordonnees"):
+                par_nom.setdefault(p["nom"], set()).add((round(c["lat"], 5), round(c["lon"], 5)))
+        return {nom: sorted(q) for nom, q in par_nom.items()}
 
     @staticmethod
     def _reseau(brut: Any) -> list[ArretReseau]:
@@ -200,7 +224,8 @@ class CollecteurLignesStar(Collecteur[DonneesLignesStar]):
                 a = par_nom.setdefault(d["nomarret"], {"modes": set(), "lignes": set()})
                 a["modes"].add(mode)
                 a["lignes"].add(cle)
-        reseau = [ArretReseau(nom=nom, modes=sorted(a["modes"], key=lambda m: m != Mode.METRO),
+        quais = CollecteurLignesStar._quais(brut)
+        reseau = [ArretReseau(nom=nom, quais=quais.get(nom, []), modes=sorted(a["modes"], key=lambda m: m != Mode.METRO),
                               lignes=[info[k][0] for k in sorted(a["lignes"], key=lambda k: info[k][1])])
                   for nom, a in par_nom.items()]
         return sorted(reseau, key=lambda a: cle_alphabetique(a.nom))

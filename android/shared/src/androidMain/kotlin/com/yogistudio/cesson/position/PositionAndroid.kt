@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
+import kotlin.time.Instant
 
 /** Localisation sur Android : LocationManager, sans les services Google. */
 private object Localisation {
@@ -33,23 +34,32 @@ private object Localisation {
         .any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
 
     @SuppressLint("MissingPermission") // vérifiée par autorisee() juste avant
-    suspend fun localiser(context: Context): Coord? {
+    suspend fun localiser(context: Context, ageMaxS: Int = AGE_MAX_TRI_S): Coord? {
         if (!autorisee(context)) return null
         val lm = context.getSystemService(LocationManager::class.java) ?: return null
         val fournisseurs = lm.getProviders(true)
-        // Une position récente (moins de 10 min) suffit pour trier des lieux d'une commune.
         val recente = fournisseurs.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
-            .filter { System.currentTimeMillis() - it.time < 10 * 60_000 }
+            .filter { System.currentTimeMillis() - it.time < ageMaxS * 1000L }
             .maxByOrNull { it.time }
         val loc = recente ?: withTimeoutOrNull(15_000) { courante(lm, fournisseurs) }
-            ?: fournisseurs.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
-        return loc?.let { Coord(it.latitude, it.longitude) }?.also { Position.actuelle.value = it }
+            ?: if (ageMaxS < AGE_MAX_TRI_S) null
+            else fournisseurs.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+        return loc?.let { Coord(it.latitude, it.longitude) }
+            ?.also { Position.retenir(it, Instant.fromEpochMilliseconds(loc.time)) }
     }
 
     @SuppressLint("MissingPermission")
     @Suppress("DEPRECATION")
     private suspend fun courante(lm: LocationManager, fournisseurs: List<String>): Location? {
-        val f = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).firstOrNull { it in fournisseurs } ?: return null
+        // Le réseau (Wi-Fi, antennes) répond en une seconde ; s'il ne sait pas, le GPS.
+        listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).filter { it in fournisseurs }
+            .forEach { f -> mesurer(lm, f)?.let { return it } }
+        return null
+    }
+
+    @SuppressLint("MissingPermission")
+    @Suppress("DEPRECATION")
+    private suspend fun mesurer(lm: LocationManager, f: String): Location? {
         return suspendCancellableCoroutine { suite ->
             if (Build.VERSION.SDK_INT >= 30) {
                 val annulation = CancellationSignal()
@@ -72,19 +82,21 @@ private object Localisation {
 }
 
 @Composable
-actual fun rememberDemandePosition(): DemandePosition {
+actual fun rememberDemandePosition(ageMaxS: Int): DemandePosition {
     val context = LocalContext.current
     val portee = rememberCoroutineScope()
     var enCours by remember { mutableStateOf(false) }
+    var echec by remember { mutableStateOf(false) }
     fun localiser() = portee.launch {
         enCours = true
-        Localisation.localiser(context)
+        echec = false
+        echec = Localisation.localiser(context, ageMaxS) == null
         enCours = false
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
-        if (r.values.any { it }) localiser()
+        if (r.values.any { it }) localiser() else echec = true
     }
-    return DemandePosition(enCours) {
+    return DemandePosition(enCours, echec) {
         if (Localisation.autorisee(context)) localiser()
         else permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }

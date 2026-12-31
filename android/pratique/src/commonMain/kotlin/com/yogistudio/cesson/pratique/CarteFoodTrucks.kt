@@ -1,5 +1,6 @@
 package com.yogistudio.cesson.pratique
 
+import com.yogistudio.cesson.core.modele.formaterDistance
 import com.yogistudio.cesson.core.temps.*
 import kotlinx.datetime.LocalDateTime
 import androidx.compose.foundation.clickable
