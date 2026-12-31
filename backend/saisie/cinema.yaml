@@ -20,6 +20,7 @@ cinema:
   # programme → identifiant TMDB (0 : aucune fiche).
   fiches:
     "Carlo Acutis, un saint de notre temps": 1634864  # « Un saint pour notre temps », 2026
+    "Adieu Monsieur Haffmann": 670243  # sorti en janvier 2022, repris pour la masterclass de Fred Cavayé
     "Espoir – Sierra de Teruel (1945)": 219924  # sorti en 1940 en Espagne, 1945 en France
     "La bataille de Gaulle – Partie 1 : L’âge de fer": 1165366
     "La bataille de Gaulle – Partie 2 : J’écris ton nom": 1165369
