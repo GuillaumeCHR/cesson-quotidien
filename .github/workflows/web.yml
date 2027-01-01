@@ -25,7 +25,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deploiement.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Vérifier la syntaxe du JavaScript
         run: for f in web/*.js; do node --check "$f"; done
       - name: Écrire la clé STAR
