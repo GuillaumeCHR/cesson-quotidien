@@ -482,6 +482,7 @@ fun TrainsHalte(app: ServicesCesson) {
     val portee = rememberCoroutineScope()
     CarteTrains(etat, rafraichir = { app.depot.rafraichir() }, favoris = com.yogistudio.cesson.transport.lireTrainsFavoris(favoris),
         reglageFavoris = { com.yogistudio.cesson.rappels.ReglageTrainsFavoris(app) },
+        reglagePerturbations = { com.yogistudio.cesson.rappels.ReglagePerturbationsTrains(app) },
         retour = (retour as? EtatModule.Disponible)?.fichier?.donnees, gare = gare,
         onChoisirGare = { g -> portee.launch { app.preferences.enregistrerGareDestination(g) } })
 }

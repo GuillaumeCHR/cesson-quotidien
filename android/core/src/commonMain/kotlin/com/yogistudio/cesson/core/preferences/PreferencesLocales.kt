@@ -87,6 +87,8 @@ class PreferencesLocales(private val preferencesCesson: DataStore<Preferences>) 
     private val cleSeuilMaladiesVirales = stringPreferencesKey("alerte_maladies_virales_seuil")
     private val cleEtatMaladiesVirales = stringSetPreferencesKey("alerte_maladies_virales_etat")
     private val cleTrainsFavoris = stringPreferencesKey("trains_favoris")
+    private val cleAlertePerturbationsTrains = booleanPreferencesKey("alerte_perturbations_trains")
+    private val clePerturbationsTrainsEnvoyees = stringSetPreferencesKey("perturbations_trains_envoyees")
     private val cleAlertesTrainsEnvoyees = stringSetPreferencesKey("alertes_trains_envoyees")
     private val cleSpectaclesFavoris = stringSetPreferencesKey("spectacles_favoris")
     private val cleRappelsSpectaclesActifs = booleanPreferencesKey("rappels_spectacles_actifs")
@@ -346,6 +348,20 @@ class PreferencesLocales(private val preferencesCesson: DataStore<Preferences>) 
 
     suspend fun enregistrerTrainsFavoris(json: String) {
         preferencesCesson.edit { it[cleTrainsFavoris] = json }
+    }
+
+    /** « Être informé des perturbations » (SNCF, Bretagne et Paris-Montparnasse) : désactivé tant qu'il n'est pas demandé. */
+    val alertePerturbationsTrains: StateFlow<Boolean> = preference { it[cleAlertePerturbationsTrains] ?: false }
+
+    suspend fun activerAlertePerturbationsTrains(actif: Boolean) {
+        preferencesCesson.edit { it[cleAlertePerturbationsTrains] = actif }
+    }
+
+    /** Épisodes de perturbation déjà annoncés (« 2026-12-31|bretagne ») : jamais deux fois le même. */
+    val perturbationsTrainsEnvoyees: StateFlow<Set<String>> = preference { it[clePerturbationsTrainsEnvoyees] ?: emptySet() }
+
+    suspend fun enregistrerPerturbationsTrainsEnvoyees(episodes: Set<String>) {
+        preferencesCesson.edit { it[clePerturbationsTrainsEnvoyees] = episodes }
     }
 
     /** Alertes de train déjà envoyées (« 2026-11-19|07:08|rennes|retard:8 ») : jamais deux fois la même. */

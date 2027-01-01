@@ -186,6 +186,7 @@ private fun CarteNotifications(app: ServicesCesson) {
             ReglageAlerteVigilance(app)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text("Mes trains", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+            com.yogistudio.cesson.rappels.ReglagePerturbationsTrains(app)
             com.yogistudio.cesson.rappels.ReglageTrainsFavoris(app)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text("Mes favoris", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })

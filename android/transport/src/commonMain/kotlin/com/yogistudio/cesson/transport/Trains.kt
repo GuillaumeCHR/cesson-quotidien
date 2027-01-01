@@ -28,6 +28,12 @@ data class DonneesTrains(
     @SerialName("historique_changements") val historiqueChangements: Boolean = false,
     /** Message du serveur pour la carte (nouvelle grille SNCF, travaux…), affiché tel quel. */
     val annonce: String? = null,
+    /** Perturbations générales en Bretagne et vers Paris-Montparnasse, avec le texte de la SNCF. */
+    val perturbations: List<PerturbationTrains> = emptyList(),
+    /** Toutes les perturbations en une ligne : « Tempête : trains perturbés en Bretagne et vers Paris ». */
+    @SerialName("resume_perturbations") val resumePerturbations: String? = null,
+    /** Vrai : [annonce] ne fait que reprendre [perturbations], pour les versions qui ne les connaissent pas. */
+    @SerialName("annonce_perturbation") val annoncePerturbation: Boolean = false,
 )
 
 /**

@@ -65,6 +65,7 @@ def _epidemies(d: dict) -> set[str]:
 
 def _trains(d: dict) -> set[str]:
     faits = {f"grille|{c['a_partir_du']}|{c['direction']}|{c['avant']}|{c.get('apres')}" for c in d.get("changements", [])}
+    faits |= {f"perturbation|{p['episode']}" for p in d.get("perturbations", []) if p.get("episode")}
     for t in d.get("departs", []):
         base = f"train|{t['heure_theorique']}|{t['direction']}"
         if t["statut"] == "supprime":

@@ -111,12 +111,14 @@ def test_faits_de_chaque_module(tmp_path):
     publier(tmp_path, "episodes_pollution", {"jours": [{"date": "2026-12-23", "etat": "information"}]})
     publier(tmp_path, "epidemies", {"indicateurs": [{"id": "grippe", "niveau": "eleve"}, {"id": "covid", "niveau": "faible"}]})
     publier(tmp_path, "trains", {"departs": [train(statut="supprime"), train(statut="retard", retard_min=13, direction="rennes")],
-                                 "changements": [{"a_partir_du": "2026-12-28", "direction": "est", "avant": "07:01", "apres": None}]})
+                                 "changements": [{"a_partir_du": "2026-12-28", "direction": "est", "avant": "07:01", "apres": None}],
+                                 "perturbations": [{"zone": "bretagne", "episode": "2026-12-23|bretagne"}]})
     publier(tmp_path, "agenda", {"evenements": [{"id": "x", "statut": "Annulé"}, {"id": "y"}]})
     assert faits(tmp_path, MIDI) == {
         "vigilance|2026-12-24|1|orange", "air|2026-12-24|3", "pollens|2026-12-23|1|alerte", "episode|2026-12-23|information",
         "epidemie|grippe|eleve", "train|2026-12-23T11:02:00Z|est|supprime", "train|2026-12-23T11:02:00Z|rennes|10",
-        "grille|2026-12-28|est|07:01|None", "spectacle|x|Annulé"}
+        "grille|2026-12-28|est|07:01|None", "spectacle|x|Annulé",
+        "perturbation|2026-12-23|bretagne"}
 
 
 def test_un_module_abime_ne_prive_pas_des_autres(tmp_path):

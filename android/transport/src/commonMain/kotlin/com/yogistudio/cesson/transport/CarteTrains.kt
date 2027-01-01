@@ -70,6 +70,8 @@ fun CarteTrains(
     modifier: Modifier = Modifier,
     favoris: List<TrainFavori> = emptyList(),
     reglageFavoris: @Composable () -> Unit = {},
+    /** « Être informé des perturbations » : une notification par perturbation générale. */
+    reglagePerturbations: @Composable () -> Unit = {},
     /** Trains du retour, depuis toutes les gares retenues ; la carte n'affiche que ceux de [gare]. */
     retour: DonneesTrainsRetour? = null,
     /** Gare de destination (code UIC), null sans destination : la carte n'a alors que l'aller. */
@@ -109,6 +111,7 @@ fun CarteTrains(
                 // Compact : le prochain train de chaque direction, sans le numéro du TER.
                 val compact = LocalCompact.current
                 Column(verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)) {
+                    d.resumePerturbations?.let { BandeauPerturbations(it, d.perturbations) }
                     if (!compact) Column {
                         LigneTrajet(Icons.Rounded.TripOrigin, "À Cesson", "Halte de Cesson-Sévigné", choisi = true, actif = false) {}
                         LigneTrajet(Icons.Rounded.Place, "Destination", nomGare ?: "Une gare, pour le retour (facultatif)",
@@ -125,10 +128,11 @@ fun CarteTrains(
                     }
                     if (gare != null && sensRetour) {
                         Retour(retour, gare, maintenant, compact)
+                        if (!compact) reglagePerturbations()
                         return@Column
                     }
                     // Message du serveur (nouvelle grille SNCF, travaux…) : affiché tel quel, sans mise à jour de l'app.
-                    d.annonce?.takeIf { !compact }?.let { texte ->
+                    d.annonce?.takeIf { !compact && !d.annoncePerturbation }?.let { texte ->
                         Row(verticalAlignment = Alignment.Top) {
                             Icon(Icons.Rounded.Info, contentDescription = null, modifier = Modifier.size(16.dp),
                                 tint = MaterialTheme.colorScheme.primary)
@@ -155,6 +159,7 @@ fun CarteTrains(
                         }
                     }
                     if (!compact) {
+                        reglagePerturbations()
                         Text("Mes trains", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
                         reglageFavoris()
                     }

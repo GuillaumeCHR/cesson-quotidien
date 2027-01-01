@@ -62,6 +62,10 @@ internal class RappelsIos(private val portee: CoroutineScope, private val servic
                 NotificationsIos.envoyer(a.cle.substringBeforeLast("|"), a.titre, a.texte, "trains")
                 true
             }
+            if (!arrierePlan || maintenant.atZone(FuseauCesson).hour >= 6) verifierPerturbationsTrains(app, maintenant, autorisees) { n ->
+                NotificationsIos.envoyer("perturbation|${n.cle}", n.titre, n.texte, "trains")
+                true
+            }
             verifierFavoris(app, maintenant, autorisees, envoyer = ::envoyerFavori)
             if (!arrierePlan || maintenant.atZone(FuseauCesson).hour in HEURES_ALERTES) verifierAirSansVerrou(maintenant, autorisees)
             if (arrierePlan) relireBus()
@@ -140,6 +144,11 @@ internal class RappelsIos(private val portee: CoroutineScope, private val servic
 
     override suspend fun enregistrerTrainsFavoris(favoris: List<TrainFavori>) {
         app.preferences.enregistrerTrainsFavoris(ecrireTrainsFavoris(favoris.distinctBy { it.heure to it.direction }))
+        passer(arrierePlan = false)
+    }
+
+    override suspend fun activerPerturbationsTrains(actif: Boolean) {
+        app.preferences.activerAlertePerturbationsTrains(actif)
         passer(arrierePlan = false)
     }
 

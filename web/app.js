@@ -758,7 +758,7 @@ async function carteTrains(complet = true) {
     const futurs = d.departs.filter((x) => dans24h(x) && trainVisible(x))
       .sort((a, b) => new Date(a.heure_theorique) - new Date(b.heure_theorique));
     // Message du serveur (nouvelle grille SNCF, travaux…), affiché tel quel comme dans l'app.
-    return [complet && d.annonce && el("p", { classe: "petit" }, d.annonce), ...d.directions.map((dir) => {
+    return [complet && d.annonce && !d.annonce_perturbation && el("p", { classe: "petit" }, d.annonce), ...d.directions.map((dir) => {
       const liste = prochainsEtPasses(futurs.filter((x) => x.direction === dir.id), n);
       return el("div", {}, el("h3", {}, dir.libelle), liste.length === 0 ? el("p", { classe: "vide" }, "Aucun train dans les 24 prochaines heures.") :
         el("ul", { classe: "liste" }, liste.map((x) => el("li", { classe: "ligne" },
@@ -786,6 +786,10 @@ async function carteTrains(complet = true) {
     const parDepartement = Object.entries(DEPARTEMENTS).map(([code, nom]) => [nom, code, gares.filter((g) => g.departement === code)])
       .filter(([, , liste]) => liste.length);
     remplacer(corps,
+      // Perturbations générales (Bretagne, Paris-Montparnasse) : le texte de la SNCF, à déplier, comme dans l'app.
+      d.resume_perturbations && el("details", {}, el("summary", {}, el("strong", {}, `⚠ ${d.resume_perturbations}`)),
+        d.perturbations.map((p) => el("div", {}, el("p", { classe: "petit" }, el("strong", {}, `${p.libelle} : ${p.titre}`), el("br"), p.texte),
+          p.url && el("p", {}, lien(p.url, "Vérifier mon train"))))),
       gares.length > 0 && el("div", { classe: "choix" },
         el("label", { for: "train-gare" }, "Destination"),
         el("select", { id: "train-gare", onchange: (e) => { trajetTrain.gare = e.target.value || null; trajetTrain.retour = null; enregistrerChoix(); rendre(); } },

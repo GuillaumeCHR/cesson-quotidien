@@ -37,11 +37,13 @@ import com.yogistudio.cesson.environnement.vigilanceMeteo
 import com.yogistudio.cesson.pratique.estFerie
 import com.yogistudio.cesson.transport.AlerteTrain
 import com.yogistudio.cesson.transport.DonneesTrains
+import com.yogistudio.cesson.transport.NotificationPerturbation
 import com.yogistudio.cesson.transport.TrainFavori
 import com.yogistudio.cesson.transport.alerteTrain
 import com.yogistudio.cesson.transport.departSurveille
 import com.yogistudio.cesson.transport.ecrireTrainsFavoris
 import com.yogistudio.cesson.transport.lireTrainsFavoris
+import com.yogistudio.cesson.transport.notificationsPerturbations
 import com.yogistudio.cesson.transport.suivreGrille
 import com.yogistudio.cesson.transport.trains
 import kotlinx.coroutines.flow.Flow
@@ -133,6 +135,19 @@ private fun alertesTrains(favoris: List<TrainFavori>, donnees: DonneesTrains, ma
 suspend fun trainsFavorisPerturbes(app: ServicesCesson, maintenant: Instant, luLe: Instant = maintenant): List<AlerteTrain> {
     val favoris = trainsFavoris(app).ifEmpty { return emptyList() }
     return alertesTrains(favoris, aJour(app.depot.trains(), luLe) ?: return emptyList(), maintenant, emptySet())
+}
+
+/** Épisodes gardés en mémoire : bien plus qu'il n'y en a en même temps. */
+private const val EPISODES_GARDES = 20
+
+/** Perturbations générales de la SNCF, si l'utilisateur a demandé à en être informé : une notification par épisode. */
+suspend fun verifierPerturbationsTrains(app: ServicesCesson, maintenant: Instant, autorisees: Boolean, envoyer: (NotificationPerturbation) -> Boolean) {
+    val p = app.preferences
+    if (!p.alertePerturbationsTrains.first() || !autorisees) return
+    val donnees = aJour(app.depot.trains(), maintenant) ?: return
+    val deja = p.perturbationsTrainsEnvoyees.first()
+    val envoyees = notificationsPerturbations(donnees, deja).filter(envoyer).map { it.cle }
+    if (envoyees.isNotEmpty()) p.enregistrerPerturbationsTrainsEnvoyees((deja + envoyees).sortedDescending().take(EPISODES_GARDES).toSet())
 }
 
 /** Changements de grille SNCF : met à jour les favoris concernés et prévient (une fois par changement). */

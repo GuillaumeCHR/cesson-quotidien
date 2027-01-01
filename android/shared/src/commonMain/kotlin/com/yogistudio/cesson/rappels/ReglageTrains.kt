@@ -48,6 +48,19 @@ import kotlinx.coroutines.launch
 private val INITIALES = listOf("L", "M", "M", "J", "V", "S", "D")
 private val NOMS_JOURS = listOf("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
 
+/** « Être informé des perturbations » : le texte de la SNCF, sans tri par train. Sur la carte des trains et dans les Réglages. */
+@Composable
+fun ReglagePerturbationsTrains(app: ServicesCesson) {
+    val portee = rememberCoroutineScope()
+    val actif by app.preferences.alertePerturbationsTrains.collectAsStateWithLifecycle(false)
+    InterrupteurNotification(
+        "Être informé des perturbations",
+        "Tempête, grève, panne… en Bretagne et vers Paris-Montparnasse : l'info trafic de la SNCF, une fois par perturbation. " +
+            "À vous de vérifier votre train.",
+        actif,
+    ) { valeur -> portee.launch { app.rappels.activerPerturbationsTrains(valeur) } }
+}
+
 /**
  * « Mes trains » : trains pris régulièrement à la halte, choisis parmi les horaires de la semaine. L'app prévient
  * seulement s'ils sont supprimés ou en retard de 5 min ou plus (voir AlertesTrains).

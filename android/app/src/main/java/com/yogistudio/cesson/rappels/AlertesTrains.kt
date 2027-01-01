@@ -21,9 +21,9 @@ import com.yogistudio.cesson.MainActivity
 import com.yogistudio.cesson.R
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.pratique.estFerie
-import com.yogistudio.cesson.transport.AlerteTrain
 import com.yogistudio.cesson.transport.TrainFavori
 import com.yogistudio.cesson.transport.ecrireTrainsFavoris
+import com.yogistudio.cesson.transport.prochainControlePerturbations
 import com.yogistudio.cesson.transport.prochainReveil
 import com.yogistudio.cesson.transport.trains
 import kotlinx.coroutines.flow.first
@@ -37,10 +37,13 @@ import java.util.concurrent.TimeUnit
  *
  * À chaque vérification, les favoris suivent aussi les changements de grille SNCF publiés par le serveur (train
  * déplacé : le favori le suit à la date du changement, et une notification le dit ; train supprimé : signalé).
+ *
+ * « Être informé des perturbations » : le même travail relit aussi, toutes les heures, l'info trafic générale de la SNCF.
  */
 object AlertesTrains {
     private const val TRAVAIL = "alertes_trains"
     const val CANAL = "trains"
+    private const val CANAL_PERTURBATIONS = "perturbations_trains"
 
     suspend fun favoris(context: Context): List<TrainFavori> = trainsFavoris(app(context).services)
 
@@ -50,18 +53,34 @@ object AlertesTrains {
         verifier(context)
     }
 
+    suspend fun activerPerturbations(context: Context, actif: Boolean) {
+        app(context).preferences.activerAlertePerturbationsTrains(actif)
+        planifier(context)
+        verifier(context)
+    }
+
     fun creerCanal(context: Context) {
         val canal = NotificationChannel(CANAL, "Trains favoris", NotificationManager.IMPORTANCE_HIGH).apply {
             description = "Suppression, retard de 5 min et plus ou changement d'horaire de vos trains habituels à la halte de Cesson."
         }
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(canal)
+        val perturbations = NotificationChannel(CANAL_PERTURBATIONS, "Perturbations SNCF", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Tempête, grève, panne… : info trafic de la SNCF en Bretagne et vers Paris-Montparnasse."
+        }
+        context.getSystemService(NotificationManager::class.java)
+            .createNotificationChannels(listOf(canal, perturbations))
     }
 
-    /** Prochain réveil : dans 5 min si un favori est surveillé, sinon une heure avant le prochain départ d'un favori. */
+    /**
+     * Prochain réveil : dans 5 min si un favori est surveillé, sinon une heure avant le prochain départ d'un favori, ou au
+     * prochain contrôle horaire si les perturbations sont suivies.
+     */
     suspend fun planifier(context: Context, maintenant: Instant = Clock.System.now()) {
         val wm = WorkManager.getInstance(context)
         val donnees = trains(context)
-        val quand = prochainReveil(favoris(context), maintenant, donnees?.horaires.orEmpty(), donnees?.departs.orEmpty(), ::estFerie)
+        val quand = listOfNotNull(
+            prochainReveil(favoris(context), maintenant, donnees?.horaires.orEmpty(), donnees?.departs.orEmpty(), ::estFerie),
+            if (app(context).preferences.alertePerturbationsTrains.first()) prochainControlePerturbations(maintenant) else null,
+        ).minOrNull()
         if (quand == null) {
             wm.cancelUniqueWork(TRAVAIL)
             return
@@ -73,32 +92,38 @@ object AlertesTrains {
         )
     }
 
-    /** Compare les trains favoris du jour (dans l'heure qui précède leur départ) aux trains publiés. */
-    suspend fun verifier(context: Context, maintenant: Instant = Clock.System.now()) =
-        verifierTrainsFavoris(app(context).services, maintenant, RappelsCollecte.notificationsAutorisees(context),
-            grilleSuivie = { planifier(context, maintenant) }) { envoyer(context, it) }
+    /** Trains favoris du jour (dans l'heure qui précède leur départ), et perturbations générales si elles sont suivies. */
+    suspend fun verifier(context: Context, maintenant: Instant = Clock.System.now()) {
+        val autorisees = RappelsCollecte.notificationsAutorisees(context)
+        // Une seule notification par train et par jour : la nouvelle (retard aggravé, suppression) remplace l'ancienne.
+        verifierTrainsFavoris(app(context).services, maintenant, autorisees, grilleSuivie = { planifier(context, maintenant) }) {
+            envoyer(context, CANAL, it.cle.substringBeforeLast("|"), it.titre, it.texte)
+        }
+        verifierPerturbationsTrains(app(context).services, maintenant, autorisees) {
+            envoyer(context, CANAL_PERTURBATIONS, "perturbation|${it.cle}", it.titre, it.texte)
+        }
+    }
 
     private suspend fun trains(context: Context) =
         (app(context).depot.trains().first() as? EtatModule.Disponible)?.fichier?.donnees
 
-    private fun envoyer(context: Context, a: AlerteTrain): Boolean {
+    private fun envoyer(context: Context, canal: String, cle: String, titre: String, texte: String): Boolean {
         val ouvrir = PendingIntent.getActivity(
             context, 3, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val notification = NotificationCompat.Builder(context, CANAL)
+        val notification = NotificationCompat.Builder(context, canal)
             .setSmallIcon(R.drawable.ic_notif_train)
-            .setContentTitle(a.titre)
-            .setContentText(a.texte)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(a.texte))
+            .setContentTitle(titre)
+            .setContentText(texte)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(texte))
             .setContentIntent(ouvrir)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .build()
         return try {
-            // Une seule notification par train et par jour : la nouvelle (retard aggravé, suppression) remplace l'ancienne.
-            NotificationManagerCompat.from(context).notify(a.cle.substringBeforeLast("|").hashCode(), notification)
+            NotificationManagerCompat.from(context).notify(cle.hashCode(), notification)
             true
         } catch (_: SecurityException) {
             false

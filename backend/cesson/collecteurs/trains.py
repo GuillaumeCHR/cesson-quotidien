@@ -1,6 +1,6 @@
 """Prochains trains à la halte de Cesson-Sévigné (code 87334490), directions Rennes et Vitré.
 
-Deux sources SNCF, sous licence ODbL (transport.data.gouv.fr) :
+Trois sources SNCF, sous licence ODbL (transport.data.gouv.fr) :
 
 - le GTFS national, pour les horaires prévus. Il pèse 5 à 6 Mo compressé (84 Mo de stop_times) :
   on n'en extrait qu'une fois par jour les seuls trains qui desservent Cesson, gardés dans un
@@ -9,7 +9,8 @@ Deux sources SNCF, sous licence ODbL (transport.data.gouv.fr) :
   desservi. Il ne couvre que les trains en circulation ou partant dans l'heure, et la SNCF ne
   garantit pas sa couverture pour les TER : un train absent du flux est publié comme « horaire
   théorique », jamais comme « à l'heure ». Le dernier retard ou la suppression connus d'un train sont gardés
-  (`trains_memoire.json`) quand le flux cesse d'en parler avant son départ (voir memoire_trains).
+  (`trains_memoire.json`) quand le flux cesse d'en parler avant son départ (voir memoire_trains) ;
+- le GTFS-RT national (service alerts), pour les messages de perturbation (voir perturbations_trains).
 
 La grille extraite couvre cinq semaines : ses changements durables à venir (« le 7h08 passe à 7h06 à partir du
 14/12 ») sont publiés pour les trains favoris du téléphone, et signalés au développeur par ntfy (voir
@@ -47,11 +48,12 @@ from ..commun.collecteur import Collecteur, ErreurValidation, Resultat, obtenir
 from ..commun.modele import Coord, Etat, Depart, Lieu, Mode, Modele, StatutDepart
 from ..commun.publication import Publieur, ecrire_atomique
 from ..commun.sante import Sante
-from . import gtfs_sncf
+from . import gtfs_sncf, perturbations_trains
 from .gtfs_sncf import URL_GTFS
 from .grille_trains import (
     ChangementGrille, annonce, changements_grille, cle, fusionner, precisions, resume, texte_precision,
 )
+from .perturbations_trains import Perturbation, Releve
 from .memoire_trains import FENETRE_PASSE, TOLERANCE_PASSE, MemoireTrains, depart_suivant, visible_jusqu_a
 
 URL_RT = "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates"
@@ -66,6 +68,7 @@ FICHIER_SERVICE = "trains_service.json"  # alertes de service (nouvelles périod
 FIN_PROCHE = timedelta(days=21)  # alerte si les horaires connus s'arrêtent dans moins de trois semaines
 # Cinq semaines : de quoi repérer un changement de grille à l'avance, et ne pas manquer de trains si le GTFS tombe.
 JOURS_GARDES = 36
+JOURS_AXES = 4  # trains bretons et parisiens : seuls ceux du jour et du lendemain servent, l'extraction est quotidienne
 ARCHIVES_GARDEES = timedelta(days=366)
 PAR_DIRECTION = 8  # la carte en montre 3 ; les autres servent aux alertes des trains favoris (dans l'heure qui précède)
 HORIZON = timedelta(hours=24)
@@ -128,6 +131,12 @@ class DonneesTrains(Modele):
     historique_changements: bool = True
     # Message affiché sur la carte : changement de grille proche, ou texte écrit à la main sur le Pi.
     annonce: str | None = None
+    # Perturbations générales en Bretagne et vers Paris-Montparnasse : textes de la SNCF (voir perturbations_trains).
+    perturbations: list[Perturbation] = []
+    # Les mêmes en une seule ligne, en haut de la carte : « Tempête : trains perturbés en Bretagne et vers Paris ».
+    resume_perturbations: str | None = None
+    # Vrai : [annonce] reprend [perturbations], pour les apps qui ne les connaissent pas (1.4.0 et avant).
+    annonce_perturbation: bool = False
     # Faux si le flux temps réel est injoignable, ou si aucun train de l'heure à venir n'y figure :
     # l'app prévient alors que les horaires affichés sont ceux prévus.
     temps_reel_disponible: bool
@@ -154,20 +163,37 @@ def extraire_horaires(zip_gtfs: bytes, aujourdhui: date) -> dict:
             yield from csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig"))
 
     # Deux passages sur stop_times : d'abord les trains concernés, puis leurs arrêts (dans l'ordre).
-    trains = {r["trip_id"]: r for r in lignes("stop_times.txt") if r["stop_id"] == ARRET}
+    # Au passage, les trains bretons et ceux de Paris-Montparnasse (voir perturbations_trains).
+    trains, bretons = {}, {}
+    for r in lignes("stop_times.txt"):
+        if r["stop_id"] == ARRET:
+            trains[r["trip_id"]] = r
+        code = r["stop_id"].rsplit("-", 1)[-1]
+        if code.startswith((*perturbations_trains.PREFIXES_BRETAGNE, perturbations_trains.UIC_MONTPARNASSE)) \
+                and "OCECar" not in r["stop_id"]:
+            bretons.setdefault(r["trip_id"], set()).add(code)
     if not trains:
         raise ErreurValidation("aucun train ne dessert la halte de Cesson dans le GTFS")
     arrets: dict[str, list[dict]] = {t: [] for t in trains}
     for r in lignes("stop_times.txt"):
         if r["trip_id"] in arrets:
             arrets[r["trip_id"]].append(r)
-    voyages = {r["trip_id"]: r for r in lignes("trips.txt") if r["trip_id"] in trains}
+    voyages, service_breton = {}, {}
+    for r in lignes("trips.txt"):
+        if r["trip_id"] in trains:
+            voyages[r["trip_id"]] = r
+        if r["trip_id"] in bretons:
+            service_breton[r["trip_id"]] = r["service_id"]
     lignes_tc = {r["route_id"]: r for r in lignes("routes.txt")}
     noms = {r["stop_id"]: r["stop_name"] for r in lignes("stops.txt")}
     fin = aujourdhui + timedelta(days=JOURS_GARDES)
     services = {v["service_id"] for v in voyages.values()}
     dates: dict[str, list[str]] = {}
+    proches = {(aujourdhui + timedelta(days=i)).strftime("%Y%m%d") for i in range(JOURS_AXES)}
+    services_bretons, dates_bretonnes = set(service_breton.values()), {}
     for r in lignes("calendar_dates.txt"):
+        if r["service_id"] in services_bretons and r["date"] in proches and r["exception_type"] == "1":
+            dates_bretonnes.setdefault(r["service_id"], set()).add(r["date"])
         if r["service_id"] in services:
             d = datetime.strptime(r["date"], "%Y%m%d").date()
             if aujourdhui - timedelta(days=1) <= d <= fin:  # la veille : trains après minuit
@@ -199,7 +225,9 @@ def extraire_horaires(zip_gtfs: bytes, aujourdhui: date) -> dict:
         })
     if not resultat:
         raise ErreurValidation("aucun départ de Cesson sur les 8 prochains jours dans le GTFS")
-    return {"genere_le": datetime.now(timezone.utc).isoformat(), "trains": resultat, "service": lire_service(z)}
+    return {"genere_le": datetime.now(timezone.utc).isoformat(), "trains": resultat, "service": lire_service(z),
+            "axes": perturbations_trains.axes_du_gtfs(
+                bretons, {v: dates_bretonnes.get(s, set()) for v, s in service_breton.items()})}
 
 
 def lire_service(z: zipfile.ZipFile) -> dict | None:
@@ -338,7 +366,7 @@ class CollecteurTrains(Collecteur[DonneesTrains]):
     def _horaires(self, client: httpx.Client, maintenant: datetime) -> dict:
         chemin = (self.dossier_etat or Path("etat")) / FICHIER_HORAIRES
         actuel = json.loads(chemin.read_text(encoding="utf-8")) if chemin.exists() else None
-        if actuel is not None and actuel.get("jours_gardes") != JOURS_GARDES:
+        if actuel is not None and (actuel.get("jours_gardes") != JOURS_GARDES or "axes" not in actuel):
             actuel = None  # extraction d'une version précédente du collecteur : à refaire
         if not gtfs_sncf.a_verifier(actuel, maintenant):
             return actuel
@@ -462,7 +490,9 @@ class CollecteurTrains(Collecteur[DonneesTrains]):
             erreur_rt = str(e)
         else:
             erreur_rt = None
-        return {"horaires": horaires, "flux": flux, "erreur_rt": erreur_rt}
+        suivis = {n for zones in horaires.get("axes", {}).values() for numeros in zones.values() for n in numeros}
+        releve = perturbations_trains.relever(client, self.dossier_etat, suivis, self._maintenant)
+        return {"horaires": horaires, "flux": flux, "erreur_rt": erreur_rt, "releve": releve}
 
     def valider(self, brut: Any) -> None:
         trains = brut["horaires"].get("trains")
@@ -515,10 +545,21 @@ class CollecteurTrains(Collecteur[DonneesTrains]):
         textes = precisions(historique, aujourdhui)
         horaires = [h.model_copy(update={"precision": texte_precision(textes.get((h.direction, h.heure)), h.dates)})
                     for h in horaires_reguliers(brut["horaires"]["trains"], maintenant)]
+        perturbations = self._perturbations(brut.get("releve"), brut["horaires"].get("axes", {}), maintenant)
+        manuelle = lire_annonce(self.dossier_etat, aujourdhui)
+        alerte = perturbations_trains.resumer(perturbations)
         return DonneesTrains(halte=HALTE, directions=list(DIRECTIONS.values()), departs=gardes,
                              changements=historique, service=self._service, horaires=horaires,
-                             annonce=lire_annonce(self.dossier_etat, aujourdhui) or annonce(historique, aujourdhui),
+                             annonce=manuelle or (alerte and f"{alerte} (info trafic SNCF).") or annonce(historique, aujourdhui),
+                             perturbations=perturbations, resume_perturbations=alerte, annonce_perturbation=not manuelle and alerte is not None,
                              temps_reel_disponible=brut["flux"] is not None and (dans_l_heure == 0 or trouves > 0))
+
+    def _perturbations(self, releve: Releve | None, axes: dict, maintenant: datetime) -> list[Perturbation]:
+        if releve is None:
+            return []
+        publiees = perturbations_trains.choisir(releve, axes, maintenant)
+        perturbations_trains.enregistrer(self.dossier_etat, releve)
+        return publiees
 
     def valide_jusqu_a(self, donnees: DonneesTrains, maintenant: datetime) -> datetime:
         # Un retard vieux de 10 min ne vaut plus rien : la carte passe alors en « données anciennes ».

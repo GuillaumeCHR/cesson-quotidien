@@ -44,7 +44,7 @@ internal object Reveils {
         val p = app.preferences
         return p.meteoMatinActive.first() || p.alerteQualiteAirActive.first() || p.alertePollensActive.first() ||
             p.alerteEpisodesActive.first() || p.alerteVigilanceActive.first() || p.alertesMaladiesVirales.first().isNotEmpty() ||
-            trainsFavoris(app).isNotEmpty() || (p.spectaclesFavoris.first().isNotEmpty() && p.rappelsFavorisActifs.first())
+            trainsFavoris(app).isNotEmpty() || p.alertePerturbationsTrains.first() || (p.spectaclesFavoris.first().isNotEmpty() && p.rappelsFavorisActifs.first())
     }
 
     suspend fun synchroniser(app: ServicesCesson) {

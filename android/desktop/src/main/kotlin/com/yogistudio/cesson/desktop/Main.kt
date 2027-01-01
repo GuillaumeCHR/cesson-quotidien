@@ -87,6 +87,7 @@ private object SansRappels : Rappels {
     override suspend fun verifierSpectacles() {}
     override suspend fun basculerSpectacleFavori(id: String) {}
     override suspend fun enregistrerTrainsFavoris(favoris: List<TrainFavori>) {}
+    override suspend fun activerPerturbationsTrains(actif: Boolean) {}
     override suspend fun armerAlerteBus(alerte: AlerteBus) {}
     override suspend fun annulerAlerteBus() {}
 }

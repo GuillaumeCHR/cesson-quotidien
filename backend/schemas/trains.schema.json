@@ -262,6 +262,31 @@
           "default": null,
           "title": "Annonce"
         },
+        "perturbations": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Perturbation"
+          },
+          "title": "Perturbations",
+          "type": "array"
+        },
+        "resume_perturbations": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resume Perturbations"
+        },
+        "annonce_perturbation": {
+          "default": false,
+          "title": "Annonce Perturbation",
+          "type": "boolean"
+        },
         "temps_reel_disponible": {
           "title": "Temps Reel Disponible",
           "type": "boolean"
@@ -466,6 +491,54 @@
       ],
       "title": "Mode",
       "type": "string"
+    },
+    "Perturbation": {
+      "additionalProperties": false,
+      "properties": {
+        "zone": {
+          "enum": [
+            "bretagne",
+            "paris"
+          ],
+          "title": "Zone",
+          "type": "string"
+        },
+        "libelle": {
+          "title": "Libelle",
+          "type": "string"
+        },
+        "resume": {
+          "title": "Resume",
+          "type": "string"
+        },
+        "titre": {
+          "title": "Titre",
+          "type": "string"
+        },
+        "texte": {
+          "title": "Texte",
+          "type": "string"
+        },
+        "episode": {
+          "title": "Episode",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "zone",
+        "libelle",
+        "resume",
+        "titre",
+        "texte",
+        "episode",
+        "url"
+      ],
+      "title": "Perturbation",
+      "type": "object"
     },
     "ServiceSncf": {
       "additionalProperties": false,

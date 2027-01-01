@@ -1,0 +1,1239 @@
+{
+  "module": "trains",
+  "version_schema": 1,
+  "meta": {
+    "source": "SNCF (GTFS et GTFS-RT, transport.data.gouv.fr)",
+    "licence": "ODbL",
+    "url_source": "https://transport.data.gouv.fr/datasets/horaires-sncf",
+    "recupere_le": "2027-01-01T11:34:14.560428Z",
+    "valide_jusqu_a": "2027-01-01T11:44:14.560428Z",
+    "etat": "ok"
+  },
+  "donnees": {
+    "halte": {
+      "id": "sncf:87334490",
+      "nom": "Halte de Cesson-Sévigné",
+      "type": "gare",
+      "coord": {
+        "lat": 48.11281,
+        "lon": -1.60211
+      },
+      "adresse": "Chemin du Bois de la Justice, Cesson-Sévigné",
+      "source": "SNCF",
+      "url": "https://www.ter.sncf.com/bretagne/se-deplacer/gares/cesson-sevigne-87334490"
+    },
+    "directions": [
+      {
+        "id": "rennes",
+        "libelle": "Vers Rennes"
+      },
+      {
+        "id": "est",
+        "libelle": "Vers Vitré, Laval, Le Mans"
+      }
+    ],
+    "departs": [
+      {
+        "arret": "sncf:87334490",
+        "ligne": "P4",
+        "mode": "train",
+        "destination": "Laval",
+        "heure_theorique": "2027-01-01T11:02:00Z",
+        "statut": "supprime",
+        "numero": "857668",
+        "direction": "est",
+        "visible_jusqu_a": "2027-01-01T12:02:00Z"
+      },
+      {
+        "arret": "sncf:87334490",
+        "ligne": "C4",
+        "mode": "train",
+        "destination": "Vitré",
+        "heure_theorique": "2027-01-01T11:43:00Z",
+        "statut": "supprime",
+        "numero": "855230",
+        "direction": "est",
+        "visible_jusqu_a": "2027-01-01T12:43:00Z"
+      },
+      {
+        "arret": "sncf:87334490",
+        "ligne": "P4",
+        "mode": "train",
+        "destination": "Rennes",
+        "heure_theorique": "2027-01-01T12:51:00Z",
+        "statut": "supprime",
+        "numero": "857665",
+        "direction": "rennes",
+        "visible_jusqu_a": "2027-01-01T13:51:00Z"
+      },
+      {
+        "arret": "sncf:87334490",
+        "ligne": "C4",
+        "mode": "train",
+        "destination": "Vitré",
+        "heure_theorique": "2027-01-01T15:50:00Z",
+        "statut": "theorique",
+        "numero": "855254",
+        "direction": "est",
+        "visible_jusqu_a": "2027-01-01T15:52:00Z"
+      },
+      {
+        "arret": "sncf:87334490",
+        "ligne": "C4",
+        "mode": "train",
+        "destination": "Rennes",
+        "heure_theorique": "2027-01-01T16:32:00Z",
+        "statut": "theorique",
+        "numero": "855259",
+        "direction": "rennes",
+        "visible_jusqu_a": "2027-01-01T16:34:00Z"
+      },
+      {
+        "arret": "sncf:87334490",
+        "ligne": "C4",
+        "mode": "train",
+        "destination": "Vitré",
+        "heure_theorique": "2027-01-01T17:28:00Z",
+        "statut": "theorique",
+        "numero": "855266",
+        "direction": "est",
+        "visible_jusqu_a": "2027-01-01T17:30:00Z"
+      },
+      {
+        "arret": "sncf:87334490",
+        "ligne": "P4",
+        "mode": "train",
+        "destination": "Rennes",
+        "heure_theorique": "2027-01-01T17:55:00Z",
+        "statut": "theorique",
+        "numero": "857671",
+        "direction": "rennes",
+        "visible_jusqu_a": "2027-01-01T17:57:00Z"
+      },
+      {
+        "arret": "sncf:87334490",
+        "ligne": "P4",
+        "mode": "train",
+        "destination": "Laval",
+        "heure_theorique": "2027-01-02T06:02:00Z",
+        "statut": "theorique",
+        "numero": "857656",
+        "direction": "est",
+        "visible_jusqu_a": "2027-01-02T06:04:00Z"
+      },
+      {
+        "arret": "sncf:87334490",
+        "ligne": "C4",
+        "mode": "train",
+        "destination": "Rennes",
+        "heure_theorique": "2027-01-02T06:51:00Z",
+        "statut": "theorique",
+        "numero": "855215",
+        "direction": "rennes",
+        "visible_jusqu_a": "2027-01-02T06:53:00Z"
+      },
+      {
+        "arret": "sncf:87334490",
+        "ligne": "C4",
+        "mode": "train",
+        "destination": "Vitré",
+        "heure_theorique": "2027-01-02T07:12:00Z",
+        "statut": "theorique",
+        "numero": "855218",
+        "direction": "est",
+        "visible_jusqu_a": "2027-01-02T07:14:00Z"
+      },
+      {
+        "arret": "sncf:87334490",
+        "ligne": "P4",
+        "mode": "train",
+        "destination": "Rennes",
+        "heure_theorique": "2027-01-02T07:51:00Z",
+        "statut": "theorique",
+        "numero": "857657",
+        "direction": "rennes",
+        "visible_jusqu_a": "2027-01-02T07:53:00Z"
+      },
+      {
+        "arret": "sncf:87334490",
+        "ligne": "C4",
+        "mode": "train",
+        "destination": "Rennes",
+        "heure_theorique": "2027-01-02T10:41:00Z",
+        "statut": "theorique",
+        "numero": "855231",
+        "direction": "rennes",
+        "visible_jusqu_a": "2027-01-02T10:43:00Z"
+      },
+      {
+        "arret": "sncf:87334490",
+        "ligne": "P4",
+        "mode": "train",
+        "destination": "Laval",
+        "heure_theorique": "2027-01-02T11:02:00Z",
+        "statut": "theorique",
+        "numero": "857668",
+        "direction": "est",
+        "visible_jusqu_a": "2027-01-02T11:04:00Z"
+      }
+    ],
+    "horaires": [
+      {
+        "heure": "06:43",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855205"
+        ],
+        "precision": "jusqu'au 10/01"
+      },
+      {
+        "heure": "07:02",
+        "direction": "est",
+        "destination": "Laval",
+        "dates": [
+          "2027-01-01",
+          "2027-01-02",
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "857656"
+        ],
+        "precision": "jusqu'au 10/01"
+      },
+      {
+        "heure": "07:06",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855207"
+        ]
+      },
+      {
+        "heure": "07:26",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "857653"
+        ],
+        "precision": "jusqu'au 10/01"
+      },
+      {
+        "heure": "07:28",
+        "direction": "est",
+        "destination": "Vitré",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855206"
+        ]
+      },
+      {
+        "heure": "07:49",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855211"
+        ],
+        "precision": "jusqu'au 10/01"
+      },
+      {
+        "heure": "07:50",
+        "direction": "est",
+        "destination": "Laval",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "857658"
+        ]
+      },
+      {
+        "heure": "07:51",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-01",
+          "2027-01-02"
+        ],
+        "numeros": [
+          "855215"
+        ]
+      },
+      {
+        "heure": "08:12",
+        "direction": "est",
+        "destination": "Vitré",
+        "dates": [
+          "2027-01-01",
+          "2027-01-02",
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855218"
+        ],
+        "precision": "jusqu'au 10/01"
+      },
+      {
+        "heure": "08:13",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "857691"
+        ]
+      },
+      {
+        "heure": "08:33",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855219"
+        ]
+      },
+      {
+        "heure": "08:51",
+        "direction": "est",
+        "destination": "Vitré",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855224"
+        ]
+      },
+      {
+        "heure": "08:51",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-01",
+          "2027-01-02",
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "857657"
+        ],
+        "precision": "jusqu'au 10/01"
+      },
+      {
+        "heure": "09:32",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855227"
+        ]
+      },
+      {
+        "heure": "09:45",
+        "direction": "est",
+        "destination": "Vitré",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855228"
+        ]
+      },
+      {
+        "heure": "10:13",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855229"
+        ],
+        "precision": "jusqu'au 10/01"
+      },
+      {
+        "heure": "11:41",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-01",
+          "2027-01-02"
+        ],
+        "numeros": [
+          "855231"
+        ],
+        "precision": "jusqu'au 15/01"
+      },
+      {
+        "heure": "12:02",
+        "direction": "est",
+        "destination": "Laval",
+        "dates": [
+          "2027-01-01",
+          "2027-01-02",
+          "2027-01-03",
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "857668"
+        ],
+        "precision": "jusqu'au 10/01"
+      },
+      {
+        "heure": "12:43",
+        "direction": "est",
+        "destination": "Vitré",
+        "dates": [
+          "2027-01-01",
+          "2027-01-02",
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855230"
+        ]
+      },
+      {
+        "heure": "13:08",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855237"
+        ],
+        "precision": "jusqu'au 10/01"
+      },
+      {
+        "heure": "13:50",
+        "direction": "est",
+        "destination": "Vitré",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855236"
+        ]
+      },
+      {
+        "heure": "13:51",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-01",
+          "2027-01-02",
+          "2027-01-03",
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "857665"
+        ]
+      },
+      {
+        "heure": "14:15",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855247"
+        ]
+      },
+      {
+        "heure": "15:45",
+        "direction": "est",
+        "destination": "Vitré",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855244"
+        ]
+      },
+      {
+        "heure": "16:25",
+        "direction": "est",
+        "destination": "Vitré",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855246"
+        ]
+      },
+      {
+        "heure": "16:32",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855249"
+        ]
+      },
+      {
+        "heure": "16:45",
+        "direction": "est",
+        "destination": "Vitré",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855252"
+        ]
+      },
+      {
+        "heure": "16:50",
+        "direction": "est",
+        "destination": "Vitré",
+        "dates": [
+          "2027-01-01",
+          "2027-01-02"
+        ],
+        "numeros": [
+          "855254"
+        ]
+      },
+      {
+        "heure": "17:05",
+        "direction": "est",
+        "destination": "Laval",
+        "dates": [
+          "2027-01-03",
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "857674"
+        ]
+      },
+      {
+        "heure": "17:06",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855253"
+        ],
+        "precision": "jusqu'au 14/01"
+      },
+      {
+        "heure": "17:26",
+        "direction": "est",
+        "destination": "Vitré",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855258"
+        ],
+        "precision": "jusqu'au 10/01"
+      },
+      {
+        "heure": "17:32",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-01",
+          "2027-01-02",
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855259"
+        ]
+      },
+      {
+        "heure": "17:47",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855265"
+        ],
+        "precision": "jusqu'au 10/01"
+      },
+      {
+        "heure": "17:48",
+        "direction": "est",
+        "destination": "Le Mans",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "857696"
+        ],
+        "precision": "jusqu'au 10/01"
+      },
+      {
+        "heure": "18:05",
+        "direction": "est",
+        "destination": "Laval",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "857678"
+        ]
+      },
+      {
+        "heure": "18:23",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "857697"
+        ],
+        "precision": "jusqu'au 10/01"
+      },
+      {
+        "heure": "18:28",
+        "direction": "est",
+        "destination": "Vitré",
+        "dates": [
+          "2027-01-01",
+          "2027-01-02"
+        ],
+        "numeros": [
+          "855266"
+        ]
+      },
+      {
+        "heure": "18:29",
+        "direction": "est",
+        "destination": "Vitré",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855270"
+        ],
+        "precision": "jusqu'au 14/01"
+      },
+      {
+        "heure": "18:32",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855275"
+        ],
+        "precision": "jusqu'au 10/01"
+      },
+      {
+        "heure": "18:45",
+        "direction": "est",
+        "destination": "Vitré",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855274"
+        ]
+      },
+      {
+        "heure": "18:55",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-01",
+          "2027-01-02",
+          "2027-01-03",
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "857671"
+        ]
+      },
+      {
+        "heure": "19:08",
+        "direction": "est",
+        "destination": "Vitré",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855276"
+        ],
+        "precision": "jusqu'au 10/01"
+      },
+      {
+        "heure": "19:31",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855281"
+        ],
+        "precision": "jusqu'au 10/01"
+      },
+      {
+        "heure": "19:33",
+        "direction": "est",
+        "destination": "Vitré",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855280"
+        ],
+        "precision": "jusqu'au 10/01"
+      },
+      {
+        "heure": "19:54",
+        "direction": "rennes",
+        "destination": "Rennes",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "857679"
+        ],
+        "precision": "jusqu'au 10/01"
+      },
+      {
+        "heure": "20:15",
+        "direction": "est",
+        "destination": "Vitré",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855286"
+        ],
+        "precision": "jusqu'au 10/01"
+      },
+      {
+        "heure": "20:43",
+        "direction": "est",
+        "destination": "Vitré",
+        "dates": [
+          "2027-01-04",
+          "2027-01-05",
+          "2027-01-06",
+          "2027-01-07"
+        ],
+        "numeros": [
+          "855288"
+        ]
+      }
+    ],
+    "service": {
+      "valide_du": "2026-12-31",
+      "valide_jusqu_au": "2027-06-30",
+      "version": "2026-12-31"
+    },
+    "changements": [
+      {
+        "direction": "est",
+        "avant": "07:02",
+        "apres": "07:01",
+        "destination": "Laval",
+        "a_partir_du": "2027-01-11",
+        "jours": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "numero": "857656"
+      },
+      {
+        "direction": "est",
+        "avant": "08:12",
+        "apres": "08:10",
+        "destination": "Vitré",
+        "a_partir_du": "2027-01-11",
+        "jours": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "numero": "855218"
+      },
+      {
+        "direction": "est",
+        "avant": "12:02",
+        "apres": "12:01",
+        "destination": "Laval",
+        "a_partir_du": "2027-01-11",
+        "jours": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "numero": "857668"
+      },
+      {
+        "direction": "est",
+        "avant": "17:26",
+        "apres": "17:25",
+        "destination": "Vitré",
+        "a_partir_du": "2027-01-11",
+        "jours": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "numero": "855258"
+      },
+      {
+        "direction": "est",
+        "avant": "17:48",
+        "apres": "17:47",
+        "destination": "Le Mans",
+        "a_partir_du": "2027-01-11",
+        "jours": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "numero": "857696"
+      },
+      {
+        "direction": "est",
+        "avant": "19:08",
+        "apres": "19:06",
+        "destination": "Vitré",
+        "a_partir_du": "2027-01-11",
+        "jours": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "numero": "855276"
+      },
+      {
+        "direction": "est",
+        "avant": "19:33",
+        "apres": "19:34",
+        "destination": "Vitré",
+        "a_partir_du": "2027-01-11",
+        "jours": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "numero": "855280"
+      },
+      {
+        "direction": "est",
+        "avant": "20:15",
+        "apres": "20:16",
+        "destination": "Vitré",
+        "a_partir_du": "2027-01-11",
+        "jours": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "numero": "855286"
+      },
+      {
+        "direction": "rennes",
+        "avant": "06:43",
+        "apres": "06:42",
+        "destination": "Rennes",
+        "a_partir_du": "2027-01-11",
+        "jours": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "numero": "855205"
+      },
+      {
+        "direction": "rennes",
+        "avant": "07:26",
+        "apres": "07:27",
+        "destination": "Rennes",
+        "a_partir_du": "2027-01-11",
+        "jours": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "numero": "857653"
+      },
+      {
+        "direction": "rennes",
+        "avant": "07:49",
+        "apres": "07:50",
+        "destination": "Rennes",
+        "a_partir_du": "2027-01-11",
+        "jours": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "numero": "855211"
+      },
+      {
+        "direction": "rennes",
+        "avant": "08:51",
+        "apres": "08:52",
+        "destination": "Rennes",
+        "a_partir_du": "2027-01-11",
+        "jours": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "numero": "857657"
+      },
+      {
+        "direction": "rennes",
+        "avant": "10:13",
+        "apres": "10:14",
+        "destination": "Rennes",
+        "a_partir_du": "2027-01-11",
+        "jours": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "numero": "855229"
+      },
+      {
+        "direction": "rennes",
+        "avant": "13:08",
+        "apres": "13:10",
+        "destination": "Rennes",
+        "a_partir_du": "2027-01-11",
+        "jours": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "numero": "855237"
+      },
+      {
+        "direction": "rennes",
+        "avant": "17:47",
+        "apres": "17:48",
+        "destination": "Rennes",
+        "a_partir_du": "2027-01-11",
+        "jours": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "numero": "855265"
+      },
+      {
+        "direction": "rennes",
+        "avant": "18:23",
+        "apres": "18:25",
+        "destination": "Rennes",
+        "a_partir_du": "2027-01-11",
+        "jours": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "numero": "857697"
+      },
+      {
+        "direction": "rennes",
+        "avant": "18:32",
+        "apres": "18:33",
+        "destination": "Rennes",
+        "a_partir_du": "2027-01-11",
+        "jours": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "numero": "855275"
+      },
+      {
+        "direction": "rennes",
+        "avant": "19:31",
+        "apres": "19:35",
+        "destination": "Rennes",
+        "a_partir_du": "2027-01-11",
+        "jours": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "numero": "855281"
+      },
+      {
+        "direction": "rennes",
+        "avant": "19:54",
+        "apres": "19:55",
+        "destination": "Rennes",
+        "a_partir_du": "2027-01-11",
+        "jours": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "numero": "857679"
+      },
+      {
+        "direction": "est",
+        "avant": "18:29",
+        "apres": "18:27",
+        "destination": "Vitré",
+        "a_partir_du": "2027-01-15",
+        "jours": [
+          5
+        ],
+        "numero": "855270"
+      },
+      {
+        "direction": "rennes",
+        "avant": "17:06",
+        "apres": "17:07",
+        "destination": "Rennes",
+        "a_partir_du": "2027-01-15",
+        "jours": [
+          5
+        ],
+        "numero": "857695"
+      },
+      {
+        "direction": "rennes",
+        "avant": "19:31",
+        "apres": "19:33",
+        "destination": "Rennes",
+        "a_partir_du": "2027-01-15",
+        "jours": [
+          5
+        ],
+        "numero": "855281"
+      },
+      {
+        "direction": "rennes",
+        "avant": "11:41",
+        "apres": "11:43",
+        "destination": "Rennes",
+        "a_partir_du": "2027-01-16",
+        "jours": [
+          6
+        ],
+        "numero": "855231"
+      }
+    ],
+    "historique_changements": true,
+    "annonce": "Tempête : trains perturbés en Bretagne et vers Paris (info trafic SNCF).",
+    "perturbations": [
+      {
+        "zone": "bretagne",
+        "libelle": "Bretagne",
+        "resume": "Tempête : trains perturbés en Bretagne",
+        "titre": "TEMPETE ERIC du 01.01.2027",
+        "texte": "En prévision du passage de la tempête Eric et face aux risques de vents violents, SNCF Réseau a décidé de suspendre préventivement les circulations ferroviaires afin de garantir la sécurité des voyageurs et des personnels sur la région Bretagne. En conséquence aucun train du réseau BreizhGo ne circulera vendredi 1er janvier. Nous vous invitons à reporter vos déplacements. Dès que les conditions météorologiques le permettront et à l'issue des vérifications de sécurité, les circulations pourront reprendre progressivement à partir du samedi 2 janvier au matin. Avant de vous rendre en gare, nous vous invitons à vérifier la circulation de vos trains et correspondances sur Sncf Connect et le site TER Bretagne à partir du jeudi 31 décembre 12h.",
+        "episode": "2027-01-01|bretagne",
+        "url": "https://www.ter.sncf.com/bretagne"
+      },
+      {
+        "zone": "paris",
+        "libelle": "Bretagne – Paris-Montparnasse",
+        "resume": "Intempéries : trains perturbés vers Paris",
+        "titre": "Perturbations des circulations TGV en raison des intempéries",
+        "texte": "Chères voyageuses, chers voyageurs, En raison des orages et des fortes rafales de vent annoncés, des adaptations du plan de transport sont nécessaires afin de garantir votre sécurité ainsi que celle de nos personnels. Par mesure de précaution, certains TGV sont supprimés sur les plages horaires présentant les risques météorologiques les plus importants, conformément aux prévisions de Météo-France. ✅ Vous avez la possibilité de modifier ou d'annuler votre voyage sans frais. 📱 Nous vous invitons à consulter vos canaux habituels pour suivre l'évolution des circulations et obtenir les dernières informations concernant votre voyage. Nous vous remercions de votre compréhension et vous prions de nous excuser pour la gêne occasionnée.",
+        "episode": "2027-01-01|paris",
+        "url": "https://www.sncf-connect.com/"
+      }
+    ],
+    "resume_perturbations": "Tempête : trains perturbés en Bretagne et vers Paris",
+    "annonce_perturbation": true,
+    "temps_reel_disponible": true
+  }
+}
