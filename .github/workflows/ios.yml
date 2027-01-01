@@ -89,8 +89,9 @@ jobs:
           xcrun simctl ui "$SIMU" appearance dark
           capture 9-widget-sombre widget
           capture 9-sombre accueil
-          # Un réveil silencieux, comme ceux de notre serveur : l'app doit y survivre.
-          echo '{"aps":{"content-available":1}}' | xcrun simctl push "$SIMU" $app -
+          # Un réveil, comme ceux de notre serveur : l'app doit y survivre. Avec un texte : depuis Xcode 27, simctl refuse
+          # un réveil entièrement silencieux (UNErrorDomain 1401, notification sans contenu).
+          echo '{"aps":{"alert":"Essai","content-available":1}}' | xcrun simctl push "$SIMU" $app -
           sleep 5
           # Un plantage fait échouer l'étape, même si une capture a été prise.
           xcrun simctl spawn "$SIMU" launchctl list | grep "$app"
