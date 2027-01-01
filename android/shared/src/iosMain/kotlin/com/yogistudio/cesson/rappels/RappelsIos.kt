@@ -147,8 +147,8 @@ internal class RappelsIos(private val portee: CoroutineScope, private val servic
         passer(arrierePlan = false)
     }
 
-    override suspend fun activerPerturbationsTrains(actif: Boolean) {
-        app.preferences.activerAlertePerturbationsTrains(actif)
+    override suspend fun suivrePerturbationsTrains(zones: Set<String>, suivies: Boolean) {
+        app.preferences.suivrePerturbationsTrains(zones, suivies)
         passer(arrierePlan = false)
     }
 

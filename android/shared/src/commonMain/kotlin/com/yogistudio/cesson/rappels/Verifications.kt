@@ -143,10 +143,11 @@ private const val EPISODES_GARDES = 20
 /** Perturbations générales de la SNCF, si l'utilisateur a demandé à en être informé : une notification par épisode. */
 suspend fun verifierPerturbationsTrains(app: ServicesCesson, maintenant: Instant, autorisees: Boolean, envoyer: (NotificationPerturbation) -> Boolean) {
     val p = app.preferences
-    if (!p.alertePerturbationsTrains.first() || !autorisees) return
+    val zones = p.zonesPerturbationsTrains.first()
+    if (zones.isEmpty() || !autorisees) return
     val donnees = aJour(app.depot.trains(), maintenant) ?: return
     val deja = p.perturbationsTrainsEnvoyees.first()
-    val envoyees = notificationsPerturbations(donnees, deja).filter(envoyer).map { it.cle }
+    val envoyees = notificationsPerturbations(donnees, zones, deja).filter(envoyer).map { it.cle }
     if (envoyees.isNotEmpty()) p.enregistrerPerturbationsTrainsEnvoyees((deja + envoyees).sortedDescending().take(EPISODES_GARDES).toSet())
 }
 

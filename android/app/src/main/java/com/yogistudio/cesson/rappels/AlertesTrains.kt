@@ -53,8 +53,8 @@ object AlertesTrains {
         verifier(context)
     }
 
-    suspend fun activerPerturbations(context: Context, actif: Boolean) {
-        app(context).preferences.activerAlertePerturbationsTrains(actif)
+    suspend fun suivrePerturbations(context: Context, zones: Set<String>, suivies: Boolean) {
+        app(context).preferences.suivrePerturbationsTrains(zones, suivies)
         planifier(context)
         verifier(context)
     }
@@ -79,7 +79,7 @@ object AlertesTrains {
         val donnees = trains(context)
         val quand = listOfNotNull(
             prochainReveil(favoris(context), maintenant, donnees?.horaires.orEmpty(), donnees?.departs.orEmpty(), ::estFerie),
-            if (app(context).preferences.alertePerturbationsTrains.first()) prochainControlePerturbations(maintenant) else null,
+            if (app(context).preferences.zonesPerturbationsTrains.first().isNotEmpty()) prochainControlePerturbations(maintenant) else null,
         ).minOrNull()
         if (quand == null) {
             wm.cancelUniqueWork(TRAVAIL)

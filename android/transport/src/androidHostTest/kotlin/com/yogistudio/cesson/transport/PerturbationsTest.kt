@@ -15,12 +15,19 @@ class PerturbationsTest {
 
     @Test
     fun uneNotificationParEpisodeAvecLeTexteDeLaSncf() {
-        val n = notificationsPerturbations(d, emptySet())
+        val n = notificationsPerturbations(d, ZONES_PERTURBATIONS, emptySet())
         assertEquals(listOf("2027-01-01|bretagne", "2027-01-01|paris"), n.map { it.cle })
         assertEquals("Tempête : trains perturbés en Bretagne", n[0].titre)
         assertTrue("aucun train du réseau BreizhGo ne circulera" in n[0].texte)
-        assertEquals(listOf("2027-01-01|paris"), notificationsPerturbations(d, setOf("2027-01-01|bretagne")).map { it.cle })
+        assertEquals(listOf("2027-01-01|paris"), notificationsPerturbations(d, ZONES_PERTURBATIONS, setOf("2027-01-01|bretagne")).map { it.cle })
         assertTrue(d.annoncePerturbation)
+    }
+
+    @Test
+    fun chaqueZoneSeSuitSeparement() {
+        assertEquals(listOf("2027-01-01|bretagne"), notificationsPerturbations(d, setOf(ZONE_BRETAGNE), emptySet()).map { it.cle })
+        assertEquals(listOf("2027-01-01|paris"), notificationsPerturbations(d, setOf(ZONE_PARIS), emptySet()).map { it.cle })
+        assertTrue(notificationsPerturbations(d, emptySet(), emptySet()).isEmpty())
     }
 
     @Test

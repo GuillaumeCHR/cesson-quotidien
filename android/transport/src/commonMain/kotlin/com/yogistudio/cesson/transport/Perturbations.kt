@@ -53,9 +53,13 @@ data class PerturbationTrains(
 
 data class NotificationPerturbation(val cle: String, val titre: String, val texte: String)
 
-/** Une notification par épisode pas encore annoncé ([deja] : leurs clés), avec le texte de la SNCF. */
-fun notificationsPerturbations(d: DonneesTrains, deja: Set<String>): List<NotificationPerturbation> =
-    d.perturbations.filter { it.episode !in deja }.map {
+const val ZONE_BRETAGNE = "bretagne"
+const val ZONE_PARIS = "paris"
+val ZONES_PERTURBATIONS: Set<String> = setOf(ZONE_BRETAGNE, ZONE_PARIS)
+
+/** Une notification par épisode pas encore annoncé ([deja] : leurs clés) des [zones] suivies, avec le texte de la SNCF. */
+fun notificationsPerturbations(d: DonneesTrains, zones: Set<String>, deja: Set<String>): List<NotificationPerturbation> =
+    d.perturbations.filter { it.zone in zones && it.episode !in deja }.map {
         NotificationPerturbation(it.episode, it.resume, listOf(it.titre, it.texte).filter(String::isNotBlank).joinToString("\n"))
     }
 

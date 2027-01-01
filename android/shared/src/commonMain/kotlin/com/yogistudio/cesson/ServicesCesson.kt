@@ -37,7 +37,8 @@ interface Rappels {
     /** Ajoute ou retire un favori (spectacle, match, séance), sans rappeler celui qu'on vient de choisir. */
     suspend fun basculerSpectacleFavori(id: String)
     suspend fun enregistrerTrainsFavoris(favoris: List<TrainFavori>)
-    suspend fun activerPerturbationsTrains(actif: Boolean)
+    /** Notifications des perturbations SNCF, par zone (Bretagne, Paris). */
+    suspend fun suivrePerturbationsTrains(zones: Set<String>, suivies: Boolean)
     suspend fun armerAlerteBus(alerte: AlerteBus)
     suspend fun annulerAlerteBus()
 }

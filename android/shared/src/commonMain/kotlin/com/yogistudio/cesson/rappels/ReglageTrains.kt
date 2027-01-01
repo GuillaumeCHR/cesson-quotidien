@@ -37,6 +37,9 @@ import com.yogistudio.cesson.ServicesCesson
 import com.yogistudio.cesson.core.donnees.EtatModule
 import com.yogistudio.cesson.transport.JOURS_OUVRES
 import com.yogistudio.cesson.transport.TrainFavori
+import com.yogistudio.cesson.transport.ZONES_PERTURBATIONS
+import com.yogistudio.cesson.transport.ZONE_BRETAGNE
+import com.yogistudio.cesson.transport.ZONE_PARIS
 import com.yogistudio.cesson.transport.heureLisible
 import com.yogistudio.cesson.transport.libelleJours
 import com.yogistudio.cesson.transport.lireTrainsFavoris
@@ -48,17 +51,36 @@ import kotlinx.coroutines.launch
 private val INITIALES = listOf("L", "M", "M", "J", "V", "S", "D")
 private val NOMS_JOURS = listOf("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
 
-/** « Être informé des perturbations » : le texte de la SNCF, sans tri par train. Sur la carte des trains et dans les Réglages. */
+/** Carte des trains : un seul interrupteur, pour la Bretagne et Paris à la fois. Le choix par zone est dans les Réglages. */
 @Composable
 fun ReglagePerturbationsTrains(app: ServicesCesson) {
     val portee = rememberCoroutineScope()
-    val actif by app.preferences.alertePerturbationsTrains.collectAsStateWithLifecycle(false)
+    val zones by app.preferences.zonesPerturbationsTrains.collectAsStateWithLifecycle(emptySet())
+    val quoi = when (zones) {
+        setOf(ZONE_BRETAGNE) -> "en Bretagne seulement"
+        setOf(ZONE_PARIS) -> "vers Paris-Montparnasse seulement"
+        else -> "en Bretagne et vers Paris-Montparnasse"
+    }
     InterrupteurNotification(
         "Être informé des perturbations",
-        "Tempête, grève, panne… en Bretagne et vers Paris-Montparnasse : l'info trafic de la SNCF, une fois par perturbation. " +
-            "À vous de vérifier votre train.",
-        actif,
-    ) { valeur -> portee.launch { app.rappels.activerPerturbationsTrains(valeur) } }
+        "Tempête, grève, panne… $quoi : l'info trafic de la SNCF, une fois par perturbation. À vous de vérifier votre train. " +
+            "Choix Bretagne ou Paris dans les Réglages.",
+        zones.isNotEmpty(),
+    ) { valeur -> portee.launch { app.rappels.suivrePerturbationsTrains(ZONES_PERTURBATIONS, valeur) } }
+}
+
+/** Réglages : les perturbations SNCF de Bretagne et celles vers Paris, chacune avec son interrupteur. */
+@Composable
+fun ReglagePerturbationsParZone(app: ServicesCesson) {
+    val portee = rememberCoroutineScope()
+    val zones by app.preferences.zonesPerturbationsTrains.collectAsStateWithLifecycle(emptySet())
+    fun suivre(zone: String, valeur: Boolean) = portee.launch { app.rappels.suivrePerturbationsTrains(setOf(zone), valeur) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Tempête, grève, panne… : l'info trafic de la SNCF, une fois par perturbation. À vous de vérifier votre train.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        InterrupteurNotification("En Bretagne", "Perturbations générales des TER BreizhGo.", ZONE_BRETAGNE in zones) { suivre(ZONE_BRETAGNE, it) }
+        InterrupteurNotification("Vers Paris", "TGV entre la Bretagne et Paris-Montparnasse.", ZONE_PARIS in zones) { suivre(ZONE_PARIS, it) }
+    }
 }
 
 /**

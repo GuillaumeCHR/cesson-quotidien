@@ -169,8 +169,8 @@ fun EcranReglages(app: ServicesCesson) {
 }
 
 /**
- * Les notifications de l'app, calculées sur le téléphone : météo du matin, rappel de collecte la veille, vigilance météo, trains
- * favoris, favoris (spectacles, matchs de handball et de football, séances de cinéma, animations de la médiathèque), qualité de l'air, pollens et épisodes de pollution. L'alerte de passage du bus n'est pas ici : elle s'arme ligne par ligne sur la carte « Mon trajet réseau Star ».
+ * Les notifications de l'app, calculées sur le téléphone : météo du matin, rappel de collecte la veille, vigilance météo, perturbations
+ * SNCF, trains favoris, favoris (spectacles, matchs de handball et de football, séances de cinéma, animations de la médiathèque), qualité de l'air, pollens et épisodes de pollution. L'alerte de passage du bus n'est pas ici : elle s'arme ligne par ligne sur la carte « Mon trajet réseau Star ».
  */
 @Composable
 private fun CarteNotifications(app: ServicesCesson) {
@@ -185,8 +185,10 @@ private fun CarteNotifications(app: ServicesCesson) {
             Text("Vigilance météo", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
             ReglageAlerteVigilance(app)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text("Perturbations des trains", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+            com.yogistudio.cesson.rappels.ReglagePerturbationsParZone(app)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text("Mes trains", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
-            com.yogistudio.cesson.rappels.ReglagePerturbationsTrains(app)
             com.yogistudio.cesson.rappels.ReglageTrainsFavoris(app)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text("Mes favoris", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })

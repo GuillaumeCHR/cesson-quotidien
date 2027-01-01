@@ -87,7 +87,7 @@ class PreferencesLocales(private val preferencesCesson: DataStore<Preferences>) 
     private val cleSeuilMaladiesVirales = stringPreferencesKey("alerte_maladies_virales_seuil")
     private val cleEtatMaladiesVirales = stringSetPreferencesKey("alerte_maladies_virales_etat")
     private val cleTrainsFavoris = stringPreferencesKey("trains_favoris")
-    private val cleAlertePerturbationsTrains = booleanPreferencesKey("alerte_perturbations_trains")
+    private val cleZonesPerturbationsTrains = stringSetPreferencesKey("perturbations_trains_zones")
     private val clePerturbationsTrainsEnvoyees = stringSetPreferencesKey("perturbations_trains_envoyees")
     private val cleAlertesTrainsEnvoyees = stringSetPreferencesKey("alertes_trains_envoyees")
     private val cleSpectaclesFavoris = stringSetPreferencesKey("spectacles_favoris")
@@ -350,11 +350,14 @@ class PreferencesLocales(private val preferencesCesson: DataStore<Preferences>) 
         preferencesCesson.edit { it[cleTrainsFavoris] = json }
     }
 
-    /** « Être informé des perturbations » (SNCF, Bretagne et Paris-Montparnasse) : désactivé tant qu'il n'est pas demandé. */
-    val alertePerturbationsTrains: StateFlow<Boolean> = preference { it[cleAlertePerturbationsTrains] ?: false }
+    /** Perturbations SNCF à annoncer : « bretagne », « paris » ; aucune tant que rien n'est demandé. */
+    val zonesPerturbationsTrains: StateFlow<Set<String>> = preference { it[cleZonesPerturbationsTrains] ?: emptySet() }
 
-    suspend fun activerAlertePerturbationsTrains(actif: Boolean) {
-        preferencesCesson.edit { it[cleAlertePerturbationsTrains] = actif }
+    suspend fun suivrePerturbationsTrains(zones: Set<String>, suivies: Boolean) {
+        preferencesCesson.edit {
+            val actuelles = it[cleZonesPerturbationsTrains] ?: emptySet()
+            it[cleZonesPerturbationsTrains] = if (suivies) actuelles + zones else actuelles - zones
+        }
     }
 
     /** Épisodes de perturbation déjà annoncés (« 2026-12-31|bretagne ») : jamais deux fois le même. */
