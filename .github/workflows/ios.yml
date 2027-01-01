@@ -18,11 +18,11 @@ concurrency:
 
 jobs:
   simulateur:
-    # Pas la même famille de machines que « appareil » : GitHub en manque souvent, et les deux ne s'attendent plus.
-    runs-on: macos-15
+    # Apple exige le SDK iOS 27 à partir d'avril 2027 (ITMS-90725) : seules ces machines ont Xcode 27.
+    runs-on: xcode-27
     timeout-minutes: 60
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -39,7 +39,9 @@ jobs:
       - name: Démarrer le simulateur (en parallèle de la compilation)
         run: |
           # Écran de 6,9 pouces : la taille demandée par l'App Store.
-          id=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name == "iPhone 17 Pro Max")] | last | .udid')
+          # Le système simulé doit être celui de l'Xcode choisi : la machine en a de plus récents.
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices["com.apple.CoreSimulator.SimRuntime.iOS-27-2"][] | select(.name | test("^iPhone [0-9]+ Pro Max$"))] | last | .udid')
+          xcrun simctl list devices "$id"
           echo "SIMU=$id" >> "$GITHUB_ENV"
           xcrun simctl boot "$id"
       - name: Générer le projet Xcode
@@ -103,10 +105,10 @@ jobs:
           path: captures
 
   appareil:
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 60
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -132,3 +134,6 @@ jobs:
           ls "$app" "$app/PlugIns"
           du -sh "$app"
           plutil -p "$app/Info.plist" | grep -E 'Version|Background|Usage'
+          [[ "$(plutil -extract DTSDKName raw "$app/Info.plist")" == iphoneos27* ]] || { echo "::error::SDK iOS 27 attendu"; exit 1; }
+          # testflight.yml envoie l'app avec cet outil.
+          xcrun altool --help 2>&1 | grep -q -- --upload-app
